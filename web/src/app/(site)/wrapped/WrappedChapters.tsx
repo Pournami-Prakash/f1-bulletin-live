@@ -4,10 +4,10 @@ import Link from 'next/link'
 import { ArrowUpRight, Check, Download, Share2 } from 'lucide-react'
 import { CIRCUITS } from '@/components/circuit_paths'
 import { circuitOutlineName, ordinal, raceName, surname, type Card, type WrappedRound, type WrappedStoryDriver } from '@/lib/wrapped'
-import { headlineNumbers } from '@/lib/wrapped-metrics'
+import { metricGroups } from '@/lib/wrapped-metrics'
 import { savePoster, type PosterStyle } from './poster'
 import SeasonChart from './SeasonChart'
-import { RaceBars, RankLadder, SeasonStrip, StyleMix, raceSeries, STYLE_SERIES } from './ChapterViz'
+import { RaceBars, RankLadder, SeasonStrip, StyleMix, raceSeries, STRIP_METRICS, STYLE_SERIES } from './ChapterViz'
 import styles from './wrapped.module.css'
 
 type Props={card:Card;driver:WrappedStoryDriver;color:string;names:Record<string,string>;rounds:WrappedRound[];rivalHref:string|null;cards:Card[]}
@@ -34,8 +34,8 @@ function Poster({driver,card,color,cards,rounds}:{driver:WrappedStoryDriver;card
 
 export function Chapter({card,driver,color,names,rounds,rivalHref,cards}:Props){
   if(card.id==='title'){const s=driver.summary;return <div className={styles.recapChapter}><div className={styles.chapterLead}><p className={styles.chapterEyebrow}>{card.kicker}</p><h2 className={styles.recapHeadline}>{card.big}</h2><p className={styles.introNarrative}>{card.line}</p></div><div className={styles.vizEvidence}><div className={styles.statRow}>{([['P'+s.position,'Championship'],[fmt(s.points),'Points'],[s.wins,'Wins'],[s.podiums,'Podiums'],[s.poles,'Poles']] as [string|number,string][]).map(([v,l])=><Metric key={l} value={v} label={l}/>)}</div><SeasonStrip driver={driver} rounds={rounds} caption={`${driver.summary.starts} starts, race by race`}/></div></div>}
-  if(card.id==='numbers')return <div className={styles.numbersRecap}><div className={styles.chapterLead}><p className={styles.chapterEyebrow}>YOUR SEASON IN NUMBERS</p></div><dl className={styles.headlineMetrics}>{headlineNumbers(driver,names).map(([value,label])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div>
-  if(card.id==='number-one'){const series=raceSeries(driver,card.metric??'');return <div className={styles.recapChapter}><div className={styles.chapterLead}><p className={styles.chapterEyebrow}>{card.kicker}</p><strong className={styles.giantMetric}>{card.big}</strong><h2 className={styles.recapHeadline}>{card.line}.</h2></div><div className={styles.vizEvidence}>{series&&<RaceBars series={series} rounds={rounds}/>}<p className={styles.vizLabel}>Your other top rankings on the grid</p><RankLadder driver={driver} skip={card.metric}/></div></div>}
+  if(card.id==='numbers')return <div className={styles.numbersRecap}><div className={styles.chapterLead}><p className={styles.chapterEyebrow}>YOUR SEASON IN NUMBERS · THE COMPLETE TALLY</p></div><div className={styles.metricGroups}>{metricGroups(driver,names).map(g=><section key={g.title}><h3>{g.title}</h3><dl>{g.rows.map(m=><div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl></section>)}</div></div>
+  if(card.id==='number-one'){const series=raceSeries(driver,card.metric??'');return <div className={styles.recapChapter}><div className={styles.chapterLead}><p className={styles.chapterEyebrow}>{card.kicker}</p><strong className={styles.giantMetric}>{card.big}</strong><h2 className={styles.recapHeadline}>{card.line}.</h2></div><div className={styles.vizEvidence}>{series?<RaceBars series={series} rounds={rounds}/>:STRIP_METRICS.has(card.metric??'')?<SeasonStrip driver={driver} rounds={rounds}/>:null}<p className={styles.vizLabel}>Your other top rankings on the grid</p><RankLadder driver={driver} skip={card.metric}/></div></div>}
   if(card.id==='genre'){const series=STYLE_SERIES[card.metric??'']?raceSeries(driver,STYLE_SERIES[card.metric!]):null;return <div className={styles.recapChapter}><div className={styles.chapterLead}><p className={styles.chapterEyebrow}>YOUR DRIVING STYLE</p><h2 className={styles.recapHeadline}>{card.big}</h2><p className={styles.introNarrative}>{card.line}</p></div><div className={styles.vizEvidence}><p className={styles.vizLabel}>Your style mix, against the whole grid</p><StyleMix driver={driver}/>{series?<RaceBars series={series} rounds={rounds}/>:<SeasonStrip driver={driver} rounds={rounds}/>}</div></div>}
   if(card.id==='garage')return <Teammate driver={driver} names={names}/>
   if(card.id==='model'){

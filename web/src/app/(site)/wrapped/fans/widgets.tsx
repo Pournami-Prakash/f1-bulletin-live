@@ -14,14 +14,22 @@ export function PodiumPicker({ options, value, onChange, label }: { options: Opt
     if (value.includes(id)) return onChange(value.filter(v => v !== id))
     if (value.length < 3) onChange([...value, id])
   }
+  const [q, setQ] = useState('')
+  const long = options.length > 12
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const shown = q ? options.filter(o => value.includes(o.id) || norm(`${o.label} ${o.sub ?? ''}`).includes(norm(q))) : options
+  const nextSlot = value.length < 3 ? `Next tap is P${value.length + 1}.` : 'Podium full. Tap a name to swap it out.'
   return <div className={styles.podiumPicker}>
     <ol className={styles.podiumSteps} aria-label={label + ': your podium'}>
       {[1, 0, 2].map(i => { const id = value[i], o = options.find(x => x.id === id); return <li key={i} data-step={i + 1}>
         {o ? <button type="button" onClick={() => onChange(value.filter(v => v !== id))} aria-label={`P${i + 1}: ${o.label}. Remove`}><b>{o.label}</b><X size={13} /></button> : <span>P{i + 1}</span>}
         <i>{i + 1}</i></li> })}
     </ol>
+    <p className={styles.pickHint} aria-live="polite">First tap is P1, then P2, then P3. {nextSlot}</p>
+    {long && <label className={styles.pickSearch}><span>Find</span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name or team" autoComplete="off" /></label>}
     <div className={styles.chips} role="group" aria-label={label + ': choose three, in order'}>
-      {options.map(o => { const at = value.indexOf(o.id); return <button type="button" key={o.id} aria-pressed={at >= 0} disabled={at < 0 && value.length >= 3} onClick={() => place(o.id)}>
+      {shown.length === 0 && <p className={styles.pickHint}>No match for “{q}”.</p>}
+      {shown.map(o => { const at = value.indexOf(o.id); return <button type="button" key={o.id} aria-pressed={at >= 0} disabled={at < 0 && value.length >= 3} onClick={() => place(o.id)}>
         {at >= 0 && <b>P{at + 1}</b>}{o.label}{o.sub && <small>{o.sub}</small>}</button> })}
     </div>
   </div>
@@ -45,7 +53,7 @@ export function Stepper({ value, min, max, onChange, label, format = String }: {
 }
 
 /** Every race start on a 24-hour line in the fan's time zone; the alarm races are listed by name. */
-export function AlarmClock({ calendar, tz }: { calendar: CalendarRound[]; tz: string }) {
+export function AlarmClock({ calendar, tz, quiet }: { calendar: CalendarRound[]; tz: string; quiet?: boolean }) {
   const starts = calendar.map(r => ({ r, h: localHour(r.start, tz) })).sort((x, y) => x.h - y.h)
   const night = starts.filter(x => isNight(x.h))
   const time = (utc: string) => new Date(utc).toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' })
@@ -53,7 +61,7 @@ export function AlarmClock({ calendar, tz }: { calendar: CalendarRound[]; tz: st
   const stack: Record<number, number> = {}
   const dots = starts.map(({ r, h }) => { const k = Math.floor(h); stack[k] = (stack[k] ?? 0) + 1; return { r, h, n: stack[k] } })
   return <div className={styles.alarm} aria-live="polite">
-    <p className={styles.alarmCount}><strong>{night.length}</strong> {night.length === 1 ? 'alarm' : 'alarms'} between 11 pm and 6 am{night.length >= 5 ? '. Your alarm deserves a podium.' : night.length ? '. Your sleep mostly survived.' : '. Every race at a civilised hour.'}</p>
+    {!quiet && <p className={styles.alarmCount}><strong>{night.length}</strong> {night.length === 1 ? 'alarm' : 'alarms'} between 11 pm and 6 am{night.length >= 5 ? '. Your alarm deserves a podium.' : night.length ? '. Your sleep mostly survived.' : '. Every race at a civilised hour.'}</p>}
     <div className={styles.dayLine} role="img" aria-label={`Race start times in ${tz}: ${night.length} between 11 pm and 6 am`}>
       <span className={styles.nightZone} style={{ left: 0, width: `${6 / 24 * 100}%` }} /><span className={styles.nightZone} style={{ left: `${23 / 24 * 100}%`, width: `${1 / 24 * 100}%` }} />
       {dots.map(({ r, h, n }) => <i key={r.round} data-night={isNight(h)} style={{ left: `${h / 24 * 100}%`, bottom: `${22 + (n - 1) * 11}px` }} title={r.name} />)}
@@ -63,20 +71,22 @@ export function AlarmClock({ calendar, tz }: { calendar: CalendarRound[]; tz: st
   </div>
 }
 
-/** The data's luckiest and unluckiest drivers, with your favourite marked. Nothing to answer. */
+/** The data's luckiest and unluckiest drivers on one diverging chart: name, bar and value on a single row, your P1 marked. */
 export function LuckBoard({ drivers, gains, mine, name }: { drivers: { code: string; lost_points: number }[]; gains: Record<string, number>; mine?: string; name: (c: string) => string }) {
   const { lucky, unlucky, markers } = luckRanking(drivers, gains)
   const rows = [...lucky, ...unlucky.slice().reverse()]
   if (mine && markers[mine] !== undefined && !rows.some(([c]) => c === mine)) rows.push([mine, markers[mine]])
-  const fact = (c: string) => { const g = gains[c] ?? 0, d = drivers.find(x => x.code === c); return `${g >= 0 ? '+' : ''}${g} places under Safety Cars · ${d?.lost_points ?? 0} points lost to retirements` }
-  return <div className={styles.luckBoard}>
-    <p className={styles.small}>Worked out from Safety Car timing and points lost to retirements while running in the points.</p>
+  rows.sort((x, y) => y[1] - x[1])
+  const fact = (c: string) => { const g = gains[c] ?? 0, d = drivers.find(x => x.code === c); return `${g >= 0 ? '+' : ''}${g} places under Safety Cars, ${d?.lost_points ?? 0} potential points at retirement` }
+  return <figure className={styles.luckBoard}>
     <p className={styles.luckAxis} aria-hidden="true"><span>← Unlucky</span><span>Lucky →</span></p>
-    <ul>{rows.map(([c, v]) => <li key={c} data-mine={c === mine}>
-      <span className={styles.luckName}>{surname(name(c))}{c === mine && <em> · your P1</em>}</span>
-      <span className={styles.luckBar}><i style={{ width: `${Math.abs(v) * 50}%`, [v >= 0 ? 'left' : 'right']: '50%' } as CSSProperties} data-lucky={v >= 0} /></span>
-      <small>{v >= 0 ? 'Lucky' : 'Unlucky'} · {fact(c)}</small></li>)}</ul>
-  </div>
+    <ul>{rows.map(([c, v]) => <li key={c} data-mine={c === mine} data-lucky={v >= 0} title={fact(c)}>
+      <span className={styles.luckName}>{surname(name(c))}{c === mine && <em>Your P1</em>}</span>
+      <span className={styles.luckBar}><i style={{ width: `${Math.max(2, Math.abs(v) * 50)}%`, [v >= 0 ? 'left' : 'right']: '50%' } as CSSProperties} /></span>
+      <b className={styles.luckValue}>{v >= 0 ? '+' : '−'}{Math.round(Math.abs(v) * 100)}</b>
+      <span className={styles.srOnly}>{v >= 0 ? 'Lucky' : 'Unlucky'}: {fact(c)}</span></li>)}</ul>
+    <figcaption className={styles.small}>Luck score: places gained or lost under Safety Cars, minus half the points a driver would have scored had they kept the top-ten place they were in when they retired. A rough guide, not a verdict: a retirement isn’t always bad luck.</figcaption>
+  </figure>
 }
 
 /** Every shock on one ladder by our model's odds, the fan's pick highlighted. */

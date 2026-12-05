@@ -3,8 +3,9 @@ import { unstable_cache } from 'next/cache'
 import { getNeonSql } from '@/lib/neon'
 import { consumeWriteBudget } from '@/lib/rate-limit'
 import { logEvent } from '@/lib/observability'
-import { aggregate, cleanAnswers, type Answers } from '@/lib/fan-wrapped'
-import { WRAPPED_SEASON } from '@/lib/wrapped-data'
+import { aggregate, approvedOnly, cleanAnswers, shocksFor, type Answers, type KnownAnswers } from '@/lib/fan-wrapped'
+import { getWrappedSeason, WRAPPED_SEASON } from '@/lib/wrapped-data'
+import shortlists from '@/data/wrapped/fan-shortlists-2026.json'
 
 export const dynamic = 'force-dynamic'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -32,11 +33,28 @@ async function body(request: Request) {
   try { return await request.json() as Record<string, unknown> } catch { return null }
 }
 
+/** What a ballot may name this season: real drivers, teams, raced rounds and live shortlist items. */
+async function knownAnswers(): Promise<KnownAnswers | undefined> {
+  const data = await getWrappedSeason().catch(() => null)
+  const fan = data?.season.fan
+  if (!data || !fan) return undefined
+  const lists = approvedOnly(shortlists)
+  return {
+    drivers: new Set(data.drivers.map(d => d.code)),
+    teams: new Set(fan.team_standings.map(t => t.team)),
+    rounds: new Set(Object.keys(fan.races).map(Number)),
+    moments: new Set(lists.moments.map(m => m.id)),
+    shocks: new Set(data.drivers.flatMap(d => shocksFor(d).map(s => s.id))),
+    radio: new Set(lists.radio.map(r => r.id)),
+    life: new Set(lists.life.map(l => l.id)),
+  }
+}
+
 /** Save or update one anonymous answer set, keyed by the id kept in the player's browser. */
 export async function POST(request: Request) {
   const input = await body(request)
   const id = typeof input?.id === 'string' ? input.id : ''
-  const answers = cleanAnswers(input?.answers)
+  const answers = cleanAnswers(input?.answers, await knownAnswers())
   if (!UUID.test(id) || !answers) return NextResponse.json({ ok: false, error: 'Invalid answers' }, { status: 400, headers: noStore })
   try {
     if (!await consumeWriteBudget(request, 'fan-wrapped', 120)) return NextResponse.json({ ok: false, error: 'Too many saves today' }, { status: 429, headers: noStore })

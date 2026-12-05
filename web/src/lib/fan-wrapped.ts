@@ -155,12 +155,12 @@ export function oddsVerdict(s: Shock) {
 
 // ------------------------------------------------------------------ Lap 5: verdicts
 
-/** Points a driver lost while running in the points when they retired, if they'd held position. */
+/** Potential points at retirement: what a driver would have scored had they held the top-ten place they were in when they retired. Hypothetical, not certain. */
 export function lostPoints(whatIf: { position_when_out: number | null }[]) {
   return whatIf.reduce((sum, w) => sum + (w.position_when_out && w.position_when_out <= 10 ? RACE_POINTS[w.position_when_out - 1] : 0), 0)
 }
 
-/** Where the data puts each driver from lucky (+1) to unlucky (−1): Safety Car places minus points lost, scaled across the grid. */
+/** A luck score from −1 to +1: Safety Car places gained or lost, minus half the potential points at retirement (so one lost win, 25 points, weighs about a dozen Safety Car places), scaled across the grid. */
 export function luckMarkers(drivers: Pick<FanDriver, 'code' | 'lost_points'>[], gains: Record<string, number>) {
   const raw = drivers.map(d => ({ code: d.code, value: (gains[d.code] ?? 0) - d.lost_points / 2 }))  // a lost win (25 points) outweighs a dozen Safety Car places
   const max = Math.max(...raw.map(r => Math.abs(r.value)), 1)
@@ -192,11 +192,15 @@ export function gradeLean(grades: Record<string, number>, standings: FanSeasonDa
 }
 /** The team the fan disagrees with the standings about most, in fan words. */
 export function biggestDisagreement(grades: Record<string, number>, standings: FanSeasonData['team_standings']) {
-  const ranked = Object.entries(grades).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  const fanRank = new Map(ranked.map(([t], i) => [t, i + 1]))
-  const worst = standings.filter(t => fanRank.has(t.team)).map(t => ({ ...t, gap: t.position - fanRank.get(t.team)! }))
+  const graded = standings.filter(t => grades[t.team] !== undefined)
+  if (graded.length < 2 || new Set(graded.map(t => grades[t.team])).size < 2) return null  // no ranking given, nothing to disagree with
+  // Equal grades share a rank (the middle of their group), so ties never invent an order.
+  const vals = graded.map(t => grades[t.team])
+  const fanRank = (g: number) => vals.filter(v => v > g).length + (vals.filter(v => v === g).length + 1) / 2
+  const realRank = new Map([...graded].sort((a, b) => a.position - b.position).map((t, i) => [t.team, i + 1]))
+  const worst = graded.map(t => ({ ...t, gap: realRank.get(t.team)! - fanRank(grades[t.team]) }))
     .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap) || a.position - b.position)[0]
-  if (!worst || worst.gap === 0) return null
+  if (!worst || Math.abs(worst.gap) < 2) return null
   const g = grades[worst.team]
   return { team: worst.team, line: worst.gap > 0 ? `You gave ${worst.team} a ${g}. They finished ${ordinal(worst.position)}. Optimist.` : `You gave ${worst.team} a ${g}. They finished ${ordinal(worst.position)}. Tough crowd.` }
 }
@@ -205,7 +209,7 @@ export function biggestDisagreement(grades: Record<string, number>, standings: F
 
 /** Your status with F1 and with your team, worked out from how you watched and how you graded (never asked directly). */
 export function relationship(a: Answers, p: Pick<FanProps, 'calendar' | 'drivers' | 'season'>) {
-  const all = p.calendar.length || 1, w = a.weekends ?? -1, share = w / all
+  const all = p.calendar.filter(c => c.raced).length || p.calendar.length || 1, w = a.weekends ?? -1, share = w / all
   const wild = chaosRaces(p.season.races), drama = (a.racePodium ?? []).filter(r => wild.has(r)).length >= 2
   const [f1, f1Why] = w < 0 ? ['It’s complicated', 'You never told us how much you watched. Suspicious.']
     : share >= 0.9 && a.live !== false ? ['In love', `${w} of ${all} weekends, mostly live.`]
@@ -246,6 +250,7 @@ export const FAN_TYPES = [
   ['underdog', 'The Underdog Backer', 'You back the midfield. Respect.'],
   ['prophet', 'The Prophet', 'You saw it coming. Insufferable, but correct.'],
   ['heart', 'The Big Heart', 'You’re here for the people, not just the points.'],
+  ['mystery', 'The Mystery Fan', 'You kept your cards close. Answer a few more and we’ll read you properly.'],
 ] as const
 export type FanTypeKey = typeof FAN_TYPES[number][0]
 export type FanTypeResult = { key: FanTypeKey; title: string; line: string; score: number; reasons: string[] }
@@ -293,12 +298,15 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   scores.neutral = [repeat || favN >= 2 ? 0 : clamp((spread - 4) / 2) * 0.75, spread >= 5 && !repeat ? [`Your podiums span ${spread} different teams.`] : []]
 
   // Analyst: practice and qualifying, and an odds guess close to the model.
-  const homework = a.sessions?.practice && a.sessions?.qualifying, every = (a.weekends ?? 0) >= p.calendar.length && p.calendar.length > 0
+  const homework = a.sessions?.practice && a.sessions?.qualifying, done = p.calendar.filter(c => c.raced).length, every = done > 0 && (a.weekends ?? 0) >= done
   scores.analyst = [clamp((homework ? 0.65 : 0) + (homework && every ? 0.35 : 0)), [homework ? 'You watch practice and qualifying.' : '', homework && every ? 'Every single weekend.' : ''].filter(Boolean)]
 
-  // Night Owl: race starts between 23:00 and 06:00 local.
-  const night = a.tz ? alarms(p.calendar, a.tz) : 0
-  scores.owl = [clamp(night / 6) * (a.live === false ? 0.4 : 1), night >= 3 ? [`${night} races started between 11 pm and 6 am for you.`] : []]
+  // Night Owl: race starts between 23:00 and 06:00 local, but only if you actually got up for them: races watched, live.
+  const raced = p.calendar.filter(c => c.raced)
+  const watchShare = raced.length && a.weekends !== undefined ? Math.min(1, a.weekends / raced.length) : 0
+  const night = a.tz ? alarms(raced, a.tz) : 0, upForIt = a.live !== false && a.sessions?.race !== false
+  const nightsUp = Math.round(night * watchShare)
+  scores.owl = [upForIt ? clamp(nightsUp / 6) : 0, upForIt && nightsUp >= 3 ? [`About ${nightsUp} of the races you watched started between 11 pm and 6 am for you.`] : []]
 
   // Underdog Backer: podium picks from outside the top four teams.
   const picks = [...podiumTeams, ...(a.teamPodium ?? [])]
@@ -309,7 +317,7 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   // Prophet: called the pre-season tip's finish, or backed the champion.
   const tipped = a.tip ? driver.get(a.tip.driver) : undefined
   const off = tipped && a.tip ? Math.abs(tipped.position - a.tip.guess) : 99
-  const champion = tipped?.position === 1
+  const champion = tipped?.position === 1 && a.tip!.guess <= 3  // backing the champion means expecting them near the front
   const saw = a.lifeKeep?.length ?? 0, judged = saw + (a.lifeSkip?.length ?? 0), seer = judged >= 5 && saw / judged >= 0.6
   scores.prophet = [clamp((off <= 1 ? 1 : champion ? 0.8 : clamp(1 - off / 6) * 0.5) + (seer ? 0.45 : 0)), [off <= 1 && tipped ? `You guessed ${surname(tipped.name)} would finish ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}.` : '', champion ? 'You backed the champion before a wheel turned.' : '', seer ? `You saw ${saw} of ${judged} off-track moments coming.` : ''].filter(Boolean)]
 
@@ -318,10 +326,18 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const surprised = judged >= 5 && (a.lifeSkip?.length ?? 0) / judged >= 0.6
   scores.heart = [clamp((rel.f1 === 'In love' ? 0.35 : 0) + (rel.status === 'In love' ? 0.25 : 0) + (slots >= 3 ? 0.15 : 0) + (surprised ? 0.25 : 0)), [rel.f1 === 'In love' ? 'You’re in love with F1. Still.' : '', rel.status === 'In love' && rel.team ? `And with ${rel.team}.` : '', surprised ? 'The off-track moments still surprised you. Good.' : ''].filter(Boolean)]
 
-  return FAN_TYPES.map(([key, title, line], order) => ({ key, title, line, score: scores[key][0], reasons: scores[key][1], order }))
+  // A type is only claimed with evidence: a real score and at least one reason drawn from the answers.
+  const ranked = FAN_TYPES.filter(([key]) => key !== 'mystery')
+    .map(([key, title, line], order) => ({ key, title, line, score: scores[key][0], reasons: scores[key][1], order }))
+    .filter(t => t.score >= MIN_TYPE_SCORE && t.reasons.length > 0)
     .sort((x, y) => y.score - x.score || x.order - y.order)
     .map(({ key, title, line, score, reasons }) => ({ key, title, line, score, reasons }))
+  if (ranked.length) return ranked
+  const [key, title, line] = FAN_TYPES.find(t => t[0] === 'mystery')!
+  return [{ key, title, line, score: 0, reasons: ['Not enough of your answers point one way yet.'] }]
 }
+/** Below this, a type is a guess, not a reading. */
+export const MIN_TYPE_SCORE = 0.25
 
 // ------------------------------------------------------------------ Storage
 
@@ -329,10 +345,14 @@ const isCode = (s: unknown) => typeof s === 'string' && /^[A-Z]{3}$/.test(s)
 const isText = (s: unknown, max = 60) => typeof s === 'string' && s.length > 0 && s.length <= max
 const isId = (s: unknown) => typeof s === 'string' && /^[a-z0-9-]{1,40}$/.test(s)
 /** Accept only the shapes the game produces, so the API never stores free text beyond short ids. */
-export function cleanAnswers(raw: unknown): Answers | null {
+export type KnownAnswers = { drivers: Set<string>; teams: Set<string>; rounds: Set<number>; moments: Set<string>; shocks: Set<string>; radio: Set<string>; life: Set<string> }
+export function cleanAnswers(raw: unknown, known?: KnownAnswers): Answers | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const r = raw as Record<string, unknown>, out: Answers = {}
-  const codes = (v: unknown, n: number) => Array.isArray(v) && v.length <= n && v.every(isCode) ? v as string[] : undefined
+  const distinct = (v: unknown[]) => new Set(v).size === v.length
+  const codes = (v: unknown, n: number) => Array.isArray(v) && v.length <= n && v.every(isCode) && distinct(v) && (!known || v.every(c => known.drivers.has(c as string))) ? v as string[] : undefined
+  const team = (t: unknown) => isText(t, 40) && (!known || known.teams.has(t as string))
+  const has = (set: keyof Omit<KnownAnswers, 'rounds'>, v: unknown) => !known || known[set].has(v as string)
   const int = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? v as number : undefined
   if (r.sessions && typeof r.sessions === 'object') {
     const s = r.sessions as Record<string, unknown>
@@ -343,31 +363,31 @@ export function cleanAnswers(raw: unknown): Answers | null {
   if (isText(r.tz, 64) && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(r.tz as string)) out.tz = r.tz as string
   out.driverPodium = codes(r.driverPodium, 3)
   const tip = r.tip as Record<string, unknown> | undefined
-  if (tip && isCode(tip.driver) && int(tip.guess, 1, 30)) out.tip = { driver: tip.driver as string, guess: tip.guess as number }
-  if (Array.isArray(r.teamPodium) && r.teamPodium.length <= 3 && r.teamPodium.every(t => isText(t, 40))) out.teamPodium = r.teamPodium as string[]
-  if (Array.isArray(r.racePodium) && r.racePodium.length <= 3 && r.racePodium.every(x => int(x, 1, 30))) out.racePodium = r.racePodium as number[]
-  if (isText(r.moment, 40)) out.moment = r.moment as string
+  if (tip && isCode(tip.driver) && has('drivers', tip.driver) && int(tip.guess, 1, 30)) out.tip = { driver: tip.driver as string, guess: tip.guess as number }
+  if (Array.isArray(r.teamPodium) && r.teamPodium.length <= 3 && r.teamPodium.every(team) && distinct(r.teamPodium)) out.teamPodium = r.teamPodium as string[]
+  if (Array.isArray(r.racePodium) && r.racePodium.length <= 3 && r.racePodium.every(x => int(x, 1, 30) && (!known || known.rounds.has(x as number))) && distinct(r.racePodium)) out.racePodium = r.racePodium as number[]
+  if (isText(r.moment, 40) && has('moments', r.moment)) out.moment = r.moment as string
   const shock = r.shock as Record<string, unknown> | undefined
-  if (shock && isText(shock.id, 20)) out.shock = int(shock.guess, 0, 100) !== undefined ? { id: shock.id as string, guess: shock.guess as number } : { id: shock.id as string }
-  if (isId(r.radio)) out.radio = r.radio as string
+  if (shock && isText(shock.id, 20) && has('shocks', shock.id)) out.shock = int(shock.guess, 0, 100) !== undefined ? { id: shock.id as string, guess: shock.guess as number } : { id: shock.id as string }
+  if (isId(r.radio) && has('radio', r.radio)) out.radio = r.radio as string
   if (Array.isArray(r.radioBracket) && r.radioBracket.length <= 7 && r.radioBracket.every(isId)) out.radioBracket = r.radioBracket as string[]
-  const ids = (v: unknown) => Array.isArray(v) && v.length <= LIFE_DECK && v.every(isId) ? [...new Set(v as string[])] : undefined
+  const ids = (v: unknown) => Array.isArray(v) && v.length <= LIFE_DECK && v.every(x => isId(x) && has('life', x)) ? [...new Set(v as string[])] : undefined
   out.lifeKeep = ids(r.lifeKeep); out.lifeSkip = ids(r.lifeSkip)
   if (out.lifeKeep && out.lifeSkip) out.lifeSkip = out.lifeSkip.filter(x => !out.lifeKeep!.includes(x))
-  if (isText(r.social, 40)) out.social = r.social as string
+  if (team(r.social)) out.social = r.social as string
   if (r.luck && typeof r.luck === 'object') {
     const e = Object.entries(r.luck as Record<string, unknown>).filter(([k, v]) => isCode(k) && (v === 'lucky' || v === 'unlucky')).slice(0, 5)
     out.luck = Object.fromEntries(e) as Record<string, Luck>
   }
   if (r.grades && typeof r.grades === 'object') {
-    const e = Object.entries(r.grades as Record<string, unknown>).filter(([k, v]) => isText(k, 40) && int(v, 1, 10) !== undefined).slice(0, 15)
+    const e = Object.entries(r.grades as Record<string, unknown>).filter(([k, v]) => team(k) && int(v, 1, 10) !== undefined).slice(0, 15)
     out.grades = Object.fromEntries(e) as Record<string, number>
   }
   if (RELATIONSHIPS.includes(r.relF1 as string)) out.relF1 = r.relF1 as string
   const rt = r.relTeam as Record<string, unknown> | undefined
-  if (rt && isText(rt.team, 40) && RELATIONSHIPS.includes(rt.status as string)) out.relTeam = { team: rt.team as string, status: rt.status as string }
+  if (rt && team(rt.team) && RELATIONSHIPS.includes(rt.status as string)) out.relTeam = { team: rt.team as string, status: rt.status as string }
   if (r.slots && typeof r.slots === 'object') {
-    const e = Object.entries(r.slots as Record<string, unknown>).filter(([k, v]) => SLOTS.some(([s]) => s === k) && isCode(v))
+    const e = Object.entries(r.slots as Record<string, unknown>).filter(([k, v]) => SLOTS.some(([s]) => s === k) && isCode(v) && has('drivers', v))
     out.slots = Object.fromEntries(e) as Record<string, string>
   }
   out.duo = codes(r.duo, 2)
