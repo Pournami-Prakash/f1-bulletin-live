@@ -371,3 +371,8 @@
 .metricGroups dt{font:12px/1.35 var(--font-mono);opacity:.8}.metricGroups dd{margin:0;font:400 24px/1 var(--font-bebas);white-space:nowrap}
 @media(max-width:760px){.metricGroups{grid-template-columns:1fr 1fr;gap:16px 14px}.metricGroups h3{font-size:20px}.metricGroups dd{font-size:19px}.metricGroups dt{font-size:10px}}
 @media(max-width:420px){.metricGroups{grid-template-columns:1fr}}
+
+/* Race bars keep their overview; full-size controls make individual rounds reachable by touch. */
+.raceControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font:11px/1.4 var(--font-mono)}
+.raceControls button{position:static;height:auto;min-height:44px;padding:10px 12px;border:1px solid currentColor;display:flex;justify-content:center;flex:0 1 auto;background:transparent;color:inherit;white-space:normal;text-align:center}
+.raceControls button:disabled{opacity:.35}.raceControls>span{white-space:nowrap;opacity:.7}

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, duoFact, fanShare, fanTypes, luckRanking, hoursComparison, hoursWatched, letter,
+  alarms, biggestDisagreement, duoFact, fanShare, fanTypes, luckRanking, hoursComparison, hoursWatched, sessionBreakdown, letter,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
   type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Sessions,
 } from '@/lib/fan-wrapped'
@@ -96,6 +96,8 @@ export default function FanWrapped(p: FanProps) {
   const radio = useMemo(() => shuffle(radioDraw(shuffle(p.shortlists?.radio ?? [], seed)), seed + 'b').map(r => { const d = driver.get(r.drivers[0] ?? ''); return { id: r.id, label: r.text, code: r.drivers[0] ?? 'F1', color: d ? teamColor(d.team) : '#e10600', sub: `${r.speaker ?? r.drivers.map(name).join(' & ')}${r.round ? ' · ' + race(r.round) : ''}`, source: r.source } }), [p.shortlists, seed]) // eslint-disable-line react-hooks/exhaustive-deps
   const life = useMemo(() => shuffle(p.shortlists?.life ?? [], seed).slice(0, LIFE_DECK).map(l => ({ id: l.id, label: l.text, sub: l.date ? new Date(l.date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '', source: l.source })), [p.shortlists, seed])
   const hours = hoursWatched(sessions, weekends, raced, p.season.races)
+  const sessionRows = sessionBreakdown(sessions, weekends, raced, p.season.races)
+  const estimatedMinutes = sessionRows.reduce((n, row) => n + row.minutes, 0)
   const judged = (a.lifeKeep?.length ?? 0) + (a.lifeSkip?.length ?? 0)
   const sawIt = (id: string, yes: boolean) => set({ lifeKeep: [...(a.lifeKeep ?? []).filter(x => x !== id), ...(yes ? [id] : [])], lifeSkip: [...(a.lifeSkip ?? []).filter(x => x !== id), ...(yes ? [] : [id])] })
   const rel = relationship(a, p)
@@ -166,9 +168,12 @@ export default function FanWrapped(p: FanProps) {
   const fanDuo = open ? Object.entries(open.counts.duo ?? {}).sort((m, n) => n[1] - m[1])[0]?.[0] : undefined
 
   const cards: Result[] = ([
-    { id: 'hours', tone: 'red', eyebrow: 'Your 2026 so far, in hours', big: <>{hours}<small>hours, roughly</small></>, line: hoursComparison(hours),
-      body: <p className={styles.storyNote}>An estimate from {weekends} of {raced.length} race weekends so far · {(['practice', 'qualifying', 'sprint', 'race'] as const).filter(k => sessions[k]).join(', ')} · mostly {a.live === false ? 'on catch-up' : 'live'}</p> },
-    { id: 'alarms', tone: 'ink', eyebrow: `Race starts so far, in ${tz.replace(/_/g, ' ')}`, big: <>{night}<small>{night === 1 ? 'alarm' : 'alarms'}</small></>, line: night >= 5 ? 'Your alarm deserves a podium.' : night ? 'Your sleep mostly survived.' : 'Every race at a civilised hour. Lucky you.',
+    a.weekends !== undefined && a.sessions && { id: 'hours', tone: 'red', eyebrow: 'Your 2026 so far, in hours', big: <>{hours}<small>hours, roughly</small></>, line: hoursComparison(hours),
+      body: <><dl className={styles.sessionBreakdown} aria-label="Estimated hours by session">{sessionRows.map(row => <div key={row.key}>
+        <dt>{row.label}</dt><dd>{(row.minutes / 60).toLocaleString('en-GB', { maximumFractionDigits: 1 })} h</dd>
+        <span aria-hidden="true"><i style={{ width: `${estimatedMinutes ? row.minutes / estimatedMinutes * 100 : 0}%` }} /></span>
+      </div>)}</dl><p className={styles.storyNote}>Estimated from {weekends} of {raced.length} weekends so far, mostly {a.live === false ? 'on catch-up' : 'live'}. Session totals are rounded; partial seasons use your share of weekends, not individual races.</p></> },
+    a.tz && { id: 'alarms', tone: 'ink', eyebrow: `Race starts so far, in ${tz.replace(/_/g, ' ')}`, big: <>{night}<small>{night === 1 ? 'alarm' : 'alarms'}</small></>, line: night >= 5 ? 'Your alarm deserves a podium.' : night ? 'Your sleep mostly survived.' : 'Every race at a civilised hour. Lucky you.',
       body: <AlarmClock calendar={raced} tz={tz} quiet /> },
     top && { id: 'drivers', tone: 'team', eyebrow: 'Your driver of the year', big: surname(top.name), line: <>Their season in one line: {top.hook}.</>,
       body: <><div className={styles.storyPodiums}><FansPodium title="Your podium" rows={a.driverPodium!.map(c => ({ label: surname(name(c)) }))} />{open && <FansPodium title="The fans’ podium" rows={open.tables.drivers.slice(0, 3).map(r => ({ label: surname(name(r.id)), points: r.points }))} />}</div>
@@ -192,8 +197,8 @@ export default function FanWrapped(p: FanProps) {
       body: <LuckBoard drivers={p.drivers} gains={p.season.safety_car_gains} mine={a.driverPodium?.[0]} name={name} /> },
     a.grades && Object.keys(a.grades).length > 0 && { id: 'grades', tone: 'mint', eyebrow: 'Your team grades', big: worst ? worst.team : 'Fair judge', line: worst?.line ?? 'Your grades line up with the standings.',
       body: <GradeReveal grades={a.grades} fans={open?.grades} standings={standings} highlight={worst?.team} /> },
-    { id: 'status', tone: 'ink', eyebrow: 'Your relationship status', big: rel.f1, line: <>With F1. {rel.f1Why}</>,
-      body: rel.team ? <div className={styles.statusBoard}><div style={{ '--status': teamColor(rel.team) } as CSSProperties}><small>You and {rel.team}</small><b>{rel.status}</b><span>{rel.why}</span></div></div> : undefined },
+    (a.weekends !== undefined || rel.team) && { id: 'status', tone: 'ink', eyebrow: 'Your relationship status', big: rel.f1, line: 'You and F1.',
+      body: <div className={styles.relationshipReasons}><div><small>What your answers say</small><p>{rel.f1Why}</p></div>{rel.team && <div style={{ '--status': teamColor(rel.team) } as CSSProperties}><small>You and {rel.team}</small><b>{rel.status}</b><p>{rel.why}</p></div>}</div> },
     SLOTS.some(([k]) => a.slots?.[k]) && { id: 'slots', tone: 'yellow', eyebrow: 'Who you’d take', big: surname(name(a.slots![SLOTS.find(([k]) => a.slots?.[k])![0]])),
       body: <ul className={styles.storyList}>{SLOTS.filter(([k]) => a.slots?.[k]).map(([k, label]) => { const fav = open ? Object.entries(open.counts['slot:' + k] ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] : undefined; return <li key={k}><span>{label}</span><b>{surname(name(a.slots![k]))}</b>{fav && <small>Fans: {surname(name(fav))}</small>}</li> })}</ul> },
     duo && { id: 'duo', tone: 'team', eyebrow: 'Your top duo', big: `${duo[0].code} + ${duo[1].code}`, line: duoFact(duo[0], duo[1], p.season.pair_laps),
@@ -204,7 +209,16 @@ export default function FanWrapped(p: FanProps) {
   const Q = questions.length
   const step = Math.min(state.step, Q + 1)
   const go = (n: number) => { window.clearTimeout(advTimer.current); setState(s => s && { ...s, step: Math.max(0, Math.min(Q + 1, n)), card: 0 }); window.scrollTo({ top: 0 }) }
-  const finish = () => set({ tz, sessions, weekends, live: a.live !== false, relF1: rel.f1, ...(rel.team && rel.status ? { relTeam: { team: rel.team, status: rel.status } } : {}), ...(duo ? { duo: duo.map(d => d.code) } : {}) })
+  // Skipped questions stay unanswered: only what the fan confirmed is kept, and the relationship is read from those final answers.
+  const finish = () => setState(s => {
+    if (!s) return s
+    const ans = { ...s.answers }, r = relationship(ans, p)
+    delete ans.relF1; delete ans.relTeam; delete ans.duo
+    if (ans.weekends !== undefined || r.team) ans.relF1 = r.f1
+    if (r.team && r.status) ans.relTeam = { team: r.team, status: r.status }
+    if ((ans.driverPodium?.length ?? 0) >= 2) ans.duo = ans.driverPodium!.slice(0, 2)
+    return { ...s, answers: ans }
+  })
   const next = (q: Question) => { q.onNext?.(); setState(s => s && { ...s, locked: q.ready && !s.locked.includes(q.id) ? [...s.locked, q.id] : s.locked }); if (step === Q) finish(); go(step + 1) }
   const card = Math.min(state.card ?? 0, cards.length)
   const toCard = (n: number) => setState(s => s && { ...s, card: Math.max(0, Math.min(cards.length, n)) })
@@ -234,10 +248,8 @@ export default function FanWrapped(p: FanProps) {
   } else if (card < cards.length) {
     const c = cards[card], tone = c.tone === 'team' ? undefined : c.tone
     body = <section className={styles.story} aria-roledescription="story" aria-label="Your Fan Wrapped">
-      <div className={styles.storyBars} aria-hidden="true">{cards.map((x, i) => <i key={x.id} data-done={i < card} data-current={i === card} />)}<i data-done={false} /></div>
-      <article key={c.id} className={styles.storySlide} data-tone={tone ?? 'team'} aria-live="polite"
-        onClick={e => { if ((e.target as HTMLElement).closest('a,button,input,select,label')) return; const r = e.currentTarget.getBoundingClientRect(); toCard(card + (e.clientX - r.left < r.width * 0.3 ? -1 : 1)) }}
-        onKeyDown={e => { if (e.key === 'ArrowRight') toCard(card + 1); if (e.key === 'ArrowLeft') toCard(card - 1) }} tabIndex={0}>
+      <article key={c.id} className={styles.storySlide} data-chapter={c.id} data-tone={tone ?? 'team'} aria-live="polite"
+        onKeyDown={e => { if ((e.target as HTMLElement).closest('input,select,textarea,button,a,[role=slider]')) return; if (e.key === 'ArrowRight') toCard(card + 1); if (e.key === 'ArrowLeft') toCard(card - 1) }} tabIndex={0}>
         <p className={styles.storyEyebrow}>{String(card + 1).padStart(2, '0')} / {cards.length + 1} · {c.eyebrow}</p>
         <h2 className={styles.storyBig}>{c.big}</h2>
         {c.line && <p className={styles.storyLine}>{c.line}</p>}
@@ -245,14 +257,14 @@ export default function FanWrapped(p: FanProps) {
       </article>
       <div className={styles.storyNav}>
         <button type="button" className={styles.icon} aria-label="Previous" onClick={() => card === 0 ? go(Q) : toCard(card - 1)}><ArrowLeft size={18} /></button>
-        <span>Tap right for next, left to go back</span>
+        <span>Chapter {card + 1} of {cards.length + 1}</span>
         <button type="button" className={styles.primary} onClick={() => toCard(card + 1)}>{card === cards.length - 1 ? 'Your fan type' : 'Next'} <ArrowRight size={18} /></button>
       </div>
     </section>
   } else {
     const [main, dash] = fanTypes(a, p)
     const typeColor = TYPE_COLORS[main.key] ?? color
-    body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} poster={() => drawFanPoster({ answers: a, main, dash, hours, names: name, race, color: typeColor })}>
+    body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, names: name, race, color: typeColor })}>
       <div className={styles.endActions}>
         <button type="button" className={styles.ghost} onClick={async () => { const text = `I’m ${main.title}${dash ? ` with a dash of ${dash.title}` : ''}. What kind of F1 fan are you?`; const url = location.origin + '/wrapped/fans'; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Copied. Paste it anywhere.') } } catch { /* share closed */ } }}><Share2 size={16} /> Share</button>
         {top && <Link className={styles.action} href={`/wrapped/${top.slug}`}>{surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link>}

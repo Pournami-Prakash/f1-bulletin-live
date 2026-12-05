@@ -62,21 +62,24 @@ const RACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 /** Minutes of each session we count (spec §3.1); races use the real race length. */
 export const SESSION_MIN = { practice: 60, qualifying: 60, sprintQualifying: 45, sprint: 30 }
 
-/** About how many hours the fan's weekend habit adds up to across the season. */
-export function hoursWatched(s: Sessions, weekends: number, calendar: CalendarRound[], races: Record<string, FanRace>) {
-  if (!calendar.length || weekends <= 0) return 0
+/** Estimated session minutes for the same share of race weekends, not a claim about which races the fan watched. */
+export function sessionBreakdown(s: Sessions, weekends: number, calendar: CalendarRound[], races: Record<string, FanRace>) {
+  if (!calendar.length || weekends <= 0) return []
   const known = Object.values(races).map(r => r.minutes).filter((m): m is number => m !== null).sort((a, b) => a - b)
   const typical = known[Math.floor(known.length / 2)] ?? 110
-  const perWeekend = calendar.map(c => {
-    let min = 0
-    if (s.race) min += races[c.round]?.minutes ?? typical
-    if (s.qualifying) min += SESSION_MIN.qualifying + (c.sprint ? SESSION_MIN.sprintQualifying : 0)
-    if (s.sprint && c.sprint) min += SESSION_MIN.sprint
-    if (s.practice) min += SESSION_MIN.practice * (c.sprint ? 1 : 3)
-    return min
-  })
-  const average = perWeekend.reduce((a, b) => a + b, 0) / perWeekend.length
-  return Math.round(average * Math.min(weekends, calendar.length) / 60)
+  const share = Math.min(weekends, calendar.length) / calendar.length
+  const sprintCount = calendar.filter(c => c.sprint).length
+  return [
+    { key: 'practice', label: 'Practice', minutes: s.practice ? calendar.reduce((n, c) => n + SESSION_MIN.practice * (c.sprint ? 1 : 3), 0) * share : 0 },
+    { key: 'qualifying', label: sprintCount ? 'Qualifying + sprint qualifying' : 'Qualifying', minutes: s.qualifying ? (calendar.length * SESSION_MIN.qualifying + sprintCount * SESSION_MIN.sprintQualifying) * share : 0 },
+    { key: 'sprint', label: 'Sprints', minutes: s.sprint ? sprintCount * SESSION_MIN.sprint * share : 0 },
+    { key: 'race', label: 'Grands Prix', minutes: s.race ? calendar.reduce((n, c) => n + (races[c.round]?.minutes ?? typical), 0) * share : 0 },
+  ].filter(row => s[row.key as keyof Sessions] && (row.key !== 'sprint' || sprintCount > 0))
+}
+
+/** About how many hours the fan's weekend habit adds up to across the season. */
+export function hoursWatched(s: Sessions, weekends: number, calendar: CalendarRound[], races: Record<string, FanRace>) {
+  return Math.round(sessionBreakdown(s, weekends, calendar, races).reduce((n, row) => n + row.minutes, 0) / 60)
 }
 
 /** A friendly yardstick that swaps as the total grows. */

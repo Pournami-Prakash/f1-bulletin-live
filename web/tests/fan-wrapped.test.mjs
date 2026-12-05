@@ -229,3 +229,15 @@ test('the radio bracket leads with widely covered quotes but keeps a few deeper 
   assert.deepEqual(f.radioDraw([q('a'), q('b', true)], 8).map(x => x.id), ['b', 'a'])
   assert.equal(f.radioDraw([...'abcdefgh'].map(id => q(id, true)).concat(q('z'))).filter(x => x.popular).length, 7)
 })
+
+test('session estimates explain partial viewing and use the same total as the hours headline', () => {
+  const sessions = { practice: true, qualifying: true, sprint: true, race: true }
+  const rounds = calendar.slice(0, 2)
+  const rows = f.sessionBreakdown(sessions, 1, rounds, races)
+  assert.equal(rows.find(r => r.key === 'practice').minutes, 120)
+  assert.equal(rows.find(r => r.key === 'qualifying').minutes, 82.5)
+  assert.equal(rows.find(r => r.key === 'sprint').minutes, 15)
+  assert.equal(rows.find(r => r.key === 'race').minutes, 110)
+  assert.equal(Math.round(rows.reduce((n, r) => n + r.minutes, 0) / 60), f.hoursWatched(sessions, 1, rounds, races))
+  assert.deepEqual(f.sessionBreakdown(sessions, 0, rounds, races), [])
+})

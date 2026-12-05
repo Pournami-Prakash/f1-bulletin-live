@@ -11,7 +11,7 @@ import styles from './fan.module.css'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  ...pageMetadata('Fan Wrapped 2026', 'Your 2026, according to you. Build your podiums, guess the odds, grade every team, and find out what kind of F1 fan you are.', '/wrapped/fans', true),
+  ...pageMetadata('Fan Wrapped 2026', 'Your 2026, according to you. Build your podiums, pick the biggest surprise, grade the teams, and find out what kind of F1 fan you are.', '/wrapped/fans', true),
   robots: { index: WRAPPED_PUBLIC, follow: true },
 }
 

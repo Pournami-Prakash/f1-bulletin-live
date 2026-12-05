@@ -71,3 +71,18 @@ test('rapid keyboard navigation, reduced motion and poster export preserve the s
   await page.goto('/wrapped/ryo_hirakawa');await expect(page.getByRole('button',{name:'Let’s go',exact:true})).toBeEnabled();await page.keyboard.press('End')
   await expect(page.getByRole('button',{name:'Save poster'})).toBeVisible()
 })
+
+test('headline race charts start with a contributing race and have touch-sized navigation', async ({ page }) => {
+  await page.goto('/wrapped/antonelli')
+  await chapter(page, 'Your best stat')
+  const readout = page.locator('[class*=barReadout]')
+  await expect(readout).toContainText('started outside the top 10')
+  const before = await readout.innerText()
+  const previous = page.getByRole('button', { name: '← Previous race', exact: true })
+  const next = page.getByRole('button', { name: 'Next race →', exact: true })
+  for (const control of [previous, next]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await previous.click()
+  await expect(readout).not.toHaveText(before)
+  await next.click()
+  await expect(readout).toContainText('started outside the top 10')
+})

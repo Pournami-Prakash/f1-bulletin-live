@@ -36,9 +36,9 @@ export default function DriverSelector({ drivers, rounds, total = 0, champion = 
     <div className={styles.ticker} aria-hidden="true"><span>THE NUMBERS</span>↗<span>THE NOISE</span>↗<span>THE WHAT-IFS</span>↗<span>THE RECEIPTS</span>↗<span>YOUR DRIVER</span></div>
     <Link href="/wrapped/fans" className={styles.fanBanner}>
       <div className={styles.fanBannerCopy}>
-        <p className={styles.eyebrow}>New · Fan Wrapped · about four minutes</p>
+        <p className={styles.eyebrow}>New · Fan Wrapped · about three minutes</p>
         <h2>What kind of F1 fan<br />are you?</h2>
-        <p>Build your podiums, crown the best radio message, guess the odds and grade every team. Then meet your fan type.</p>
+        <p>Build your podiums, crown the best radio message, pick the biggest surprise and grade the teams. Then meet your fan type.</p>
         <span className={styles.fanBannerCta}>Lights out <ArrowUpRight size={18} /></span>
       </div>
       <ul className={styles.fanTypes} aria-hidden="true">{['The Prophet', 'The Chaos Enjoyer', 'The Loyalist', 'The Night Owl', 'The Underdog Backer', 'The Big Heart'].map(t => <li key={t}>{t}</li>)}</ul>

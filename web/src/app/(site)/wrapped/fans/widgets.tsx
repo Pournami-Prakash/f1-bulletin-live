@@ -1,35 +1,47 @@
 'use client'
 import { useEffect, useId, useState, type CSSProperties } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { Minus, Plus, X } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { isNight, localHour, letter, luckRanking, type CalendarRound, type FanRace } from '@/lib/fan-wrapped'
 import { surname } from '@/lib/wrapped'
 import styles from './fan.module.css'
 
 export type Option = { id: string; label: string; sub?: string }
 
-/** Tap an option to fill the next free step; tap a filled step to clear it. No drag needed. */
+/** Fill the podium in order, or select an occupied place to replace it without promoting the other picks. */
 export function PodiumPicker({ options, value, onChange, label }: { options: Option[]; value: string[]; onChange: (v: string[]) => void; label: string }) {
-  const place = (id: string) => {
-    if (value.includes(id)) return onChange(value.filter(v => v !== id))
-    if (value.length < 3) onChange([...value, id])
-  }
+  const [editing, setEditing] = useState<number | null>(null)
   const [q, setQ] = useState('')
+  const slot = editing ?? (value.length < 3 ? value.length : null)
+  const place = (id: string) => {
+    if (slot === null) { const at = value.indexOf(id); if (at >= 0) setEditing(at); return }
+    const next = [...value], at = next.indexOf(id)
+    if (at >= 0 && at !== slot) {
+      // Swapping two occupied places keeps the ballot unique.
+      if (!next[slot]) { setEditing(at); return }
+      next[at] = next[slot]
+    }
+    next[slot] = id
+    onChange(next)
+    setEditing(null)
+  }
   const long = options.length > 12
   const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const shown = q ? options.filter(o => value.includes(o.id) || norm(`${o.label} ${o.sub ?? ''}`).includes(norm(q))) : options
-  const nextSlot = value.length < 3 ? `Next tap is P${value.length + 1}.` : 'Podium full. Tap a name to swap it out.'
+  const hint = editing !== null ? `Choose your new P${editing + 1}. Other places stay put; choosing another podium pick swaps the two.`
+    : value.length < 3 ? `First tap is P1, then P2, then P3. Next tap is P${value.length + 1}.`
+    : 'Podium full. Tap a podium place to replace it.'
   return <div className={styles.podiumPicker}>
     <ol className={styles.podiumSteps} aria-label={label + ': your podium'}>
       {[1, 0, 2].map(i => { const id = value[i], o = options.find(x => x.id === id); return <li key={i} data-step={i + 1}>
-        {o ? <button type="button" onClick={() => onChange(value.filter(v => v !== id))} aria-label={`P${i + 1}: ${o.label}. Remove`}><b>{o.label}</b><X size={13} /></button> : <span>P{i + 1}</span>}
+        <button type="button" disabled={i > value.length} aria-pressed={editing === i} onClick={() => setEditing(editing === i ? null : i)} aria-label={`P${i + 1}: ${o?.label ?? 'Empty'}. ${o ? 'Replace' : 'Choose'}`}><b>{o?.label ?? `P${i + 1}`}</b></button>
         <i>{i + 1}</i></li> })}
     </ol>
-    <p className={styles.pickHint} aria-live="polite">First tap is P1, then P2, then P3. {nextSlot}</p>
+    <p className={styles.pickHint} aria-live="polite">{hint}</p>
     {long && <label className={styles.pickSearch}><span>Find</span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name or team" autoComplete="off" /></label>}
     <div className={styles.chips} role="group" aria-label={label + ': choose three, in order'}>
       {shown.length === 0 && <p className={styles.pickHint}>No match for “{q}”.</p>}
-      {shown.map(o => { const at = value.indexOf(o.id); return <button type="button" key={o.id} aria-pressed={at >= 0} disabled={at < 0 && value.length >= 3} onClick={() => place(o.id)}>
+      {shown.map(o => { const at = value.indexOf(o.id); return <button type="button" key={o.id} aria-pressed={at >= 0} disabled={at < 0 && slot === null} onClick={() => place(o.id)}>
         {at >= 0 && <b>P{at + 1}</b>}{o.label}{o.sub && <small>{o.sub}</small>}</button> })}
     </div>
   </div>
@@ -85,7 +97,7 @@ export function LuckBoard({ drivers, gains, mine, name }: { drivers: { code: str
       <span className={styles.luckBar}><i style={{ width: `${Math.max(2, Math.abs(v) * 50)}%`, [v >= 0 ? 'left' : 'right']: '50%' } as CSSProperties} /></span>
       <b className={styles.luckValue}>{v >= 0 ? '+' : '−'}{Math.round(Math.abs(v) * 100)}</b>
       <span className={styles.srOnly}>{v >= 0 ? 'Lucky' : 'Unlucky'}: {fact(c)}</span></li>)}</ul>
-    <figcaption className={styles.small}>Luck score: places gained or lost under Safety Cars, minus half the points a driver would have scored had they kept the top-ten place they were in when they retired. A rough guide, not a verdict: a retirement isn’t always bad luck.</figcaption>
+    <figcaption className={styles.small}>Scale: −100 (unluckiest) to +100 (luckiest), normalised across this grid. Luck score: places gained or lost under Safety Cars, minus half the points a driver would have scored had they kept the top-ten place they were in when they retired. A rough guide, not a verdict: a retirement isn’t always bad luck.</figcaption>
   </figure>
 }
 

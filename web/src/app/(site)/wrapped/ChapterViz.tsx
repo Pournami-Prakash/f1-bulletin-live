@@ -49,7 +49,8 @@ export function raceSeries(driver: WrappedStoryDriver, metric: string): Series |
 /** Bars per race for one series; negative values hang below the line. Tap a bar for its race and exact value. */
 export function RaceBars({ series, rounds }: { series: Series; rounds: WrappedRound[] }) {
   const known = series.values.filter(v => v.value !== null) as { round: number; value: number; hl?: boolean }[]
-  const best = known.reduce<typeof known[number] | undefined>((m, v) => !m || v.value > m.value ? v : m, undefined)
+  const contributors = known.filter(v => v.hl && v.value > 0)
+  const best = (contributors.length ? contributors : known).reduce<typeof known[number] | undefined>((m, v) => !m || v.value > m.value ? v : m, undefined)
   const [picked, setPicked] = useState<number | undefined>(undefined)
   if (!known.length) return null
   const vals = known.map(v => v.value)
@@ -58,6 +59,7 @@ export function RaceBars({ series, rounds }: { series: Series; rounds: WrappedRo
   const shown = (v: number) => grid ? 'P' + (21 - v) : v > 0 && neg ? '+' + v : String(v)
   const unit = grid ? '' : ' ' + series.unit
   const sel = known.find(v => v.round === (picked ?? best?.round))
+  const selectedIndex = known.findIndex(v => v.round === sel?.round)
   return <figure className={styles.raceBars} data-neg={neg}>
     <figcaption>{series.title}{series.key && <em>{series.key}</em>}</figcaption>
     <div role="group" aria-label={`${series.title}: tap a race for its value`}>
@@ -66,7 +68,12 @@ export function RaceBars({ series, rounds }: { series: Series; rounds: WrappedRo
         {v.value !== null && v.value !== 0 && <i data-neg={v.value < 0} data-hl={v.hl} style={{ height: `${Math.abs(v.value) / max * (neg ? 50 : 100)}%` }}><b>{shown(v.value)}</b></i>}
         <small>{v.round}</small></button>)}
     </div>
-    {sel && <p className={styles.barReadout} aria-live="polite"><b>{raceName(rounds, sel.round)}</b><span>{shown(sel.value)}{unit}{sel.hl && series.key ? ` · ${series.key.toLowerCase()}` : ''}</span>{picked === undefined && <em>Best race of the season. Tap any bar for its race.</em>}</p>}
+    <nav className={styles.raceControls} aria-label="Explore race values">
+      <button type="button" disabled={selectedIndex <= 0} onClick={() => setPicked(known[selectedIndex - 1].round)}>← Previous race</button>
+      <span>{selectedIndex + 1} / {known.length}</span>
+      <button type="button" disabled={selectedIndex >= known.length - 1} onClick={() => setPicked(known[selectedIndex + 1].round)}>Next race →</button>
+    </nav>
+    {sel && <p className={styles.barReadout} aria-live="polite"><b>{raceName(rounds, sel.round)}</b><span>{shown(sel.value)}{unit}{sel.hl && series.key ? ` · ${series.key.toLowerCase()}` : ''}</span>{picked === undefined && <em>{contributors.length ? 'A race that contributed to this headline.' : 'Highest value in this series.'} Tap a bar or use the race controls.</em>}</p>}
   </figure>
 }
 
