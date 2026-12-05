@@ -1,0 +1,11 @@
+{
+  "_readme": "Per-driver editorial for Driver Wrapped (spec §9.3). Lines show on the site only when status is 'approved'; add ?preview=1 to a Wrapped page to see drafts. Every claim must be checkable against the computed data or a linked source.",
+  "ANT": {
+    "status": "draft",
+    "title": "Never count him out",
+    "title_reason": "Ten wins, including Monza from 19th on the grid, a race our model gave him a 2% chance of winning.",
+    "number_one": "model_breaker",
+    "award": "Most likely to make our model apologise",
+    "award_reason": "138.8 points more than our model expected across 22 races, the biggest gap on the grid."
+  }
+}

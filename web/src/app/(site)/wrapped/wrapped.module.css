@@ -1,0 +1,72 @@
+.page { max-width: 1100px; margin: 0 auto; padding: calc(var(--header-h) + 28px) clamp(16px, 4vw, 48px) 56px; color: var(--t1); }
+.eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--t2); text-align: center; }
+.title { font: 400 clamp(40px, 7vw, 84px)/.92 var(--font-bebas); text-align: center; margin-top: 10px; text-wrap: balance; }
+.lede { font-family: Georgia, serif; font-size: clamp(16px, 1.6vw, 19px); line-height: 1.5; color: var(--t2); text-align: center; max-width: 640px; margin: 14px auto 0; text-wrap: balance; }
+.note { text-align: center; font-size: 11px; color: var(--t2); margin-top: 18px; }
+.page a:focus-visible, .page button:focus-visible, .page summary:focus-visible { outline: 2px solid var(--t1); outline-offset: 3px; }
+
+/* index */
+.grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 28px; }
+.driver { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--b1); border-left: 4px solid var(--team); text-decoration: none; color: var(--t1); transition: transform var(--tr), border-color var(--tr); min-height: 44px; }
+.driver:hover { transform: translateY(-2px); border-color: var(--team); }
+.pos { grid-row: span 2; font: 400 26px/1 var(--font-bebas); color: var(--t2); align-self: center; font-variant-numeric: tabular-nums; }
+.driverName { font-weight: 600; }
+.driverTeam { font-size: 11px; color: var(--t2); }
+.cta { display: block; width: fit-content; margin: 28px auto 0; padding: 12px 18px; border-radius: 999px; border: 1px solid var(--b2); color: var(--t1); text-decoration: none; }
+.cta:hover { border-color: var(--t1); }
+
+/* story */
+.story { display: flex; flex-direction: column; align-items: center; margin-top: 22px; }
+.progress { display: flex; gap: 4px; width: min(100%, 420px); margin-bottom: 10px; }
+.progress span { flex: 1; height: 3px; border-radius: 2px; background: var(--b2); }
+.progress span[data-done='true'] { background: var(--t1); }
+.stage { position: relative; width: min(100%, 420px); }
+.tapPrev, .tapNext { position: absolute; top: 48px; bottom: 56px; width: 32%; z-index: 2; background: transparent; border: 0; cursor: pointer; }
+.tapPrev { left: 0; } .tapNext { right: 0; }
+.tapPrev:disabled, .tapNext:disabled { cursor: default; }
+.card { position: relative; aspect-ratio: 9 / 16; width: 100%; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; overflow: hidden;
+  background: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--team) 38%, transparent), transparent 60%), var(--card); border: 1px solid color-mix(in srgb, var(--team) 40%, var(--b1)); }
+.cardTop, .cardFoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--t2); position: relative; z-index: 3; }
+.claim { padding: 3px 8px; border-radius: 999px; border: 1px solid var(--b2); font-size: 10px; letter-spacing: .12em; width: fit-content; }
+.claim[data-claim='MODEL'] { border-color: var(--purple); color: var(--purple); }
+.claim[data-claim='EDITORIAL'] { border-color: var(--gold); color: var(--gold); }
+.who { text-align: right; }
+.cardBody { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; }
+.kicker { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--t2); }
+.big { font: 400 clamp(56px, 16vw, 104px)/.9 var(--font-bebas); color: var(--team); overflow-wrap: anywhere; text-wrap: balance; }
+.line { font-family: Georgia, serif; font-size: 20px; line-height: 1.35; text-wrap: pretty; }
+.detail { font-size: 12px; line-height: 1.6; color: var(--t2); }
+.receipt { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; font-size: 14px; line-height: 1.6; }
+.small { font-size: 11px; color: var(--t2); }
+.flip { padding: 8px 12px; min-height: 32px; border-radius: 999px; border: 1px solid var(--b2); background: transparent; color: var(--t1); font: inherit; cursor: pointer; }
+.flip:hover { border-color: var(--t1); }
+.viz { width: 100%; height: auto; margin-top: 8px; }
+.vizGuide { stroke: var(--b2); }
+.vizLabel { fill: var(--t2); font: 9px var(--font-mono); }
+.vizDnf { fill: var(--red); }
+.vizExpected { stroke: var(--t2); }
+.outline { width: 70%; max-height: 180px; margin: 6px auto 0; opacity: .9; }
+.hint { font-size: 11px; color: var(--t2); margin-top: 10px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 14px; }
+.toggle { padding: 10px 14px; min-height: 40px; border-radius: 999px; border: 1px solid var(--b2); background: transparent; color: var(--t1); font: inherit; font-size: 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.toggle:hover { border-color: var(--t1); }
+.teamTag { font-size: 11px; padding: 6px 10px; border-radius: 999px; border: 1px solid; color: var(--t2); }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 22px; }
+.list > .toggle { grid-column: 1 / -1; justify-self: center; }
+
+/* championships */
+.champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 28px; }
+.champ { padding: 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--b1); }
+.champ h2 { font: 400 32px/1 var(--font-bebas); margin: 10px 0 12px; }
+.champ ol { list-style: none; display: grid; gap: 4px; }
+.champ li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border-left: 3px solid var(--team); border-radius: 6px; background: var(--bg2); }
+.champ li .pos { grid-row: auto; font-size: 18px; }
+.champ li a { color: var(--t1); text-decoration: none; }
+.champ li a:hover { text-decoration: underline; }
+.value { font-variant-numeric: tabular-nums; color: var(--t2); }
+.champ details { margin-top: 10px; font-size: 12px; color: var(--t2); }
+.champ summary { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .driver, .driver:hover { transition: none; transform: none; }
+}

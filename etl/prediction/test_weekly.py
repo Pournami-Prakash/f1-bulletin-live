@@ -36,10 +36,14 @@ class WeeklyTests(unittest.TestCase):
              patch.object(weekly, "result_urls", return_value={}), \
              patch.object(weekly, "reconcile") as reconcile, \
              patch.object(weekly.psycopg2, "connect"), \
+             patch.object(weekly, "ensure_race_detail") as detail, \
+             patch.object(weekly, "refresh_wrapped") as wrapped, \
              patch.object(weekly, "run") as run:
             weekly.main()
             self.reconciled = reconcile.call_count
             self.scored = score.call_count
+            self.detail = [c.args for c in detail.call_args_list]
+            self.wrapped = wrapped.call_count
             return run.call_args_list
 
     def test_manual_refresh_regenerates_existing_pre_race_forecast(self):
@@ -64,6 +68,24 @@ class WeeklyTests(unittest.TestCase):
 
     def test_off_week_waits_without_loading_future_sessions(self):
         self.assertEqual(self.execute([event(year=2099)], [(0, 0, 0)]), [])
+
+    def test_completed_round_gets_race_detail_and_wrapped_refreshes(self):
+        self.execute([event()], [(22, 0, 22)])
+        self.assertEqual(self.detail, [(2020, 1)])
+        self.assertEqual(self.wrapped, 1)
+
+    def test_plan_mode_never_refreshes_wrapped(self):
+        self.execute([event()], [(22, 22, 22)], '--plan')
+        self.assertEqual((self.detail, self.wrapped), ([], 0))
+
+    def test_race_detail_falls_back_to_openf1_only_when_missing(self):
+        with patch.object(weekly, "race_detail", return_value=(0, 0)), patch.object(weekly, "run") as run:
+            weekly.ensure_race_detail(2026, 23)
+        self.assertEqual([c.args[0] for c in run.call_args_list],
+                         ["backfill_openf1_race_detail.py", "load_race_control.py"])
+        with patch.object(weekly, "race_detail", return_value=(1200, 300)), patch.object(weekly, "run") as run:
+            weekly.ensure_race_detail(2026, 23)
+        run.assert_not_called()
 
     def test_missing_actuals_stops_before_next_round(self):
         with self.assertRaisesRegex(RuntimeError, "refusing to skip ahead"):
