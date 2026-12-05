@@ -8,7 +8,8 @@ import { getEditorial, getWrappedSeason, WRAPPED_PUBLIC } from '@/lib/wrapped-da
 import WrappedStory from '../WrappedStory'
 import styles from '../wrapped.module.css'
 
-export const revalidate = 3600
+// Rendered on request: the data is cached in getWrappedSeason, and the build has no database.
+export const dynamic = 'force-dynamic'
 
 type Params = { params: Promise<{ driverId: string }>; searchParams: Promise<{ preview?: string }> }
 

@@ -7,7 +7,8 @@ import { teamColor } from '@/lib/wrapped'
 import { getWrappedSeason, WRAPPED_PUBLIC } from '@/lib/wrapped-data'
 import styles from './wrapped.module.css'
 
-export const revalidate = 3600
+// Rendered on request: the data is cached in getWrappedSeason, and the build has no database.
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   ...pageMetadata('F1 Wrapped 2026', '22 drivers. 22 very different seasons. Pick a driver and see what their 2026 felt like, card by card.', '/wrapped'),

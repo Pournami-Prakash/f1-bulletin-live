@@ -7,7 +7,8 @@ import { teamColor } from '@/lib/wrapped'
 import { getWrappedSeason, WRAPPED_PUBLIC } from '@/lib/wrapped-data'
 import styles from '../wrapped.module.css'
 
-export const revalidate = 3600
+// Rendered on request: the data is cached in getWrappedSeason, and the build has no database.
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   ...pageMetadata('The Unofficial 2026 Championships', 'Who won the Sunday Merchant title? Not who you think. Five championships the points table never shows.', '/wrapped/championships'),
