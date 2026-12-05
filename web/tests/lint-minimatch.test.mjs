@@ -10,7 +10,7 @@ test('every ESLint minimatch consumer gets the patched, callable adapter', () =>
   for (const name of consumers) {
     const fromConsumer = createRequire(require.resolve(name));
     const minimatch = fromConsumer('minimatch');
-    assert.equal(fromConsumer('minimatch/package.json').version, '11.0.4+f1.compat.1', name);
+    assert.equal(fromConsumer('minimatch/package.json').version, '11.0.10+f1.compat.1', name);
     // minimatch 3 callers invoke the module or its interop default; minimatch 10+ callers use named exports.
     assert.equal(minimatch('src/app/page.tsx', '**/*.tsx'), true, name);
     assert.equal(minimatch.default('Label', 'Lab*'), true, name);
