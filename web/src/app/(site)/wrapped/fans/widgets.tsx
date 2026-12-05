@@ -1,8 +1,8 @@
 'use client'
-import { useEffect, useId, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check, Minus, Plus, X } from 'lucide-react'
-import { isNight, localHour, letter, type CalendarRound, type FanRace } from '@/lib/fan-wrapped'
+import { useEffect, useId, useState, type CSSProperties } from 'react'
+import { useReducedMotion } from 'framer-motion'
+import { Minus, Plus, X } from 'lucide-react'
+import { isNight, localHour, letter, luckRanking, type CalendarRound, type FanRace } from '@/lib/fan-wrapped'
 import { surname } from '@/lib/wrapped'
 import styles from './fan.module.css'
 
@@ -44,35 +44,46 @@ export function Stepper({ value, min, max, onChange, label, format = String }: {
   </div>
 }
 
-/** 8 → 4 → 2 → 1: tap the better of each pair. */
-export function Bracket({ items, render, onDone }: { items: Option[]; render?: (o: Option) => ReactNode; onDone: (winner: string, path: string[]) => void }) {
-  const [round, setRound] = useState(items), [next, setNext] = useState<Option[]>([]), [path, setPath] = useState<string[]>([])
-  const pair = round.slice(next.length * 2, next.length * 2 + 2)
-  const stage = round.length === 8 ? 'Quarter-final' : round.length === 4 ? 'Semi-final' : 'Final'
-  function pick(o: Option) {
-    const advanced = [...next, o], trail = [...path, o.id]
-    if (advanced.length * 2 < round.length) { setNext(advanced); setPath(trail); return }
-    if (advanced.length === 1) return onDone(o.id, trail)
-    setRound(advanced); setNext([]); setPath(trail)
-  }
-  if (pair.length < 2) return null
-  return <div className={styles.bracket} aria-live="polite">
-    <p className={styles.eyebrow}>{stage} · {next.length + 1} of {round.length / 2}</p>
-    {pair.map((o, i) => <button type="button" key={o.id} onClick={() => pick(o)}>{render ? render(o) : o.label}{i === 0 && <span className={styles.versus}>vs</span>}</button>)}
+/** Every race start on a 24-hour line in the fan's time zone; the alarm races are listed by name. */
+export function AlarmClock({ calendar, tz }: { calendar: CalendarRound[]; tz: string }) {
+  const starts = calendar.map(r => ({ r, h: localHour(r.start, tz) })).sort((x, y) => x.h - y.h)
+  const night = starts.filter(x => isNight(x.h))
+  const time = (utc: string) => new Date(utc).toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' })
+  const day = (utc: string) => new Date(utc).toLocaleDateString('en-GB', { timeZone: tz, weekday: 'short' })
+  const stack: Record<number, number> = {}
+  const dots = starts.map(({ r, h }) => { const k = Math.floor(h); stack[k] = (stack[k] ?? 0) + 1; return { r, h, n: stack[k] } })
+  return <div className={styles.alarm} aria-live="polite">
+    <p className={styles.alarmCount}><strong>{night.length}</strong> {night.length === 1 ? 'alarm' : 'alarms'} between 11 pm and 6 am{night.length >= 5 ? '. Your alarm deserves a podium.' : night.length ? '. Your sleep mostly survived.' : '. Every race at a civilised hour.'}</p>
+    <div className={styles.dayLine} role="img" aria-label={`Race start times in ${tz}: ${night.length} between 11 pm and 6 am`}>
+      <span className={styles.nightZone} style={{ left: 0, width: `${6 / 24 * 100}%` }} /><span className={styles.nightZone} style={{ left: `${23 / 24 * 100}%`, width: `${1 / 24 * 100}%` }} />
+      {dots.map(({ r, h, n }) => <i key={r.round} data-night={isNight(h)} style={{ left: `${h / 24 * 100}%`, bottom: `${22 + (n - 1) * 11}px` }} title={r.name} />)}
+      {[0, 6, 12, 18, 24].map(h => <small key={h} style={{ left: `${h / 24 * 100}%` }}>{String(h).padStart(2, '0')}:00</small>)}
+    </div>
+    {night.length > 0 && <ul className={styles.alarmList}>{night.map(({ r }) => <li key={r.round}><b>{day(r.start)} {time(r.start)}</b>{r.name}</li>)}</ul>}
   </div>
 }
 
-/** 24-hour dial: every race start in the fan's time zone; night starts ring like alarms. */
-export function Dial({ calendar, tz }: { calendar: CalendarRound[]; tz: string }) {
-  const r = 92, c = 120
-  const pos = (h: number, rr = r) => { const a = h / 24 * Math.PI * 2 - Math.PI / 2; return [c + Math.cos(a) * rr, c + Math.sin(a) * rr] }
-  const night = (h: number) => isNight(h)
-  return <svg className={styles.dial} viewBox="0 0 240 240" role="img" aria-label={`Race start times in ${tz}: ${calendar.filter(x => night(localHour(x.start, tz))).length} between 11 pm and 6 am`}>
-    <path d={`M ${pos(23)[0]} ${pos(23)[1]} A ${r} ${r} 0 0 1 ${pos(6)[0]} ${pos(6)[1]}`} className={styles.nightArc} />
-    <circle cx={c} cy={c} r={r} className={styles.dialRing} />
-    {[0, 6, 12, 18].map(h => { const [x, y] = pos(h, r - 18); return <text key={h} x={x} y={y + 4} textAnchor="middle">{String(h).padStart(2, '0')}</text> })}
-    {calendar.map((race, i) => { const h = localHour(race.start, tz), [x, y] = pos(h, r + (i % 2 ? 9 : 0)); return <circle key={race.round} cx={x} cy={y} r={night(h) ? 6 : 4} className={night(h) ? styles.alarm : styles.start}><title>{race.name}</title></circle> })}
-  </svg>
+/** The data's luckiest and unluckiest drivers, with your favourite marked. Nothing to answer. */
+export function LuckBoard({ drivers, gains, mine, name }: { drivers: { code: string; lost_points: number }[]; gains: Record<string, number>; mine?: string; name: (c: string) => string }) {
+  const { lucky, unlucky, markers } = luckRanking(drivers, gains)
+  const rows = [...lucky, ...unlucky.slice().reverse()]
+  if (mine && markers[mine] !== undefined && !rows.some(([c]) => c === mine)) rows.push([mine, markers[mine]])
+  const fact = (c: string) => { const g = gains[c] ?? 0, d = drivers.find(x => x.code === c); return `${g >= 0 ? '+' : ''}${g} places under Safety Cars · ${d?.lost_points ?? 0} points lost to retirements` }
+  return <div className={styles.luckBoard}>
+    <p className={styles.small}>Worked out from Safety Car timing and points lost to retirements while running in the points.</p>
+    <p className={styles.luckAxis} aria-hidden="true"><span>← Unlucky</span><span>Lucky →</span></p>
+    <ul>{rows.map(([c, v]) => <li key={c} data-mine={c === mine}>
+      <span className={styles.luckName}>{surname(name(c))}{c === mine && <em> · your P1</em>}</span>
+      <span className={styles.luckBar}><i style={{ width: `${Math.abs(v) * 50}%`, [v >= 0 ? 'left' : 'right']: '50%' } as CSSProperties} data-lucky={v >= 0} /></span>
+      <small>{v >= 0 ? 'Lucky' : 'Unlucky'} · {fact(c)}</small></li>)}</ul>
+  </div>
+}
+
+/** Every shock on one ladder by our model's odds, the fan's pick highlighted. */
+export function OddsLadder({ shocks, picked, label }: { shocks: { id: string; probability: number; driver: string; round: number }[]; picked: string; label: (s: { driver: string; round: number }) => string }) {
+  const max = Math.max(...shocks.map(s => s.probability), 0.01)
+  return <ul className={styles.odds} aria-label="Our model’s odds for every shock">{[...shocks].sort((x, y) => x.probability - y.probability).map(s => <li key={s.id} data-on={s.id === picked}>
+    <span>{label(s)}</span><i style={{ width: `${Math.max(2, s.probability / max * 100)}%` }} /><b>{(s.probability * 100).toFixed(s.probability < 0.1 ? 1 : 0)}%</b></li>)}</ul>
 }
 
 /** The leading cars lap by lap; plays itself once, then the scrubber is the fan's. */
@@ -105,34 +116,4 @@ export function Slope({ grades, standings, highlight }: { grades: Record<string,
       <text x="106" y={y(i) + 8} textAnchor="end">{t} {letter(grades[t] ?? 0)}</text>
       <text x="214" y={y(j) + 8}>P{j + 1} {t}</text></g> })}
   </svg>
-}
-
-/** Keep or skip each card: swipe right or left, tap the buttons, or use the arrow keys. */
-export function SwipeDeck({ items, render, onDone }: { items: Option[]; render: (o: Option) => ReactNode; onDone: (keep: string[], skip: string[]) => void }) {
-  const reduced = useReducedMotion()
-  const [i, setI] = useState(0), [keep, setKeep] = useState<string[]>([]), [skip, setSkip] = useState<string[]>([]), [dir, setDir] = useState(0)
-  const card = items[i]
-  function choose(k: boolean) {
-    if (!card) return
-    const nk = k ? [...keep, card.id] : keep, ns = k ? skip : [...skip, card.id]
-    setDir(k ? 1 : -1); setKeep(nk); setSkip(ns); setI(i + 1)
-    if (i + 1 >= items.length) onDone(nk, ns)
-  }
-  if (!card) return null
-  return <div className={styles.deck} onKeyDown={e => { if (e.key === 'ArrowRight') choose(true); if (e.key === 'ArrowLeft') choose(false) }}>
-    <p className={styles.eyebrow}>{i + 1} of {items.length} · kept {keep.length}</p>
-    <div className={styles.deckStage}>
-      <AnimatePresence initial={false} custom={dir}>
-        <motion.article key={card.id} className={styles.swipeCard} drag={reduced ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.7}
-          onDragEnd={(_, info) => { if (info.offset.x > 90) choose(true); else if (info.offset.x < -90) choose(false) }}
-          initial={reduced ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1, x: 0, rotate: 0 }}
-          exit={reduced ? { opacity: 0 } : { x: dir * 320, rotate: dir * 12, opacity: 0, transition: { duration: 0.22 } }}
-          aria-live="polite">{render(card)}</motion.article>
-      </AnimatePresence>
-    </div>
-    <div className={styles.luckButtons}>
-      <button type="button" onClick={() => choose(false)} aria-label={`Pass: ${card.label}`}><X size={16} /> Pass</button>
-      <button type="button" onClick={() => choose(true)} aria-label={`Keep: ${card.label}`}><Check size={16} /> Keep</button>
-    </div>
-  </div>
 }

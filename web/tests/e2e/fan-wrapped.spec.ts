@@ -3,18 +3,17 @@ import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 test.skip(!Boolean(process.env.NEON_READ_DATABASE_URL || process.env.NEON_DATABASE_URL), 'Fan Wrapped needs a read-only database connection')
 
-test('a fan can play a lap, get an instant reveal and reach their fan type', async ({ page }) => {
+test('a fan can play a lap, get a reveal and reach their fan type', async ({ page }) => {
   await page.goto('/wrapped/fans')
   await page.evaluate(() => localStorage.clear()); await page.reload()
   await page.getByRole('button', { name: 'Lights out' }).click()
   await expect(page.getByRole('heading', { name: /Build your race weekend/i })).toBeVisible()
   await expect(page.getByText(/About \d+ hours/).first()).toBeVisible()
+  // The hours already show while playing, so locking in moves straight on: no repeat screen.
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click()
-  await expect(page.getByText(/of F1 this year/)).toBeVisible()
-  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByRole('heading', { name: /race-day alarms/i })).toBeVisible()
   await expect(page.getByRole('img', { name: /Race start times in/ })).toBeVisible()
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click()
-  await page.getByRole('button', { name: 'Next', exact: true }).click()
   // Driver of the year: three taps fill the podium, no dragging needed.
   const chips = page.getByRole('group', { name: /choose three, in order/ }).getByRole('button')
   for (let i = 0; i < 3; i++) await chips.nth(i).click()

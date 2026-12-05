@@ -326,3 +326,37 @@
 .fanTypes li:nth-child(3n){transform:rotate(-1deg)}
 @media(max-width:760px){.fanBanner{grid-template-columns:1fr;gap:22px;padding:28px 22px;margin-bottom:40px}.fanTypes{justify-content:flex-start}.fanTypes li{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.fanBanner:hover .fanBannerCta{transform:none}}
+
+/* Season data behind each chapter (ChapterViz.tsx). */
+.vizEvidence{display:flex;flex-direction:column;gap:18px;min-width:0}
+.vizLabel{margin:0;font:10px var(--font-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.statRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.statRow>div{border-top:2px solid currentColor;padding-top:8px}
+.seasonStrip{margin:0;display:flex;flex-direction:column;gap:8px}
+.stripBars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;height:150px;align-items:end}
+.stripBars>div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:0}
+.stripBars i{width:100%;background:currentColor;opacity:.28}.stripBars b{font:400 13px/1 var(--font-bebas)}.stripBars small{font-size:8px;opacity:.6}
+.stripBars>div[data-result=win] i{opacity:1;background:#15151e}.stripBars>div[data-result=podium] i{opacity:.75}.stripBars>div[data-result=points] i{opacity:.5}.stripBars>div[data-result=out] b{color:#e10600}
+.stripBars>div[data-on=true]{outline:2px solid currentColor;outline-offset:2px}
+.storyCard[data-tone='ink'] .stripBars>div[data-result=win] i{background:var(--team)}
+.seasonStrip figcaption{display:flex;flex-wrap:wrap;gap:12px;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.seasonStrip figcaption span::before{content:'';display:inline-block;width:9px;height:9px;margin-right:5px;background:currentColor;vertical-align:-1px}
+.seasonStrip figcaption span[data-result=podium]::before{opacity:.75}.seasonStrip figcaption span[data-result=points]::before{opacity:.5}.seasonStrip figcaption span[data-result=out]::before{background:#e10600}
+.seasonStrip figcaption em{font-style:normal;margin-left:auto;opacity:.7}
+.raceBars{margin:0;display:flex;flex-direction:column;gap:8px}.raceBars figcaption{font:10px var(--font-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.raceBars>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;height:150px;border-bottom:1px solid currentColor}
+.raceBars[data-neg=true]>div{border-bottom:0;background:linear-gradient(currentColor,currentColor) 0 50%/100% 1px no-repeat}
+.raceBars span{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.raceBars[data-neg=true] span{justify-content:center}
+.raceBars i{position:relative;width:100%;background:#15151e;display:block}.storyCard[data-tone='ink'] .raceBars i{background:var(--team)}
+.raceBars[data-neg=true] i{position:absolute;bottom:50%}.raceBars[data-neg=true] i[data-neg=true]{bottom:auto;top:50%;opacity:.45}
+.raceBars i b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:400 12px/1.3 var(--font-bebas);white-space:nowrap}.raceBars i[data-neg=true] b{bottom:auto;top:100%}
+.raceBars small{position:absolute;bottom:-16px;font-size:8px;opacity:.6}.raceBars{padding-bottom:16px}
+.rankLadder,.styleMix{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rankLadder li{display:grid;grid-template-columns:44px 1fr auto;gap:2px 10px;align-items:center;font-size:11px}
+.rankLadder b{grid-row:span 2;font:400 30px/1 var(--font-bebas)}.rankLadder i{grid-column:2;height:6px;background:currentColor;opacity:.8}.rankLadder small{grid-row:1;grid-column:3;font-size:10px;opacity:.7;text-align:right}
+.styleMix li{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:12px}.styleMix i{height:12px;background:currentColor;opacity:.35}.styleMix li[data-top=true] i{opacity:1}.styleMix li[data-top=true] span{font-weight:700}.styleMix small{text-align:right;font-size:10px}
+@media(max-width:760px){.recapChapter{grid-template-columns:1fr;gap:24px}.stripBars,.raceBars>div{height:110px}.statRow{grid-template-columns:repeat(3,minmax(0,1fr))}.styleMix li{grid-template-columns:110px 1fr 54px}}
+.raceBars:has(i[data-hl=true]) i:not([data-hl=true]){opacity:.3}.raceBars i[data-hl=true]{outline:2px solid currentColor;outline-offset:1px}
+.raceBars figcaption em{font-style:normal;margin-left:12px;padding:1px 6px;background:#15151e;color:#f4f3ef}
+.vizEvidence .raceBars,.vizEvidence .seasonStrip{align-items:stretch;width:100%}.raceBars>div,.stripBars{width:100%}
+.raceBars figcaption{margin-bottom:14px}@media(max-width:760px){.raceBars i b{display:none}.raceBars figcaption{margin-bottom:0}}

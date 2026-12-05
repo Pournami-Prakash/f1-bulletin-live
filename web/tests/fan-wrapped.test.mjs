@@ -59,8 +59,10 @@ test('shocks only use fair forecasts and achieved outcomes', () => {
   ]
   const s = f.shocksFor({ code: 'AAA', model: { series } })
   assert.deepEqual(s.map(x => [x.round, x.outcome, x.voice]), [[1, 'win', 'replay'], [3, 'podium', 'published']])
-  assert.match(f.oddsVerdict(30, s[0]), /^You guessed 30%\. A replay of our model gave it 13%\. We were more surprised than you\.$/)
-  assert.equal(f.oddsVerdict(12, s[0]), 'You and the model agree. Spooky.')
+  // Fans aren't asked to guess our model: they pick the shock, and the model's odds are the reveal.
+  assert.equal(f.oddsVerdict(s[0]), 'A replay of our model gave it 13%. We thought it could happen. You didn’t.')
+  assert.equal(f.oddsVerdict(s[1]), 'We gave it 3%. We didn’t see it coming either.')
+  assert.deepEqual(f.cleanAnswers({ shock: { id: 'AAA-1' } }), { shock: { id: 'AAA-1' } })
 })
 
 test('luck is two facts: Safety Car places and points lost while in the points', () => {
@@ -156,10 +158,41 @@ test('radio and real-life answers are stored as ids and counted per moment', () 
   assert.deepEqual(r.counts.radio, { x: 1 })
 })
 
-test('keeping most real-life moments points to the Big Heart', () => {
-  const heart = f.fanTypes({ lifeKeep: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], lifeSkip: ['h'], relF1: 'In love' }, props)
+test('seeing most off-track moments coming points to the Prophet; being surprised and in love, to the Big Heart', () => {
+  const seer = f.fanTypes({ lifeKeep: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], lifeSkip: ['h'] }, props)
+  assert.equal(seer[0].key, 'prophet')
+  assert.match(seer[0].reasons.join(' '), /saw 7 of 8 off-track moments coming/)
+  const heart = f.fanTypes({ weekends: 3, live: true, lifeKeep: ['a'], lifeSkip: ['b', 'c', 'd', 'e', 'f'], driverPodium: ['BBB'], grades: { Williams: 9 } }, props)
   assert.equal(heart[0].key, 'heart')
-  assert.match(heart[0].reasons.join(' '), /kept 7 of 8 real-life moments/)
+})
+
+test('relationship status is worked out from the answers, never picked', () => {
+  const all = f.relationship({ weekends: 3, live: true }, props)
+  assert.equal(all.f1, 'In love')
+  assert.equal(f.relationship({ weekends: 1 }, props).f1, 'Just met')
+  assert.equal(f.relationship({ weekends: 3, live: false }, props).f1, 'It’s complicated')
+  const team = f.relationship({ driverPodium: ['BBB'], grades: { Williams: 9 } }, props)
+  assert.deepEqual([team.team, team.status], ['Williams', 'In love'])
+  assert.match(team.why, /finished 5th/)
+  assert.equal(f.relationship({ driverPodium: ['AAA'], grades: { Mercedes: 5 } }, props).status, 'It’s complicated')
+  assert.equal(f.relationship({ driverPodium: ['AAA'], grades: { Mercedes: 3 } }, props).status, 'Thinking of leaving')
+})
+
+test('the luck board ranks drivers by the data, no answers needed', () => {
+  const r = f.luckRanking(props.drivers, props.season.safety_car_gains)
+  assert.deepEqual(r.lucky.map(x => x[0]), ['AAA'])
+  assert.deepEqual(r.unlucky.map(x => x[0]), ['BBB'])
+})
+
+test('every race has a moment, and they are not all about finishing positions', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const data = JSON.parse(await readFile(new URL('../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
+  const live = f.approvedOnly(data).moments
+  assert.equal(new Set(live.map(m => m.round)).size, live.length)
+  assert.ok(live.length >= 22)
+  assert.ok(new Set(live.map(m => m.kind)).size >= 4)
+  assert.ok(live.every(m => /^[a-z0-9-]{1,40}$/.test(m.id) && m.text.length <= 110))
+  assert.deepEqual(f.approvedOnly({ moments: [{ id: 'x', round: 1, kind: 'nope', stat: '', text: 'x', source: '', approved: true }] }).moments, [])
 })
 
 test('the radio bracket leads with widely covered quotes but keeps a few deeper cuts', () => {
