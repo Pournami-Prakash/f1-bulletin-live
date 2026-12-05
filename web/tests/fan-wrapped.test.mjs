@@ -123,3 +123,46 @@ test('chaos is relative: only the wildest third of races count', () => {
   const r = (sc, leads) => ({ minutes: 100, replay: [], lead_changes: Array(leads).fill(1), safety_car_laps: Array(sc).fill(1) })
   assert.deepEqual([...f.chaosRaces({ 1: r(2, 1), 2: r(9, 5), 3: r(4, 0), 4: r(0, 6), 5: r(3, 2), 6: r(1, 1) })].sort(), [2, 4])
 })
+
+test('shortlists: only approved items show, and radio quotes stay at 15 words or fewer', () => {
+  const item = (id, approved, text = 'Short and sweet.') => ({ id, text, drivers: [], source: 'x', approved })
+  const s = f.approvedOnly({ radio: [item('a', true), item('b', false), item('c', true, Array(16).fill('word').join(' '))], life: [item('d', true), item('e', 'yes')] })
+  assert.deepEqual(s.radio.map(x => x.id), ['a'])
+  assert.deepEqual(s.life.map(x => x.id), ['d'])
+})
+
+test('the shortlist file is well formed and nothing is approved by default', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const data = JSON.parse(await readFile(new URL('../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
+  for (const x of [...data.radio, ...data.life]) {
+    assert.match(x.id, /^[a-z0-9-]{1,40}$/)
+    assert.equal(typeof x.approved, 'boolean')
+    assert.ok(x.source.startsWith('https://') || x.source.startsWith('headline:'), x.id)
+  }
+  for (const r of data.radio) assert.ok(r.text.split(/\s+/).length <= 15, r.id)
+  assert.equal(new Set([...data.radio, ...data.life].map(x => x.id)).size, data.radio.length + data.life.length)
+})
+
+test('radio and real-life answers are stored as ids and counted per moment', () => {
+  const clean = f.cleanAnswers({ radio: 'r02-bono-son', radioBracket: ['a', 'B!'], lifeKeep: ['l-a', 'l-b', 'l-a'], lifeSkip: ['l-b', 'l-c'] })
+  assert.deepEqual(clean, { radio: 'r02-bono-son', lifeKeep: ['l-a', 'l-b'], lifeSkip: ['l-c'] })
+  assert.equal(f.cleanAnswers({ radio: 'Free text here' }).radio, undefined)
+  const r = f.aggregate([{ lifeKeep: ['l-a'], lifeSkip: ['l-b'], radio: 'x' }, { lifeKeep: ['l-a', 'l-b'] }])
+  assert.deepEqual(r.counts.lifeKeep, { 'l-a': 2, 'l-b': 1 })
+  assert.deepEqual(r.counts.lifeSeen, { 'l-a': 2, 'l-b': 2 })
+  assert.deepEqual(r.counts.radio, { x: 1 })
+})
+
+test('keeping most real-life moments points to the Big Heart', () => {
+  const heart = f.fanTypes({ lifeKeep: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], lifeSkip: ['h'], relF1: 'In love' }, props)
+  assert.equal(heart[0].key, 'heart')
+  assert.match(heart[0].reasons.join(' '), /kept 7 of 8 real-life moments/)
+})
+
+test('the radio bracket leads with widely covered quotes but keeps a few deeper cuts', () => {
+  const q = (id, popular) => ({ id, popular })
+  const items = [q('a', true), q('b'), q('c', true), q('d'), q('e', true), q('f', true), q('g'), q('h', true), q('i', true), q('j')]
+  assert.deepEqual(f.radioDraw(items).map(x => x.id), ['a', 'c', 'e', 'f', 'h', 'b', 'd', 'g'])
+  assert.deepEqual(f.radioDraw([q('a'), q('b', true)], 8).map(x => x.id), ['b', 'a'])
+  assert.equal(f.radioDraw([...'abcdefgh'].map(id => q(id, true)).concat(q('z'))).filter(x => x.popular).length, 7)
+})

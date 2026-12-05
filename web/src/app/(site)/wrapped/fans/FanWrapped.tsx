@@ -4,11 +4,11 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import {
   alarms, biggestDisagreement, bracketDraw, duoFact, fanShare, fanTypes, hoursComparison, hoursWatched, letter, luckMarkers, luckVerdict,
-  MIN_VOTES, momentNumber, momentText, oddsVerdict, RELATIONSHIPS, SLOTS, standingsGrade,
+  LIFE_DECK, MIN_VOTES, radioDraw, momentNumber, momentText, oddsVerdict, RELATIONSHIPS, SHORTLIST_MIN, SLOTS, standingsGrade,
   type Answers, type FanProps, type FanResults, type Luck, type Sessions,
 } from '@/lib/fan-wrapped'
 import { ordinal, percent, surname, teamColor } from '@/lib/wrapped'
-import { Bracket, Choice, Dial, PodiumPicker, Replay, Slope, Stepper, type Option } from './widgets'
+import { Bracket, Choice, Dial, PodiumPicker, Replay, Slope, Stepper, SwipeDeck, type Option } from './widgets'
 import { saveFanPoster } from './fanPoster'
 import styles from './fan.module.css'
 
@@ -54,6 +54,9 @@ export default function FanWrapped(p: FanProps) {
   const moments = useMemo(() => seeded(bracketDraw(p.season.moments)).map(m => ({ id: m.id, label: momentText(m, name, race(m.round)), sub: momentNumber(m) })), [p.season.moments]) // eslint-disable-line react-hooks/exhaustive-deps
   const shocks = useMemo(() => p.drivers.flatMap(d => d.shocks).sort((x, y) => x.probability - y.probability).slice(0, 8), [p.drivers])
   const standings = p.season.team_standings
+  const seed = state?.id ?? ''
+  const radio = useMemo(() => shuffle(radioDraw(shuffle(p.shortlists?.radio ?? [], seed)), seed + 'b').map(r => ({ id: r.id, label: r.text, sub: `${r.speaker ?? r.drivers.map(name).join(' & ')} · ${r.round ? race(r.round) : ''}`, source: r.source })), [p.shortlists, seed]) // eslint-disable-line react-hooks/exhaustive-deps
+  const life = useMemo(() => shuffle(p.shortlists?.life ?? [], seed).slice(0, LIFE_DECK).map(l => ({ id: l.id, label: l.text, sub: l.date ? new Date(l.date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '', source: l.source })), [p.shortlists, seed])
   const hours = hoursWatched(sessions, weekends, p.calendar, p.season.races)
 
   const screens: Screen[] = [
@@ -115,6 +118,19 @@ export default function FanWrapped(p: FanProps) {
         <p className={styles.reveal}>{oddsVerdict(a.shock!.guess, s)}</p>
         <p className={styles.small}>{s.voice === 'replay' ? 'A replay of our model that saw the real starting grid, not a forecast published before the race.' : s.voice === 'published' ? 'Published on F1 Bulletin before the race. Our bad.' : 'Recorded by our model before the race.'}</p></> } },
 
+    { id: 'radio', lap: 4, title: 'Best radio message', ready: !!a.radio, skip: radio.length < SHORTLIST_MIN.radio,
+      play: <Bracket items={radio} render={o => <span className={styles.quote}><q>{o.label}</q><small>{o.sub}</small></span>} onDone={(winner, path) => setState(s => s && { ...s, answers: { ...s.answers, radio: winner, radioBracket: path }, locked: [...s.locked.filter(i => i !== 'radio'), 'radio'] })} />,
+      reveal: () => { const r = radio.find(x => x.id === a.radio); if (!r) return null; const pct = share('radio', r.id); return <>
+        <p className={styles.reveal}><q>{r.label}</q></p>
+        <p className={styles.small}>{r.sub}{r.source.startsWith('http') && <> · <a className={styles.sourceLink} href={r.source} target="_blank" rel="noreferrer">source</a></>}</p>
+        <p className={styles.versusFans}>{pct !== null ? `${pct}% of fans picked the same message.` : early}</p></> } },
+    { id: 'life', lap: 4, title: 'Off-track moments: keep or pass?', ready: !!a.lifeKeep || !!a.lifeSkip, skip: life.length < SHORTLIST_MIN.life,
+      play: <SwipeDeck items={life} render={o => <><small>{o.sub}</small><p>{o.label}</p></>} onDone={(keep, skip) => setState(s => s && { ...s, answers: { ...s.answers, lifeKeep: keep, lifeSkip: skip }, locked: [...s.locked.filter(i => i !== 'life'), 'life'] })} />,
+      reveal: () => { const kept = new Set(a.lifeKeep ?? []), seen = life.filter(l => kept.has(l.id) || a.lifeSkip?.includes(l.id)); return <>
+        <p className={styles.reveal}>You kept <strong>{kept.size} of {seen.length}</strong>. {kept.size >= seen.length * 0.7 ? 'Big heart.' : kept.size <= seen.length * 0.3 ? 'Here for the racing, mostly.' : 'A fair judge.'}</p>
+        <ul className={styles.keptList}>{seen.map(l => { const pct = open ? fanShare(open.counts.lifeKeep?.[l.id] ?? 0, open.counts.lifeSeen?.[l.id] ?? 0) : null; return <li key={l.id} data-kept={kept.has(l.id)}>
+          <span>{kept.has(l.id) ? '✓ ' : ''}{l.label}{l.source.startsWith('http') && <> <a className={styles.sourceLink} href={l.source} target="_blank" rel="noreferrer">source</a></>}</span>{pct !== null && <b>{pct}%</b>}</li> })}</ul>
+        <p className={styles.versusFans}>{open ? 'The percentage is the share of fans who kept each moment.' : early}</p></> } },
     { id: 'social', lap: 4, title: 'Best social media team', ready: !!a.social,
       play: <Choice label="Best social media team" value={a.social} onChange={v => set({ social: v })} options={teamOptions} />,
       reveal: () => <><p className={styles.reveal}>You picked <strong>{a.social}</strong>. No data can settle this one. Only fans can.</p>
@@ -212,6 +228,12 @@ export default function FanWrapped(p: FanProps) {
 /** Classic seeding: the two strongest moments can only meet in the final. */
 function seeded<T>(items: T[]) {
   return items.length === 8 ? [0, 7, 3, 4, 1, 6, 2, 5].map(i => items[i]) : items
+}
+
+/** The same order for one player on every visit, a different order for each player. */
+function shuffle<T extends { id: string }>(items: T[], seed: string) {
+  const h = (t: string) => { let x = 2166136261; for (const c of t) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0 }
+  return [...items].sort((x, y) => h(seed + x.id) - h(seed + y.id))
 }
 
 function zones(current: string) {

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { useReducedMotion } from 'framer-motion'
-import { Minus, Plus, X } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { Check, Minus, Plus, X } from 'lucide-react'
 import { isNight, localHour, letter, type CalendarRound, type FanRace } from '@/lib/fan-wrapped'
 import { surname } from '@/lib/wrapped'
 import styles from './fan.module.css'
@@ -105,4 +105,34 @@ export function Slope({ grades, standings, highlight }: { grades: Record<string,
       <text x="106" y={y(i) + 8} textAnchor="end">{t} {letter(grades[t] ?? 0)}</text>
       <text x="214" y={y(j) + 8}>P{j + 1} {t}</text></g> })}
   </svg>
+}
+
+/** Keep or skip each card: swipe right or left, tap the buttons, or use the arrow keys. */
+export function SwipeDeck({ items, render, onDone }: { items: Option[]; render: (o: Option) => ReactNode; onDone: (keep: string[], skip: string[]) => void }) {
+  const reduced = useReducedMotion()
+  const [i, setI] = useState(0), [keep, setKeep] = useState<string[]>([]), [skip, setSkip] = useState<string[]>([]), [dir, setDir] = useState(0)
+  const card = items[i]
+  function choose(k: boolean) {
+    if (!card) return
+    const nk = k ? [...keep, card.id] : keep, ns = k ? skip : [...skip, card.id]
+    setDir(k ? 1 : -1); setKeep(nk); setSkip(ns); setI(i + 1)
+    if (i + 1 >= items.length) onDone(nk, ns)
+  }
+  if (!card) return null
+  return <div className={styles.deck} onKeyDown={e => { if (e.key === 'ArrowRight') choose(true); if (e.key === 'ArrowLeft') choose(false) }}>
+    <p className={styles.eyebrow}>{i + 1} of {items.length} · kept {keep.length}</p>
+    <div className={styles.deckStage}>
+      <AnimatePresence initial={false} custom={dir}>
+        <motion.article key={card.id} className={styles.swipeCard} drag={reduced ? false : 'x'} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.7}
+          onDragEnd={(_, info) => { if (info.offset.x > 90) choose(true); else if (info.offset.x < -90) choose(false) }}
+          initial={reduced ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1, x: 0, rotate: 0 }}
+          exit={reduced ? { opacity: 0 } : { x: dir * 320, rotate: dir * 12, opacity: 0, transition: { duration: 0.22 } }}
+          aria-live="polite">{render(card)}</motion.article>
+      </AnimatePresence>
+    </div>
+    <div className={styles.luckButtons}>
+      <button type="button" onClick={() => choose(false)} aria-label={`Pass: ${card.label}`}><X size={16} /> Pass</button>
+      <button type="button" onClick={() => choose(true)} aria-label={`Keep: ${card.label}`}><Check size={16} /> Keep</button>
+    </div>
+  </div>
 }

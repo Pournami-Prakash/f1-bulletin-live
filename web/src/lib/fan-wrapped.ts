@@ -18,7 +18,25 @@ export type FanDriver = {
   lost_points: number; shocks: Shock[]
 }
 export type Shock = { id: string; driver: string; round: number; outcome: 'win' | 'podium'; finish: number; probability: number; voice: 'published' | 'live' | 'replay' }
-export type FanProps = { calendar: CalendarRound[]; drivers: FanDriver[]; teams: string[]; season: FanSeasonData; raceNames: Record<number, string> }
+/** A hand-approved shortlist item: a radio quote (≤ 15 words) or a real-life moment. */
+export type ShortItem = { id: string; text: string; speaker?: string; drivers: string[]; round?: number; date?: string; note?: string; source: string; approved: boolean; popular?: boolean; explicit?: boolean; transcript?: boolean }
+export type Shortlists = { radio: ShortItem[]; life: ShortItem[] }
+/** A screen switches on only with enough approved items. */
+export const SHORTLIST_MIN = { radio: 8, life: 8 }
+export const LIFE_DECK = 10
+/** The radio bracket: mostly the widely covered quotes, plus a few deeper cuts, in the order given. */
+export function radioDraw<T extends { popular?: boolean }>(ordered: T[], size = 8, popularSlots = 5): T[] {
+  const hits = ordered.filter(x => x.popular), rest = ordered.filter(x => !x.popular)
+  const take = Math.min(hits.length, Math.max(popularSlots, size - rest.length))
+  return [...hits.slice(0, take), ...rest.slice(0, size - take), ...hits.slice(take)].slice(0, size)
+}
+export function approvedOnly(s: { radio?: ShortItem[]; life?: ShortItem[] }): Shortlists {
+  const ok = (x: ShortItem) => x.approved === true && typeof x.text === 'string' && x.text.length > 0
+  const radio = (s.radio ?? []).filter(x => ok(x) && x.text.split(/\s+/).length <= 15)
+  return { radio, life: (s.life ?? []).filter(ok) }
+}
+
+export type FanProps = { calendar: CalendarRound[]; drivers: FanDriver[]; teams: string[]; season: FanSeasonData; raceNames: Record<number, string>; shortlists?: Shortlists }
 
 export type Sessions = { practice: boolean; qualifying: boolean; sprint: boolean; race: boolean }
 export type Luck = 'lucky' | 'unlucky'
@@ -26,6 +44,7 @@ export type Answers = {
   sessions?: Sessions; weekends?: number; live?: boolean; tz?: string
   driverPodium?: string[]; tip?: { driver: string; guess: number }; teamPodium?: string[]
   racePodium?: number[]; moment?: string; bracket?: string[]; shock?: { id: string; guess: number }
+  radio?: string; radioBracket?: string[]; lifeKeep?: string[]; lifeSkip?: string[]
   social?: string; luck?: Record<string, Luck>; grades?: Record<string, number>
   relF1?: string; relTeam?: { team: string; status: string }; slots?: Record<string, string>; duo?: string[]
 }
@@ -263,9 +282,10 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const champion = tipped?.position === 1
   scores.prophet = [off <= 1 ? 1 : champion ? 0.8 : clamp(1 - off / 6) * 0.5, [off <= 1 && tipped ? `You guessed ${surname(tipped.name)} would finish ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}.` : '', champion ? 'You backed the champion before a wheel turned.' : ''].filter(Boolean)]
 
-  // Big Heart: in love with the sport, a duo picked, sympathy on the luck scale.
+  // Big Heart: in love with the sport, a duo picked, sympathy on the luck scale, most real-life moments kept.
   const sympathy = Object.values(a.luck ?? {}).filter(l => l === 'unlucky').length
-  scores.heart = [clamp((a.relF1 === 'In love' ? 0.4 : 0) + (a.duo?.length === 2 ? 0.2 : 0) + Math.min(sympathy, 3) * 0.13), [a.relF1 === 'In love' ? 'You’re in love with F1. Still.' : '', sympathy >= 2 ? `You felt for ${sympathy} drivers on the luck scale.` : ''].filter(Boolean)]
+  const kept = a.lifeKeep?.length ?? 0, swiped = kept + (a.lifeSkip?.length ?? 0), warm = swiped >= 5 && kept / swiped >= 0.7
+  scores.heart = [clamp((a.relF1 === 'In love' ? 0.4 : 0) + (a.duo?.length === 2 ? 0.2 : 0) + Math.min(sympathy, 3) * 0.13 + (warm ? 0.3 : 0)), [a.relF1 === 'In love' ? 'You’re in love with F1. Still.' : '', warm ? `You kept ${kept} of ${swiped} real-life moments.` : '', sympathy >= 2 ? `You felt for ${sympathy} drivers on the luck scale.` : ''].filter(Boolean)]
 
   return FAN_TYPES.map(([key, title, line], order) => ({ key, title, line, score: scores[key][0], reasons: scores[key][1], order }))
     .sort((x, y) => y.score - x.score || x.order - y.order)
@@ -276,6 +296,7 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
 
 const isCode = (s: unknown) => typeof s === 'string' && /^[A-Z]{3}$/.test(s)
 const isText = (s: unknown, max = 60) => typeof s === 'string' && s.length > 0 && s.length <= max
+const isId = (s: unknown) => typeof s === 'string' && /^[a-z0-9-]{1,40}$/.test(s)
 /** Accept only the shapes the game produces, so the API never stores free text beyond short ids. */
 export function cleanAnswers(raw: unknown): Answers | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
@@ -297,6 +318,11 @@ export function cleanAnswers(raw: unknown): Answers | null {
   if (isText(r.moment, 40)) out.moment = r.moment as string
   const shock = r.shock as Record<string, unknown> | undefined
   if (shock && isText(shock.id, 20) && int(shock.guess, 0, 100) !== undefined) out.shock = { id: shock.id as string, guess: shock.guess as number }
+  if (isId(r.radio)) out.radio = r.radio as string
+  if (Array.isArray(r.radioBracket) && r.radioBracket.length <= 7 && r.radioBracket.every(isId)) out.radioBracket = r.radioBracket as string[]
+  const ids = (v: unknown) => Array.isArray(v) && v.length <= LIFE_DECK && v.every(isId) ? [...new Set(v as string[])] : undefined
+  out.lifeKeep = ids(r.lifeKeep); out.lifeSkip = ids(r.lifeSkip)
+  if (out.lifeKeep && out.lifeSkip) out.lifeSkip = out.lifeSkip.filter(x => !out.lifeKeep!.includes(x))
   if (isText(r.social, 40)) out.social = r.social as string
   if (r.luck && typeof r.luck === 'object') {
     const e = Object.entries(r.luck as Record<string, unknown>).filter(([k, v]) => isCode(k) && (v === 'lucky' || v === 'unlucky')).slice(0, 5)
@@ -334,6 +360,9 @@ export function aggregate(sets: Answers[]): FanResults {
   for (const a of sets) {
     add('driverP1', a.driverPodium?.[0]); add('moment', a.moment); add('social', a.social); add('relF1', a.relF1)
     if (a.relTeam) add('relTeam:' + a.relTeam.team, a.relTeam.status)
+    add('radio', a.radio)
+    for (const id of a.lifeKeep ?? []) { add('lifeKeep', id); add('lifeSeen', id) }
+    for (const id of a.lifeSkip ?? []) add('lifeSeen', id)
     for (const [slot, code] of Object.entries(a.slots ?? {})) add('slot:' + slot, code)
     if (a.duo?.length === 2) add('duo', [...a.duo].sort().join('|'))
     for (const [code, l] of Object.entries(a.luck ?? {})) add('luck:' + code, l)

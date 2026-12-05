@@ -68,5 +68,13 @@
 .bars i{height:12px;background:#15151e55;display:block;transition:width .4s}.bars li[data-mine=true] i{background:var(--team)}.bars b{text-align:right}
 .endActions{display:flex;flex-wrap:wrap;gap:8px}.endActions .primary{margin-left:0}
 .closed{max-width:620px;margin:20vh auto 0;text-align:center}.closed h1{font:400 56px/1 var(--font-bebas)}
+.deck{display:flex;flex-direction:column;gap:10px}
+.deckStage{position:relative;min-height:170px;display:grid}
+.swipeCard{grid-area:1/1;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:170px;padding:18px;background:#fff;border:1px solid #15151e;border-left:6px solid var(--team);cursor:grab;touch-action:pan-y;user-select:none}
+.swipeCard:active{cursor:grabbing}.swipeCard p{font:19px/1.4 Georgia,serif;margin:0}.swipeCard small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.quote{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.quote q{font:17px/1.35 Georgia,serif}.quote small{font-size:10px;opacity:.7}
+.keptList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.keptList li{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:12px;line-height:1.45;padding-bottom:8px;border-bottom:1px solid #15151e1a}
+.keptList li[data-kept=true]{font-weight:600}.keptList b{font:400 20px var(--font-bebas);white-space:nowrap}
+.sourceLink{font-size:10px;color:inherit}
 @media(min-width:700px){.shell{padding-top:28px}.card{padding:34px 36px 26px}}
 @media(prefers-reduced-motion:reduce){.revealBox{animation:none}.replay li,.bars i{transition:none}}

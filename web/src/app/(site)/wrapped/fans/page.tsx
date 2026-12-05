@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { pageMetadata } from '@/lib/site-metadata'
 import { buildCards, teaser, TEAM_COLORS } from '@/lib/wrapped'
 import { getFanCalendar, getWrappedSeason, WRAPPED_PUBLIC } from '@/lib/wrapped-data'
-import { lostPoints, shocksFor, type FanProps } from '@/lib/fan-wrapped'
+import { approvedOnly, lostPoints, shocksFor, type FanProps } from '@/lib/fan-wrapped'
+import shortlists from '@/data/wrapped/fan-shortlists-2026.json'
 import FanWrapped from './FanWrapped'
 import styles from './fan.module.css'
 
@@ -19,7 +20,7 @@ export default async function FanWrappedPage() {
   if (!data?.season.fan || !calendar.length) return <main id="main-content" className={styles.shell}><div className={styles.closed}><h1>Fan Wrapped is warming up.</h1><p>Your season, according to you, opens soon.</p></div></main>
   const names = Object.fromEntries(data.drivers.map(d => [d.code, d.name]))
   const props: FanProps = {
-    calendar, season: data.season.fan,
+    calendar, season: data.season.fan, shortlists: approvedOnly(shortlists),
     teams: Object.keys(TEAM_COLORS).filter(t => data.season.fan!.team_standings.some(s => s.team === t)),
     raceNames: Object.fromEntries(data.season.rounds.map(r => [r.round, r.name])),
     drivers: data.drivers.map(d => {
