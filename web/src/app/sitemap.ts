@@ -13,6 +13,9 @@ const routes = [
   '/standings',
   '/stats',
   '/stories',
+  '/wrapped',
+  '/wrapped/fans',
+  '/wrapped/championships',
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {

@@ -52,6 +52,46 @@ def state(season, round_number):
             return cur.fetchone()
 
 
+def race_detail(season, round_number):
+    """Lap rows and race-control messages stored for a Grand Prix."""
+    with psycopg2.connect(os.environ["NEON_DATABASE_URL"], connect_timeout=30) as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT (SELECT count(*) FROM laps l WHERE l.session_id = s.id),
+                       (SELECT count(*) FROM race_control_messages m WHERE m.session_id = s.id)
+                FROM sessions s WHERE s.season=%s AND s.round=%s AND s.session_type='R'
+                ORDER BY s.id DESC LIMIT 1
+            """, (season, round_number))
+            return cur.fetchone() or (0, 0)
+
+
+def ensure_race_detail(season, round_number):
+    """
+    When FastF1 timing is unavailable the result comes from the official
+    classification alone; fill laps, stints, race control and track status
+    from OpenF1 so lap-based stats (and Wrapped) cover every race.
+    """
+    laps, messages = race_detail(season, round_number)
+    if not laps:
+        try:
+            run("backfill_openf1_race_detail.py", "--season", season, "--rounds", round_number, "--no-replay")
+        except subprocess.CalledProcessError as error:
+            print(f"R{round_number}: OpenF1 lap backfill failed ({error}); lap stats stay incomplete", flush=True)
+    if not messages:
+        try:
+            run("load_race_control.py", "--season", season, "--rounds", round_number)
+        except subprocess.CalledProcessError as error:
+            print(f"R{round_number}: OpenF1 race control failed ({error}); track status stays incomplete", flush=True)
+
+
+def refresh_wrapped(season):
+    """Rebuild Driver Wrapped when results or race detail changed. A failed cross-check keeps the old data."""
+    try:
+        run("wrapped/build_wrapped.py", "--season", season, "--write", "--if-changed")
+    except subprocess.CalledProcessError as error:
+        print(f"Wrapped not refreshed ({error}); previous version kept", flush=True)
+
+
 def expected_roster(season, round_number, *, event_name=None, urls=None):
     # Finished races have an authoritative entry list. Do not let a partial
     # timing-feed fallback shrink an already complete historical classification.
@@ -235,11 +275,14 @@ def main():
             with psycopg2.connect(os.environ["NEON_DATABASE_URL"], connect_timeout=30) as connection:
                 reconcile(connection, args.season, number, event["EventName"], official_urls)
             validate_fields(args.season, number, expected, actuals=True)
+            ensure_race_detail(args.season, number)
             score_versions(args.season, number)
             tyre_shadow(args.season, number, True)
         else:
             tyre_shadow(args.season, number, False)
             break
+    if not args.plan:
+        refresh_wrapped(args.season)
 
 
 if __name__ == "__main__":
