@@ -39,14 +39,20 @@ export type WrappedDriver = {
   model: { series: ModelPoint[]; biggest_beat: { round: number; outcome: 'win' | 'podium'; probability: number } | null; points_vs_expected: number | null; live_rounds: number[] }
   what_if: WhatIf[]
   number_one: NumberOne[]
-  oddities: { text: string; kind: string; shared_by: number; rarity: number }[]
+  oddities: { text: string; kind: string; shared_by: number; rarity: number; event?: { round: number; grid: number; finish: number }; rounds?: number[] }[]
   shape: ShapePoint[]
+  race_metrics?: { round: number; laps: number; top3_laps: number; laps_led: number; gain: number | null; quali_rank: number | null; finish_rank: number | null }[]
 }
 
 export type WrappedRound = {
   round: number; name: string; circuit: string; city: string; country: string; date: string
   laps: number; laps_raced: number; forecast: { version: string; live: boolean; published: boolean } | null
 }
+
+/** Only the computed fields needed by the interactive player, without review-queue candidates. */
+export type WrappedStoryDriver = Pick<WrappedDriver,
+  'code' | 'slug' | 'name' | 'number' | 'team' | 'teams' | 'summary' | 'counters' |
+  'genre' | 'weekends' | 'garage' | 'rival' | 'model' | 'shape' | 'number_one' | 'oddities' | 'what_if' | 'race_metrics'>
 
 export type ChampionshipTable = {
   title: string; label: Claim; unit: string; formula: string
@@ -60,6 +66,8 @@ export type WrappedSeason = {
   championships: Record<string, ChampionshipTable>
   grid_facts: { text: string; holds: boolean }[]
   checks: { computed_at: string; jolpica: string; jolpica_pending_rounds: number[] }
+  /** Lap-level data for Fan Wrapped (etl/wrapped/fan.py); absent before formula version 4. */
+  fan?: import('./fan-wrapped').FanSeasonData
 }
 
 export type Editorial = {
@@ -75,6 +83,7 @@ export type Card = {
   id: string; act: 1 | 2 | 3; claim: Claim
   kicker: string; big: string; line: string; detail?: string
   receipt: string
+  round?: number; grid?: number; finish?: number; metric?: string
 }
 
 export const TEAM_COLORS: Record<string, string> = {
@@ -118,7 +127,7 @@ export function duration(minutes: number) {
 export function forecastVoice(point: Pick<ModelPoint, 'live' | 'published'>): string {
   if (point.live && point.published) return 'We gave you'
   if (point.live) return 'Before lights out, our model gave you'
-  return 'Our model, using only pre-race data, gave you'
+  return 'A historical replay of our model gave you'
 }
 
 export function surname(name: string) {
@@ -132,10 +141,78 @@ function fmt(value: number, unit: string) {
   return value.toLocaleString('en-GB', { maximumFractionDigits: 1 })
 }
 
-/** Which "#1 at" to lead with: the editor's pick, else the best untied rank. */
+/** Lead with the strongest rank; prefer an untied result within that rank. */
 export function pickNumberOne(d: WrappedDriver, editorial?: Editorial): NumberOne | null {
-  const list = d.number_one
-  return list.find(n => n.metric === editorial?.number_one) ?? list.find(n => !n.tied) ?? list[0] ?? null
+  const list = [...d.number_one].sort((a, b) => a.rank - b.rank || Number(a.tied) - Number(b.tied))
+  return list.find(n => n.metric === editorial?.number_one) ?? list[0] ?? null
+}
+
+const signed = (v: number, digits = 1) => `${v > 0 ? '+' : ''}${v.toLocaleString('en-GB', { maximumFractionDigits: digits })}`
+const pct = (v: number) => `${Math.round(v)}%`
+const seconds = (ms: number) => `${(Math.abs(ms) / 1000).toFixed(3)}s`
+/** How a fan would say each ranked stat: the big number, then the words after it. */
+const PLAIN: Record<string, (v: number) => [string, string]> = {
+  sunday_merchant: v => [signed(v), 'places gained on a typical Sunday, from qualifying to the flag'],
+  lap1_gain: v => [signed(v), 'places gained on the opening lap, on average'],
+  points_from_outside_top10: v => [fmt(v, ''), 'points scored after starting outside the top 10'],
+  best_recovery: v => [fmt(v, ''), 'places climbed in a single race'],
+  positions_gained_total: v => [fmt(v, ''), 'places gained from the grid to the flag, all season'],
+  quali_gap_teammate_ms: v => [seconds(v), v <= 0 ? 'quicker than your teammate in a typical qualifying' : 'off your teammate in a typical qualifying'],
+  q3_rate: v => [pct(v), 'of qualifying sessions ending in Q3'],
+  classified_rate: v => [pct(v), 'of races taken to the chequered flag'],
+  longest_points_streak: v => [fmt(v, ''), 'points finishes in a row'],
+  longest_classified_streak: v => [fmt(v, ''), 'races in a row to the chequered flag'],
+  laps_led: v => [fmt(v, ''), 'laps in the lead'],
+  time_in_p1_min: v => [duration(v), 'spent leading races'],
+  laps_in_top3: v => [fmt(v, ''), 'laps in the top three'],
+  km: v => [`${fmt(v, '')} km`, 'raced'],
+  metronome_ms: v => [seconds(v), 'between your laps in a typical stint. Steady as a metronome'],
+  model_breaker: v => [signed(v, 0), 'more points than our model expected'],
+  beat_predicted_position: v => [signed(v), 'places better than we predicted, on average'],
+  sprint_points: v => [fmt(v, ''), 'sprint points'],
+  points_per_start: v => [fmt(v, ''), 'points per Grand Prix'],
+  garage_quali_pct: v => [pct(v), 'of qualifyings ahead of your teammate'],
+  garage_race_pct: v => [pct(v), 'of races finished ahead of your teammate'],
+  fastest_laps: v => [fmt(v, ''), 'fastest laps'],
+  sc_laps: v => [fmt(v, ''), 'laps behind the Safety Car'],
+  wins: v => [fmt(v, ''), 'Grand Prix wins'], poles: v => [fmt(v, ''), 'pole positions'], podiums: v => [fmt(v, ''), 'podiums'],
+}
+export function plainStat(n: Pick<NumberOne, 'metric' | 'value' | 'label' | 'unit'>): [string, string] {
+  return PLAIN[n.metric]?.(n.value) ?? [fmt(n.value, n.unit), n.label]
+}
+
+/** Oddities read as trivia, not blame: retirement and penalty counts stay in the receipts. */
+const NEGATIVE = /retirements|penalties/i
+export function plainOddity(text: string) {
+  return text.replace(/classified finishes/g, 'races finished').replace(/every time they were classified/g, 'every time they finished')
+}
+
+/** Resolve a templated race oddity against results, for any grid slot. */
+export function oddityEvent(d: Pick<WrappedDriver,'shape'>, text: string) {
+  const ceiling = /^Won a Grand Prix/.test(text) ? 1 : /^Reached the podium/.test(text) ? 3 : null
+  if (ceiling===null) return undefined
+  const p=d.shape.filter(p=>p.grid && p.finish && p.finish<=ceiling && ['Finished','Lapped'].includes(p.status)).sort((a,b)=>b.grid!-a.grid! || a.round-b.round)[0]
+  return p ? {round:p.round,grid:p.grid!,finish:p.finish!} : undefined
+}
+
+const finished = (p: ShapePoint) => ['Finished', 'Lapped'].includes(p.status)
+/** Races an oddity is about, so no other chapter retells them. */
+export function oddityRounds(d: Pick<WrappedDriver, 'shape'>, text: string, event?: { round: number }) {
+  if (event) return [event.round]
+  if (/exactly where they started/i.test(text)) return d.shape.filter(p => finished(p) && p.grid === p.finish).map(p => p.round)
+  return []
+}
+
+/** A comeback win leads the weekend story; otherwise keep the measured overperformance. */
+export function pickStandoutWeekend(d: Pick<WrappedDriver, 'shape' | 'weekends' | 'model'>, excluded: readonly number[] = []): Weekend | null {
+  const open = (round: number) => !excluded.includes(round)
+  const win = d.shape.filter(p => p.finish === 1 && p.grid !== null && p.grid > 1 && open(p.round) && finished(p))
+    .sort((a,b) => b.grid! - a.grid! || a.round - b.round)[0]
+  if (win) return { round: win.round, grid: win.grid, finish: 1, status: win.status, expected: win.grid!, expected_source: 'grid', delta: win.grid! - 1 }
+  if (d.weekends.high && open(d.weekends.high.round) && d.weekends.high.delta > 0) return d.weekends.high
+  return d.shape.filter(p => open(p.round) && p.grid && p.finish && finished(p)).map(p => ({
+    round: p.round, grid: p.grid, finish: p.finish!, status: p.status, expected: p.grid!, expected_source: 'grid' as const, delta: p.grid! - p.finish!,
+  })).sort((a,b)=>b.delta-a.delta || a.finish-b.finish)[0] ?? null
 }
 
 export function buildCards(d: WrappedDriver, season: WrappedSeason, names: Record<string, string>, editorial: Editorial = {}): Card[] {
@@ -144,60 +221,71 @@ export function buildCards(d: WrappedDriver, season: WrappedSeason, names: Recor
   const s = d.summary
   const who = (code: string) => names[code] ? surname(names[code]) : code
   const full = d.story === 'full'
-
-  // Act 1 — hook
-  cards.push(editorial.title
-    ? { id: 'title', act: 1, claim: 'EDITORIAL', kicker: 'Your 2026, in one line', big: editorial.title,
-        line: `${ordinal(s.position)} in the championship · ${plural(s.points, 'point')}`, receipt: editorial.title_reason ?? 'Written by the F1 Bulletin desk.' }
-    : { id: 'title', act: 1, claim: 'DATA', kicker: `${d.name}'s 2026`, big: ordinal(s.position),
-        line: `${plural(s.points, 'point')} from ${plural(s.starts, 'start')} for ${d.teams.join(' and ')}.`, receipt: 'Championship points include sprints. Ties are broken by Grand Prix countback.' })
+  const teams = d.teams.join(' and ')
+  const gps = (n: number) => `${n} ${n === 1 ? 'Grand Prix' : 'Grands Prix'}`
 
   const top = full ? pickNumberOne(d, editorial) : null
-  if (top) {
-    const head = top.rank === 1 ? '#1 on the grid at' : top.rank <= 3 ? `Top ${top.rank} on the grid at` : null
-    if (head) cards.push({
-      id: 'number-one', act: 1, claim: top.metric.startsWith('model') || top.metric === 'beat_predicted_position' ? 'MODEL' : 'DATA',
-      kicker: head, big: fmt(top.value, top.unit), line: top.label, detail: top.unit,
-      receipt: `Ranked against the ${top.of} drivers with enough races for this measure${top.sample ? ` (${top.sample} in ${who(d.code)}'s sample)` : ''}.${top.tied ? ' Shared with another driver.' : ''}`,
+  const beat = d.model.biggest_beat
+  // Every race gets told once: the model's miss first, then the oddity, then the standout Sunday.
+  const used = new Set<number>(beat ? [beat.round] : [])
+  const hook = top && top.rank <= 3 ? top : null
+  const sameTheme = (text: string) => hook?.metric === 'sc_laps' && /Safety Car/.test(text)
+  const oddities = d.oddities.filter(o => (!NEGATIVE.test(o.text) && !sameTheme(o.text)) || o.text === editorial.oddity)
+    .map(o => { const event = o.event ?? oddityEvent(d, o.text); return { ...o, event, rounds: oddityRounds(d, o.text, event) } })
+  const oddity = full ? oddities.find(o => o.text === editorial.oddity) ?? oddities.find(o => !o.rounds.some(r => used.has(r))) : undefined
+  oddity?.rounds.forEach(r => used.add(r))
+
+  cards.push(editorial.title
+    ? { id: 'title', act: 1, claim: 'EDITORIAL', kicker: 'Your 2026, in one line', big: editorial.title,
+        line: editorial.title_reason ?? `${d.name}'s season, beyond the standings.`, receipt: editorial.title_reason ?? 'Written by the F1 Bulletin desk.' }
+    : { id: 'title', act: 1, claim: 'DATA', kicker: `2026 / ${d.teams.join(' / ')}`, big: d.name,
+        line: full ? `${gps(s.starts)} with ${teams}. These are the moments that made your season.`
+          : `${gps(s.starts)} with ${teams}. A short stint, still worth a look back.`,
+        receipt: 'Every chapter is built from official 2026 results and timing data. Grand Prix and sprint results come from the FIA classification.' })
+
+  if (hook) {
+    const [big, line] = plainStat(hook)
+    cards.push({
+      id: 'number-one', act: 1, claim: hook.metric.startsWith('model') || hook.metric === 'beat_predicted_position' ? 'MODEL' : 'DATA',
+      kicker: hook.rank === 1 ? (hook.tied ? 'Joint #1 on the grid' : '#1 on the grid') : `${ordinal(hook.rank)} on the whole grid`,
+      big, line, detail: hook.unit, metric: hook.metric,
+      receipt: `${hook.label[0].toUpperCase()}${hook.label.slice(1)}: ${fmt(hook.value, hook.unit)} (${hook.unit}). Ranked against the ${hook.of} drivers with enough races for this measure${hook.sample ? `; ${who(d.code)}'s sample is ${hook.sample}` : ''}.${hook.tied ? ' Shared with another driver.' : ''}`,
     })
   }
 
-  const oddity = d.oddities.find(o => o.text === editorial.oddity) ?? d.oddities[0]
-  if (full && oddity) cards.push({
-    id: 'oddity', act: 1, claim: 'DATA', kicker: 'The stat nobody noticed', big: '', line: oddity.text,
+  if (oddity) cards.push({
+    id: 'oddity', act: 1, claim: 'DATA', kicker: 'The stat nobody noticed', big: '', line: plainOddity(oddity.text),
+    round: oddity.event?.round, grid: oddity.event?.grid, finish: oddity.event?.finish,
     receipt: oddity.shared_by > 1 ? `True of ${oddity.shared_by} drivers this season.` : 'True of no other driver this season.',
   })
 
   // Act 2 — story
   const c = d.counters
   cards.push({
-    id: 'numbers', act: 2, claim: 'DATA', kicker: 'Your season in numbers', big: `${fmt(c.km, '')} km`,
-    line: s.wins || s.podiums || s.poles
-      ? [plural(s.wins, 'win'), plural(s.podiums, 'podium'), plural(s.poles, 'pole')].join(' · ')
-      : `${plural(c.laps, 'racing lap')} · ${s.classified} of ${plural(s.starts, 'start')} classified`,
-    detail: [
-      c.laps_led ? `${duration(c.time_in_p1_min)} leading` : null,
-      c.sc_laps ? `${duration(c.sc_min)} behind the Safety Car` : null,
-      c.on_repeat ? `On repeat: ${ordinal(c.on_repeat.position)}, ${c.on_repeat.times} times` : null,
-    ].filter(Boolean).join(' · '),
-    receipt: 'Kilometres = Grand Prix laps completed × circuit length. Leading time sums lap times on laps finished in P1. Safety Car time sums lap times under a Safety Car or VSC.',
+    id: 'numbers', act: 2, claim: 'DATA', kicker: 'Your season in numbers', big: `P${s.position}`,
+    line: `${plural(s.points, 'point')} · ${fmt(c.km, '')} km raced`,
+    receipt: 'Points include sprints. Distance = Grand Prix laps completed × circuit length. Time leading adds up lap times on laps completed in P1. Safety Car time adds up laps under a Safety Car or Virtual Safety Car. Every other count is in the full tally below.',
   })
 
-  const genre = d.genre[0]
-  if (full && genre) cards.push({
-    id: 'genre', act: 2, claim: 'DATA', kicker: 'Your top genre', big: genre.label,
-    line: genre.key === 'front_runner' && genre.value !== null ? `${Math.round(genre.value * 100)}% of racing laps in the top three.` : genre.description,
-    detail: d.genre.slice(1, 3).length ? `Also on rotation: ${d.genre.slice(1, 3).map(g => g.label).join(' · ')}` : undefined,
-    receipt: `Each style is ranked across the full-time grid; this is where ${who(d.code)} ranked highest (top ${Math.max(1, Math.round((1 - genre.percentile) * 100))}%). Saturday vs Sunday compares qualifying and finishing order among the cars that finished.`,
+  const repeatedGenre:Record<string,string>={sunday_merchant:'sunday_merchant',lap1_gain:'launcher',metronome_ms:'metronome'}
+  const genre = full ? d.genre.find(g=>g.key!==repeatedGenre[hook?.metric??'']) : undefined
+  if (genre) cards.push({
+    id: 'genre', act: 2, claim: 'DATA', kicker: 'Your driving style', big: genre.label, metric: genre.key,
+    line: genreLine(genre, d.counters),
+    detail: d.genre.filter(g => g.key !== genre.key).slice(0, 2).map(g => g.label).join(' · ') || undefined,
+    receipt: `Each style is ranked across the full-time grid; this is where ${who(d.code)} ranked highest (top ${Math.max(1, Math.round((1 - genre.percentile) * 100))}%). Saturday vs Sunday compares qualifying and finishing order among the cars that finished, so a retirement ahead does not count as a place gained.`,
   })
 
-  const high = d.weekends.high
-  if (high && high.delta > 0) cards.push({
-    id: 'high', act: 2, claim: high.expected_source === 'model' ? 'MODEL' : 'DATA', kicker: 'Your song of the summer',
-    big: raceName(rounds, high.round), line: `Expected ${ordinal(high.expected)}. Finished ${ordinal(high.finish)}.`,
-    detail: high.grid ? `Started ${ordinal(high.grid)}.` : undefined,
-    receipt: `The biggest gap between ${high.expected_source === 'model' ? "our model's predicted position" : 'grid position'} and the result.`,
-  })
+  const high = pickStandoutWeekend(d, [...used])
+  if (high && high.delta > 0) {
+    used.add(high.round)
+    cards.push({
+      id: 'high', act: 2, claim: high.expected_source === 'model' ? 'MODEL' : 'DATA', kicker: 'Your best Sunday',
+      big: raceName(rounds, high.round), round: high.round, grid: high.grid ?? undefined, finish: high.finish,
+      line: high.expected_source === 'grid' ? `Started ${ordinal(high.expected)}. Finished ${ordinal(high.finish)}.` : `We had you ${ordinal(high.expected)}. You finished ${ordinal(high.finish)}.`,
+      receipt: high.expected_source === 'grid' && high.finish === 1 ? 'The Grand Prix win from furthest back on the grid. Places gained from grid to flag are not an overtake count.' : `The biggest gap between ${high.expected_source === 'model' ? "our model's predicted finish" : 'starting grid slot'} and the result, among races not told elsewhere in this story.`,
+    })
+  }
   if (editorial.turning_point) cards.push({
     id: 'turning-point', act: 2, claim: 'EDITORIAL', kicker: 'The turning point', big: raceName(rounds, editorial.turning_point.round),
     line: editorial.turning_point.line, receipt: 'Chosen by the F1 Bulletin desk.',
@@ -205,49 +293,67 @@ export function buildCards(d: WrappedDriver, season: WrappedSeason, names: Recor
 
   const mate = [...d.garage].sort((a, b) => b.shared - a.shared)[0]
   if (mate && mate.shared >= 3) cards.push({
-    id: 'garage', act: 2, claim: 'DATA', kicker: `Across the garage: ${who(mate.teammate)}`,
+    id: 'garage', act: 2, claim: 'DATA', kicker: `You vs ${who(mate.teammate)}`,
     big: `${mate.quali[0]}–${mate.quali[1]}`, line: 'in qualifying',
-    detail: `Races ${mate.race_both_classified[0]}–${mate.race_both_classified[1]} when both finished · points ${fmt(mate.points[0], '')}–${fmt(mate.points[1], '')} · ${mate.shared} shared races${d.garage.length > 1 ? ` (${mate.team})` : ''}`,
-    receipt: 'Only races where both drivers started for the same team count.',
+    detail: `Races ${mate.race_both_classified[0]}–${mate.race_both_classified[1]} when both finished · points ${fmt(mate.points[0], '')}–${fmt(mate.points[1], '')}`,
+    receipt: `Only the ${mate.shared} races where both drivers started for ${mate.team} count. The race score only counts races both finished.`,
   })
 
   const rival = d.rival
   if (full && rival) cards.push({
     id: 'rival', act: 2, claim: 'DATA', kicker: `Your rival: ${who(rival.driver)}`, big: `${rival.adjacent_laps} laps`,
-    line: `side by side on the timing screen, one place apart.`,
-    detail: `Over the season: ahead on ${rival.laps_ahead[0].toLocaleString('en-GB')} laps to ${who(rival.driver)}'s ${rival.laps_ahead[1].toLocaleString('en-GB')} · finished ahead ${rival.finished_ahead[0]}–${rival.finished_ahead[1]} · out-qualified ${rival.quali[0]}–${rival.quali[1]}`,
-    receipt: 'Rival = the non-teammate this driver spent the most laps directly ahead of or behind.',
+    line: 'running right next to each other in the order.',
+    detail: `Finished ahead ${rival.finished_ahead[0]}–${rival.finished_ahead[1]} · out-qualified ${rival.quali[0]}–${rival.quali[1]}`,
+    receipt: `Rival = the driver from another team who ran one place ahead of or behind ${who(d.code)} on the most laps. Next to each other in the running order does not always mean wheel to wheel. ${rival.shared} shared starts; laps ahead ${rival.laps_ahead.join('–')}.`,
   })
 
-  const beat = d.model.biggest_beat
   if (beat) {
     const point = d.model.series.find(p => p.round === beat.round)!
     cards.push({
-      id: 'model', act: 2, claim: 'MODEL', kicker: 'The model doubted you',
-      big: percent(beat.probability), line: `${forecastVoice(point)} a ${beat.outcome} chance of ${percent(beat.probability)} in ${raceFull(rounds, beat.round)}. ${point.finish === 1 ? 'You won.' : `You finished ${ordinal(point.finish!)}.`}${point.live && point.published ? ' Our bad.' : ''}`,
-      detail: d.model.points_vs_expected !== null ? `${d.model.points_vs_expected >= 0 ? '+' : ''}${fmt(d.model.points_vs_expected, '')} points against our expectation over the season.` : undefined,
-      receipt: 'One forecast per round: the one shown before the race where it exists; otherwise a replay that could only see data from before the race.',
+      id: 'model', act: 2, claim: 'MODEL', kicker: 'You proved us wrong',
+      big: percent(beat.probability), round: beat.round,
+      line: `${forecastVoice(point)} a ${beat.outcome} chance of ${percent(beat.probability)} in ${raceFull(rounds, beat.round)}. ${point.finish === 1 ? 'You won.' : `You finished ${ordinal(point.finish!)}.`}${point.live && point.published ? ' Our bad.' : ''}`,
+      detail: d.model.points_vs_expected !== null && Math.abs(d.model.points_vs_expected) >= 1 ? `${Math.round(Math.abs(d.model.points_vs_expected))} points ${d.model.points_vs_expected >= 0 ? 'more' : 'fewer'} than we expected over the season.` : undefined,
+      receipt: 'One stored model output per round. Published pre-race forecasts are used where available; other rounds use historical replays, and only where the replay saw the real starting grid. A replay is not a forecast issued before that race.',
     })
   }
 
-  const whatIf = d.what_if.find(w => (w.position_when_out ?? 99) <= 10)
-  if (full && whatIf) {
+  const whatIf = full ? d.what_if.find(w => (w.position_when_out ?? 99) <= 10 && !used.has(w.round)) : undefined
+  if (whatIf) {
     const cause = editorial.causes?.[String(whatIf.round)] ?? whatIf.cause_confirmed
     cards.push({
-      id: 'what-if', act: 2, claim: cause ? 'EDITORIAL' : 'DATA', kicker: 'The what-if', big: `${ordinal(whatIf.position_when_out!)}`,
+      id: 'what-if', act: 2, claim: cause ? 'EDITORIAL' : 'DATA', round: whatIf.round, kicker: 'The one that got away', big: ordinal(whatIf.position_when_out!),
       line: `on lap ${whatIf.laps_completed} of ${whatIf.race_laps} in ${raceFull(rounds, whatIf.round)}. Then ${cause ?? 'out of the race'}.`,
       receipt: cause ? 'Cause confirmed by the F1 Bulletin desk from team and FIA statements.' : 'Position at the end of the last lap completed. We name a cause only once it is confirmed.',
     })
   }
 
   // Act 3 — payoff
+  const best = d.shape.filter(p => finished(p) && p.finish).sort((a, b) => a.finish! - b.finish! || a.round - b.round)[0]
   cards.push({
     id: 'poster', act: 3, claim: editorial.award ? 'EDITORIAL' : 'DATA', kicker: editorial.award ? 'Your award' : 'Your season in one shape',
-    big: editorial.award ?? `${ordinal(s.position)} · ${fmt(s.points, '')} pt${s.points === 1 ? '' : 's'}`,
-    line: editorial.award_reason ?? `${s.classified} classified finish${s.classified === 1 ? '' : 'es'} from ${plural(s.starts, 'start')}.`,
+    big: editorial.award ?? (hook ? `${hook.rank === 1 ? '#1' : ordinal(hook.rank)} on the grid: ${plainStat(hook).join(' ')}` : genre?.label ?? (best ? `Best finish: ${ordinal(best.finish!)}` : `${gps(s.starts)}`)),
+    line: editorial.award_reason ?? [gps(s.starts), s.points ? plural(s.points, 'point') : null, `${fmt(c.km, '')} km`].filter(Boolean).join(', ') + '.',
     receipt: 'The line traces every Grand Prix finish; gaps are races not finished.',
   })
   return cards
+}
+
+/** One plain sentence per driving style, with its number said once. */
+export function genreLine(g: Genre, c: Pick<WrappedDriver['counters'], 'laps' | 'laps_in_top3'>) {
+  if (g.key === 'front_runner' && c.laps) return `${Math.round(c.laps_in_top3 / c.laps * 100)}% of your racing laps were spent in the top three.`
+  if (g.key === 'sunday_merchant' && g.value !== null && g.value > 0) return `You finished higher than you qualified: ${signed(g.value)} places on a typical Sunday.`
+  if (g.key === 'saturday_specialist') return 'Qualifying was your weapon. You tended to start higher than you finished.'
+  if (g.key === 'launcher' && g.value !== null && g.value > 0) return `Lights out and you were moving: ${signed(g.value)} places on the opening lap, on average.`
+  if (g.key === 'metronome') return 'Lap after lap, almost the same time. One of the steadiest drivers on the grid.'
+  return g.description + '.'
+}
+
+/** The driver-index teaser: the most distinctive chapter, never the generic opening line. */
+export function teaser(cards: Card[]): { big: string; hook: string } {
+  const one = cards.find(c => c.id === 'number-one'), odd = cards.find(c => c.id === 'oddity'), high = cards.find(c => c.id === 'high')
+  if (one) return { big: one.big, hook: `${one.big} ${one.line}` }
+  return { big: cards[0].big, hook: odd?.line ?? (high ? `${high.big}: ${high.line}` : cards[0].line) }
 }
 
 /** The season line for the poster: null where the race wasn't finished. */

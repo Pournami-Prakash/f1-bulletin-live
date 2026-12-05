@@ -1,0 +1,72 @@
+import { test, expect, type Page } from '@playwright/test'
+import nextEnv from '@next/env'
+import { readFile } from 'node:fs/promises'
+nextEnv.loadEnvConfig(process.cwd())
+test.skip(!Boolean(process.env.NEON_READ_DATABASE_URL || process.env.NEON_DATABASE_URL),'Wrapped integration checks require a read-only database connection')
+async function chapter(page:Page,name:string){
+  await page.getByRole('navigation',{name:'Jump to a chapter'}).getByRole('button',{name:new RegExp(name)}).click()
+  return page.getByRole('article')
+}
+async function fits(page:Page){
+  const overflow=await page.getByRole('article').evaluate(el=>Array.from(el.querySelectorAll('[class*=chapterContent], [class*=chapterContent]>div')).filter(e=>e.scrollHeight>e.clientHeight+2).map(e=>({class:e.className,client:e.clientHeight,scroll:e.scrollHeight})))
+  expect(overflow,'the story card must fit without internal scrolling').toEqual([])
+}
+test('driver selection finds a story instead of leading with a points table',async({page})=>{
+  await page.goto('/wrapped')
+  await expect(page.getByRole('heading',{level:1})).toContainText('HAD STORIES')
+  await page.getByRole('searchbox',{name:'Find a driver or team'}).fill('Antonelli')
+  await expect(page.locator('ul[class*=driverShelf] li')).toHaveCount(1)
+  await expect(page.locator('ul[class*=driverShelf]')).toContainText('outside the top 10')
+  await page.getByRole('searchbox').fill('not-a-driver')
+  await page.getByRole('button',{name:'Reset the grid'}).click()
+  await page.getByRole('button',{name:'Super-subs',exact:true}).click()
+  await expect(page.locator('ul[class*=driverShelf]')).toContainText('GUEST APPEARANCE')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+})
+test('each chapter tells one idea in plain words and fits the card',async({page})=>{
+  await page.goto('/wrapped/antonelli')
+  await expect(page.getByRole('article')).toContainText('Grands Prix with Mercedes')
+  await page.getByRole('button',{name:'Let’s go',exact:true}).click()
+  await expect(page.getByRole('article')).toContainText('#1 on the grid')
+  await expect(page.getByRole('article')).toContainText(/points scored after starting outside the top 10/i)
+  await page.getByRole('button',{name:'Show the receipts'}).click()
+  await expect(page.getByRole('heading',{name:'Behind this chapter.'})).toBeVisible()
+  await expect(page.getByRole('link',{name:/Spot an error/})).toBeVisible()
+  await page.getByRole('button',{name:'Close receipts'}).click()
+  await expect(page.getByRole('button',{name:'Show the receipts'})).toBeFocused()
+  const tabs=page.getByRole('navigation',{name:'Jump to a chapter'}).getByRole('button')
+  for(let i=0;i<await tabs.count();i++){await tabs.nth(i).click();await test.step('fits: '+await tabs.nth(i).innerText(),()=>fits(page))}
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
+})
+test('the numbers chapter keeps to ten fan numbers',async({page})=>{
+  await page.goto('/wrapped/antonelli')
+  const card=await chapter(page,'Your numbers')
+  const count=await card.getByRole('definition').count()
+  expect(count).toBeGreaterThanOrEqual(6);expect(count).toBeLessThanOrEqual(10)
+  for(const label of ['in the championship','points','km raced'])await expect(card.getByRole('term').filter({hasText:new RegExp('^'+label+'$')})).toBeVisible()
+})
+test('a race told in one chapter is not retold in another',async({page})=>{
+  await page.goto('/wrapped/antonelli')
+  await expect(await chapter(page,'The stat nobody noticed')).toContainText('Won a Grand Prix from 19th on the grid.')
+  const best=await chapter(page,'Your best Sunday')
+  await expect(best).not.toContainText(/Italian GP/)
+})
+test('a tough season leads with its best moments, not its retirements',async({page})=>{
+  await page.goto('/wrapped/stroll')
+  const tabs=page.getByRole('navigation',{name:'Jump to a chapter'}).getByRole('button')
+  for(let i=0;i<await tabs.count();i++){await tabs.nth(i).click();await expect(page.getByRole('article')).not.toContainText(/retirements/i)}
+})
+test('rapid keyboard navigation, reduced motion and poster export preserve the story',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/wrapped/antonelli')
+  await expect(page.getByRole('button',{name:'Let’s go',exact:true})).toBeEnabled()
+  for(let i=0;i<9;i++)await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('article').getByRole('heading')).toContainText(/Lap \d+ of \d+/)
+  await page.keyboard.press('End');await page.getByRole('button',{name:'night poster',exact:true}).click()
+  await expect(page.getByRole('heading',{name:/Antonelli\.\s*Wrapped\./})).toBeVisible()
+  const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'Save poster',exact:true}).click()
+  const download=await downloading;const file=await download.path(),buffer=await readFile(file!)
+  expect(buffer.subarray(0,8).toString('hex')).toBe('89504e470d0a1a0a');expect(buffer.readUInt32BE(16)).toBe(1080);expect(buffer.readUInt32BE(20)).toBe(1350)
+  await expect(page.getByRole('status')).toContainText('Your season poster is saved.')
+  await page.goto('/wrapped/ryo_hirakawa');await expect(page.getByRole('button',{name:'Let’s go',exact:true})).toBeEnabled();await page.keyboard.press('End')
+  await expect(page.getByRole('button',{name:'Save poster'})).toBeVisible()
+})

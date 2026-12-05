@@ -30,6 +30,7 @@ import psycopg2.extras
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fan as fan_data  # noqa: E402
 import metrics as m  # noqa: E402
 
 try:
@@ -109,7 +110,7 @@ def load(conn, season: int) -> dict:
     forecasts = query(cur, """
         SELECT round, model_version AS version, driver_code AS driver, predicted_position AS predicted,
                points_expected::float AS expected_points, win_probability::float AS win,
-               podium_probability::float AS podium
+               podium_probability::float AS podium, grid_position AS model_grid
         FROM predictions WHERE season = %s""", season)
     sentiment = query(cur, """
         SELECT driver_name, to_char(date, 'YYYY-MM') AS month, SUM(mention_count)::int AS mentions,
@@ -171,7 +172,7 @@ def cross_check(season: int, results: list[dict], rounds: list[int]) -> tuple[li
 
 METRICS = {
     # key: (label for "#1 on the grid at…", higher is better, unit)
-    "sunday_merchant": ("places gained from grid to flag", True, "places per race"),
+    "sunday_merchant": ("places gained among classified cars", True, "places per race (qualifying to finish)"),
     "lap1_gain": ("places gained on lap 1", True, "places per start"),
     "points_from_outside_top10": ("points scored from outside the top-10 grid", True, "points"),
     "best_recovery": ("the biggest single-race climb", True, "places"),
@@ -275,7 +276,9 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
                     "round": r["round"], "predicted": f["predicted"], "expected_points": f["expected_points"],
                     "win": f["win"], "podium": f["podium"], "live": f["live"], "published": f["published"], "version": f["version"],
                     "finish": r["finish"], "status": r["status"], "classified": m.classified(r),
-                    "points": r["points"],
+                    "points": r["points"], "grid": r["grid"], "model_grid": f["model_grid"],
+                    "grid_matched": m.grid_matched(f["model_grid"], r["grid"]),
+                    "fair": m.fair_forecast(f["live"], f["model_grid"], r["grid"]),
                 })
         raw[driver] = {
             "rows": rows, "starts": starts, "classified": cls, "sprint": sprint_rows, "counters": counters,
@@ -302,6 +305,10 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
                 ]
                 garage[driver].append({"teammate": mate, "team": team, **h2h, "points": pts})
 
+    # One retirement-adjusted definition powers rankings, genre and championships.
+    gain_series = m.classified_gain_series(results, quali)
+    sunday = {d: [g["gain"] for g in rows] for d, rows in gain_series.items()}
+
     # metric table
     values: dict[str, dict[str, float | None]] = defaultdict(dict)
     samples: dict[str, dict[str, int]] = defaultdict(dict)
@@ -312,7 +319,7 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
                 value = None
             values[key][driver] = value
             samples[key][driver] = n if n is not None else len(d["starts"])
-        put("sunday_merchant", m.mean(d["gains"]), len(d["gains"]))
+        put("sunday_merchant", m.mean(sunday.get(driver, [])), len(sunday.get(driver, [])))
         put("lap1_gain", m.mean(d["lap1"]), len(d["lap1"]))
         put("points_from_outside_top10", sum(float(r["points"] or 0) for r in d["starts"] if r["grid"] and r["grid"] > 10))
         put("best_recovery", max(d["gains"], default=None))
@@ -331,7 +338,7 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
         put("laps_in_top3", c["laps_in_top3"] or None)
         put("km", c["km"])
         put("metronome_ms", round(statistics.median(d["spreads"])) if d["spreads"] else None, len(d["spreads"]))
-        mrows = d["model"]
+        mrows = [r for r in d["model"] if r["fair"]]
         put("model_breaker", round(sum(float(r["points"] or 0) - r["expected_points"] for r in mrows), 1) if mrows else None,
             len(mrows))
         beat = [r["predicted"] - r["finish"] for r in mrows if r["classified"] and r["predicted"]]
@@ -358,7 +365,6 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
 
     # archetypes
     # Saturday vs Sunday among the cars that finished, so retirements ahead don't flatter everyone
-    sunday = m.classified_rank_gains(results, quali)
     arche_values = {
         "front_runner": {d: (x["counters"]["laps_in_top3"] / x["counters"]["laps"]) if x["counters"]["laps"] else None
                          for d, x in raw.items()},
@@ -402,8 +408,8 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
                 for d, v in sorted(rows, key=lambda kv: r[kv[0]])]
 
     championships = {
-        "sunday_merchant": {"title": "Sunday Merchant", "label": "DATA", "unit": "places gained per classified race",
-                            "formula": "mean(grid − finish) over classified Grands Prix, minimum 5",
+        "sunday_merchant": {"title": "Sunday Merchant", "label": "DATA", "unit": "places gained among classified cars per race",
+                            "formula": "mean(qualifying rank − finishing rank), re-ranked among classified cars with qualifying data; minimum 5 races",
                             "table": table(values["sunday_merchant"], True, "", sample_key="sunday_merchant")},
         "first_lap_menace": {"title": "First-Lap Menace", "label": "DATA", "unit": "places gained on lap 1",
                              "formula": "mean(grid − position at end of lap 1), minimum 5 starts",
@@ -449,6 +455,8 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
         weekend_rows = []
         for r in d["starts"]:
             f = forecast.get((r["round"], driver))
+            if f and not m.fair_forecast(f["live"], f["model_grid"], r["grid"]):
+                f = None
             expected = f["predicted"] if f and f["predicted"] else r["grid"]
             if not expected:
                 continue
@@ -536,7 +544,7 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
             "rival": rival,
             "model": {
                 "series": [{k: r[k] for k in ("round", "predicted", "expected_points", "win", "podium", "live", "published",
-                                              "finish", "status", "points")} for r in model],
+                                              "finish", "status", "points", "grid", "model_grid", "grid_matched", "fair")} for r in model],
                 "biggest_beat": m.biggest_beat(model),
                 "points_vs_expected": values["model_breaker"].get(driver),
                 "live_rounds": [r["round"] for r in model if r["live"]],
@@ -544,6 +552,13 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
             "what_if": what_if,
             "penalties": penalties.get(driver, []),
             "number_one": number_one[:8],
+            "race_metrics": [{
+                "round": r["round"],
+                "laps": sum(1 for l in d_laps(laps_by_driver, driver) if l["round"] == r["round"]),
+                "top3_laps": sum(1 for l in d_laps(laps_by_driver, driver) if l["round"] == r["round"] and l["pos"] and l["pos"] <= 3),
+                "laps_led": sum(1 for l in d_laps(laps_by_driver, driver) if l["round"] == r["round"] and l["pos"] == 1),
+                **next((g for g in gain_series.get(driver, []) if g["round"] == r["round"]), {"gain": None, "quali_rank": None, "finish_rank": None}),
+            } for r in d["rows"]],
             "shape": [{"round": r["round"], "grid": r["grid"], "finish": r["finish"], "status": r["status"],
                        "points": r["points"]} for r in d["rows"]],
             "hype": [{"month": k, "mentions": v[0], "days": v[1]} for k, v in sorted(sentiment[driver].items())],
@@ -565,6 +580,7 @@ def build(data: dict, drivers_info: dict, season: int) -> dict:
         "championships": championships,
         "grid_facts": grid_facts(out, races, laps_by_driver),
         "drivers": out,
+        "fan": fan_data.build_fan(races, results, laps, data["statuses"], adjacency),
     }
 
 
@@ -701,6 +717,7 @@ def sanity(payload: dict, data: dict) -> tuple[list[str], list[str]]:
 def fingerprint(data: dict) -> str:
     """Changes whenever an input Wrapped reads changes (results, laps, track status, race control, forecasts)."""
     parts = {
+        "wrapped_formula_version": 4,
         "results": sorted((r["round"], r["kind"], r["driver"], r["team"], r["grid"], r["finish"], r["points"], r["status"])
                           for r in data["results"]),
         "quali": sorted((q["round"], q["driver"], q["pos"]) for q in data["quali"]),
@@ -709,6 +726,7 @@ def fingerprint(data: dict) -> str:
             (l["round"], l["driver"], l["lap"], l["pos"] or 0, l["ms"] or 0) for l in data["laps"])).encode()).hexdigest(),
         "statuses": sorted((t["round"], t["start"], t["end"], t["type"]) for t in data["statuses"]),
         "messages": len(data["messages"]),
+        "forecast_grids": sorted((f["round"], f["version"], f["driver"], f["model_grid"]) for f in data["forecasts"]),
         "versions": sorted((v["round"], v["version"], str(v["first_predicted_at"])) for v in data["versions"]),
     }
     return hashlib.sha256(json.dumps(parts, default=str).encode()).hexdigest()

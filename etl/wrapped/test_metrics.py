@@ -111,6 +111,23 @@ class Model(unittest.TestCase):
                 {"round": 3, "finish": 9, "classified": True, "win": 0.0, "podium": 0.0}]
         self.assertEqual(m.biggest_beat(rows), {"round": 2, "outcome": "podium", "probability": 0.05})
 
+    def test_a_forecast_that_never_saw_the_real_grid_is_not_a_beat(self):
+        # Monza 2026: the model assumed qualifying 7th; a penalty put Antonelli 19th. He won.
+        rows = [{"round": 13, "finish": 1, "classified": True, "win": 0.025, "podium": 0.16,
+                 "fair": m.fair_forecast(False, 7, 19)},
+                {"round": 5, "finish": 1, "classified": True, "win": 0.30, "podium": 0.7, "fair": True}]
+        self.assertEqual(m.biggest_beat(rows)["round"], 5)
+
+    def test_a_forecast_we_published_counts_even_with_the_wrong_grid(self):
+        self.assertTrue(m.fair_forecast(True, 1, 7))
+        self.assertFalse(m.fair_forecast(False, 1, 7))
+
+    def test_grid_match_allows_a_shuffle_from_someone_elses_penalty(self):
+        self.assertTrue(m.grid_matched(4, 3))
+        self.assertFalse(m.grid_matched(7, 19))
+        self.assertFalse(m.grid_matched(None, 5))  # pre-qualifying forecast with no grid
+        self.assertFalse(m.grid_matched(5, 0))     # pit-lane start
+
 
 class Ranking(unittest.TestCase):
     def test_competition_ranking_with_ties_and_missing_values(self):

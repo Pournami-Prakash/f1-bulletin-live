@@ -1,155 +1,154 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react'
 import Link from 'next/link'
-import { CIRCUITS } from '@/components/circuit_paths'
-import { circuitOutlineName, ordinal, shapeLine, type Card, type ModelPoint, type ShapePoint } from '@/lib/wrapped'
+import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ListMusic, RotateCcw, X } from 'lucide-react'
+import { type Card, type WrappedStoryDriver, type WrappedRound } from '@/lib/wrapped'
+import { seasonMetrics } from '@/lib/wrapped-metrics'
+import { Chapter } from './WrappedChapters'
 import styles from './wrapped.module.css'
 
 type Props = {
-  name: string
-  code: string
-  team: string
-  color: string
+  driver: WrappedStoryDriver
   cards: Card[]
-  shape: ShapePoint[]
-  model: ModelPoint[]
-  circuits: Record<number, string>
-  highRound: number | null
+  color: string
+  names: Record<string, string>
+  rounds: WrappedRound[]
+  rivalHref: string | null
+  draft: boolean
 }
 
-const W = 300, H = 120
-
-function SeasonShape({ shape, color }: { shape: ShapePoint[]; color: string }) {
-  const pts = shapeLine(shape)
-  const n = Math.max(pts.length - 1, 1)
-  const x = (i: number) => 6 + (i / n) * (W - 12)
-  const y = (p: number) => 8 + ((p - 1) / 21) * (H - 16)
-  const segments: string[] = []
-  let current = ''
-  pts.forEach((p, i) => {
-    if (p.finish === null) { if (current) segments.push(current); current = ''; return }
-    current += `${current ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.finish).toFixed(1)}`
-  })
-  if (current) segments.push(current)
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={styles.viz} role="img" aria-label="Finishing position in every Grand Prix; gaps are races not finished">
-      <line x1={6} x2={W - 6} y1={y(1)} y2={y(1)} className={styles.vizGuide} />
-      <line x1={6} x2={W - 6} y1={y(10)} y2={y(10)} className={styles.vizGuide} strokeDasharray="3 4" />
-      <text x={W - 6} y={y(1) - 2} textAnchor="end" className={styles.vizLabel}>P1</text>
-      <text x={W - 6} y={y(10) - 2} textAnchor="end" className={styles.vizLabel}>P10</text>
-      {segments.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />)}
-      {pts.map((p, i) => p.finish === null
-        ? <circle key={i} cx={x(i)} cy={H - 4} r={2.5} className={styles.vizDnf}><title>{`Round ${p.round}: not finished`}</title></circle>
-        : <circle key={i} cx={x(i)} cy={y(p.finish)} r={2.5} fill={color}><title>{`Round ${p.round}: ${ordinal(p.finish)}`}</title></circle>)}
-    </svg>
-  )
+const ACTS = ['THE OPENING LAP', 'THE DEEP CUTS', 'THE ENCORE']
+const TITLES: Record<string, string> = {
+  title: 'Your 2026', 'number-one': 'Your best stat', oddity: 'The stat nobody noticed',
+  numbers: 'Your numbers', genre: 'Your driving style', high: 'Your best Sunday',
+  'turning-point': 'The plot twist', garage: 'You vs your teammate',
+  rival: 'Your rival', model: 'You proved us wrong', 'what-if': 'The one that got away', poster: 'Keep your season',
 }
-
-function Expectation({ model, color }: { model: ModelPoint[]; color: string }) {
-  const n = Math.max(model.length - 1, 1)
-  const x = (i: number) => 6 + (i / n) * (W - 12)
-  const y = (p: number) => 8 + ((Math.min(p, 22) - 1) / 21) * (H - 16)
-  const line = (key: 'predicted' | 'finish') => model
-    .map((p, i) => (p[key] ? `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[key]!).toFixed(1)}` : ''))
-    .join('').replace(/^L/, 'M')
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={styles.viz} role="img" aria-label="Our predicted position against the actual result, every round">
-      <path d={line('predicted')} fill="none" className={styles.vizExpected} strokeWidth={1.5} strokeDasharray="4 3" />
-      <path d={line('finish')} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" />
-      <text x={6} y={H - 2} className={styles.vizLabel}>— actual · - - expected</text>
-    </svg>
-  )
+const TONES: Record<string, string> = {
+  title: 'acid', 'number-one': 'lilac', oddity: 'coral', numbers: 'ink', genre: 'coral',
+  high: 'acid', garage: 'paper', rival: 'lilac', model: 'ink', 'what-if': 'paper',
+  'turning-point': 'coral', poster: 'acid',
 }
+const subscribe = () => () => {}
 
-function Outline({ name, color }: { name: string; color: string }) {
-  const c = CIRCUITS.find(x => x.name === name)
-  if (!c) return null
-  return (
-    <svg viewBox={`0 0 ${c.vw} ${c.vh}`} className={styles.outline} aria-hidden="true">
-      <path d={c.d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-export default function WrappedStory({ name, code, team, color, cards, shape, model, circuits, highRound }: Props) {
+export default function WrappedStory(props: Props) {
+  const { driver, cards, color, draft, names } = props
+  const ready = useSyncExternalStore(subscribe, () => true, () => false)
   const [index, setIndex] = useState(0)
-  const [flipped, setFlipped] = useState(false)
-  const [listView, setListView] = useState(false)
-  const go = useCallback((step: number) => {
-    setFlipped(false)
-    setIndex(i => Math.min(cards.length - 1, Math.max(0, i + step)))
-  }, [cards.length])
+  const [direction, setDirection] = useState(1)
+  const [instant, setInstant] = useState(false)
+  const [receipts, setReceipts] = useState(false)
+  const [tracklist, setTracklist] = useState(false)
+  const reducedMotion = useReducedMotion()
+  const pointer = useRef<{ id: number; x: number; y: number; time: number } | null>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const receiptRef = useRef<HTMLButtonElement>(null)
+  const receiptPanelRef = useRef<HTMLElement>(null)
+  const tracklistPanelRef = useRef<HTMLDivElement>(null)
+  const tracklistControlRef = useRef<HTMLButtonElement>(null)
+  const card = cards[index]
+  useEffect(() => {
+    if (receipts) receiptPanelRef.current?.focus()
+    if (tracklist) tracklistPanelRef.current?.focus()
+  }, [receipts, tracklist])
+  const goTo = useCallback((next: number, keyboard = false) => {
+    setDirection(next >= index ? 1 : -1)
+    setInstant(keyboard)
+    setIndex(Math.max(0, Math.min(cards.length - 1, next)))
+    setReceipts(false)
+    setTracklist(false)
+    stageRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [index, cards.length])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (listView) return
-      if (e.key === 'ArrowRight') go(1)
-      if (e.key === 'ArrowLeft') go(-1)
+    const key = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.target instanceof HTMLElement && event.target.closest('input, select, textarea, [contenteditable="true"]')) return
+      if (event.key === 'Escape' && (receipts || tracklist)) {
+        event.preventDefault()
+        if (tracklist) tracklistControlRef.current?.focus()
+        else receiptRef.current?.focus()
+        setReceipts(false)
+        setTracklist(false)
+        return
+      }
+      if (receipts || tracklist) return
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault()
+        goTo(event.key === 'Home' ? 0 : event.key === 'End' ? cards.length - 1 : index + (event.key === 'ArrowRight' ? 1 : -1), true)
+      }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [go, listView])
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [index, goTo, receipts, tracklist, cards.length])
 
-  const render = (card: Card, i: number, inList = false) => {
-    const isFlipped = !inList && flipped && i === index
-    const outline = card.id === 'high' && highRound ? circuitOutlineName(circuits[highRound] ?? '') : null
-    return (
-      <article key={card.id} className={styles.card} style={{ '--team': color } as React.CSSProperties}
-        aria-roledescription="card" aria-label={`${i + 1} of ${cards.length}: ${card.kicker}`}>
-        <header className={styles.cardTop}>
-          <span className={styles.claim} data-claim={card.claim}>{card.claim}</span>
-          <span className={styles.who}>{name} · {code}</span>
-        </header>
-        {isFlipped ? (
-          <div className={styles.receipt}>
-            <p className={styles.kicker}>How we got this</p>
-            <p>{card.receipt}</p>
-            <p className={styles.small}>Source: F1 Bulletin race data, 2026, checked against the Jolpica F1 API.</p>
-          </div>
-        ) : (
-          <div className={styles.cardBody}>
-            <p className={styles.kicker}>{card.kicker}</p>
-            {card.big && <p className={styles.big}>{card.big}</p>}
-            <p className={styles.line}>{card.line}</p>
-            {card.detail && <p className={styles.detail}>{card.detail}</p>}
-            {outline && <Outline name={outline} color={color} />}
-            {card.id === 'model' && <Expectation model={model} color={color} />}
-            {card.id === 'poster' && <SeasonShape shape={shape} color={color} />}
-          </div>
-        )}
-        <footer className={styles.cardFoot}>
-          <span>f1bulletin · Wrapped 2026</span>
-          {!inList && <button type="button" className={styles.flip} onClick={e => { e.stopPropagation(); setFlipped(f => !f) }}
-            aria-pressed={isFlipped}>{isFlipped ? 'Back' : 'Receipts'}</button>}
-        </footer>
-      </article>
-    )
+  function pointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || e.pointerType === 'mouse' || receipts || tracklist || (e.target as HTMLElement).closest('button,a,input,select,label')) return
+    pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: performance.now() }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  function pointerUp(e: PointerEvent<HTMLDivElement>) {
+    const start = pointer.current
+    pointer.current = null
+    if (!start || start.id !== e.pointerId) return
+    const dx = e.clientX - start.x, dy = e.clientY - start.y
+    const velocity = Math.abs(dx) / Math.max(performance.now() - start.time, 1)
+    if (Math.abs(dx) > Math.abs(dy) * 1.5 && (Math.abs(dx) > 55 || (Math.abs(dx) > 22 && velocity > .35))) goTo(index + (dx < 0 ? 1 : -1))
   }
 
-  if (listView) return (
-    <div className={styles.list}>
-      <button type="button" className={styles.toggle} onClick={() => setListView(false)}>Back to the story</button>
-      {cards.map((c, i) => render(c, i, true))}
+  if (!card) return null
+  const mate = [...driver.garage].sort((a,b)=>b.shared-a.shared)[0]
+  return <main id="main-content" className={styles.storyShell} style={{ '--team': color } as CSSProperties}>
+    <header className={styles.storyHeader}>
+      <Link href="/wrapped" className={styles.storyBack} aria-label="Back to all driver stories"><ArrowLeft size={17} /><span>The whole grid</span></Link>
+      <Link href="/wrapped" className={styles.wrappedWordmark}>F1 BULLETIN <span>WRAPPED ’26 ↗</span></Link>
+      <button type="button" ref={tracklistControlRef} className={styles.tracklistButton} aria-expanded={tracklist} onClick={() => { setTracklist(p => !p); setReceipts(false) }}><ListMusic size={17} /><span>Tracklist</span></button>
+    </header>
+    <h1 className={styles.srOnly}>{driver.name} · F1 Wrapped 2026</h1>
+    <div className={styles.storyLayout}>
+      <aside className={styles.storyAside}>
+        <p className={styles.eyebrow}>2026 DRIVER EDITION</p>
+        <p className={styles.asideName}>{driver.name}</p>
+        <p className={styles.asideTeam}><i />{driver.teams.join(' / ')}</p>
+        <p className={styles.asideIntro}>One season.<br />All the plot twists.</p>
+        <nav className={styles.chapterNav} aria-label="Story chapters">{cards.map((c, i) => <button key={c.id} type="button" aria-current={i === index ? 'step' : undefined} onClick={e => goTo(i, e.detail === 0)}><span>{String(i + 1).padStart(2, '0')}</span>{TITLES[c.id] ?? c.kicker}{i < index && <Check size={12} />}</button>)}</nav>
+        <p className={styles.asideCoverage}>R1–{Math.max(...props.rounds.map(r => r.round), 1)} in the mix{draft ? ' · Draft editorial' : ''}<br />Real race data. Receipts included.</p>
+      </aside>
+      <section className={styles.player} aria-label={driver.name + ' Wrapped story'}>
+        <nav className={styles.chapterTabs} aria-label="Jump to a chapter">{cards.map((c,i)=><button key={c.id} type="button" aria-label={'Chapter '+(i+1)+': '+(TITLES[c.id]??c.kicker)} aria-current={i===index?'step':undefined} onClick={e=>goTo(i,e.detail===0)}><b>{String(i+1).padStart(2,'0')}</b><span>{TITLES[c.id]??c.kicker}</span></button>)}</nav>
+        <div className={styles.playerMeta}><span>{String(index + 1).padStart(2, '0')} / {String(cards.length).padStart(2, '0')} <i>—</i> {ACTS[card.act - 1]}</span><span>{driver.code} / 2026</span></div>
+        <div className={styles.stage} ref={stageRef} onPointerDown={pointerDown} onPointerUp={pointerUp} onPointerCancel={() => { pointer.current = null }}>
+          {tracklist ? <div className={styles.tracklistPanel} ref={tracklistPanelRef} tabIndex={-1}><div><p className={styles.chapterEyebrow}>Your season’s tracklist</p><button type="button" className={styles.iconButton} aria-label="Close tracklist" onClick={() => { setTracklist(false); tracklistControlRef.current?.focus() }}><X size={20} /></button></div><h2>SKIP TO<br />THE GOOD BIT.</h2><ol>{cards.map((c, i) => <li key={c.id}><button type="button" onClick={e => goTo(i, e.detail === 0)}><span>{String(i + 1).padStart(2, '0')}</span>{TITLES[c.id] ?? c.kicker}<ArrowUpRight size={17} /></button></li>)}</ol></div>
+          : <div className={styles.cardMount}>
+            <motion.article key={card.id} className={styles.storyCard} data-tone={TONES[card.id] ?? 'paper'} data-chapter={card.id}
+              custom={direction} initial={{ opacity: 1, x: instant || reducedMotion ? 0 : direction * 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: instant || reducedMotion ? 0 : .18, ease: [.22, 1, .36, 1] }}
+              aria-label={'Chapter ' + (index + 1) + ': ' + (TITLES[card.id] ?? card.kicker)} inert={receipts}>
+              <div className={styles.cardIdentity}><span>F1B / WRAPPED 2026</span><span className={styles.claimTag}>{card.claim}</span></div>
+              <div className={styles.chapterContent}><Chapter {...props} card={card} /></div>
+              <div className={styles.cardSignature}><span>{driver.name}</span><span>2026 · R1–{Math.max(...props.rounds.map(r=>r.round),1)}</span></div>
+            </motion.article>
+          </div>}
+          {receipts && <section className={styles.receiptPanel} ref={receiptPanelRef} tabIndex={-1} aria-labelledby="receipt-title"><div className={styles.receiptTop}><span>{card.claim} / THE RECEIPTS</span><button type="button" className={styles.iconButton} aria-label="Close receipts" onClick={() => { setReceipts(false); receiptRef.current?.focus() }}><X size={20} /></button></div><h2 id="receipt-title">Behind this chapter.</h2><p>{card.receipt}</p>
+            <p className={styles.micro}>{driver.summary.starts} GP starts in this driver’s sample. Sprint results are excluded from GP win, lap and finish measures. Championship points include sprints.</p>
+            {(card.id==='number-one'||card.id==='title')&&<dl className={styles.receiptStats}>{driver.number_one.slice(0,5).map(m=><div key={m.metric}><dt>#{m.rank}{m.tied?'=':''} · {m.label}</dt><dd>{m.value.toLocaleString('en-GB',{maximumFractionDigits:1})} {m.unit} · {m.of} eligible · sample {m.sample??'not stated'}</dd></div>)}</dl>}
+            {card.id==='garage'&&driver.garage.map(m=><div key={m.teammate+m.team} className={styles.receiptMatchup}><h3>{names[m.teammate]??m.teammate} · {m.team}</h3><p>{m.shared} shared starts. Qualifying {m.quali.join('–')}; both classified {m.race_both_classified.join('–')}; GP + sprint points {m.points.join('–')}.{m.median_quali_gap_ms!==null?' Median qualifying gap: '+m.median_quali_gap_ms+' ms.':''}</p></div>)}
+            {card.id==='genre'&&<p className={styles.micro}>{driver.genre.map(g=>g.label+': '+(g.value??'unavailable')+' (raw measure)').join(' · ')}. Qualifying and finish comparisons use only classified cars.</p>}
+            {card.id==='rival'&&driver.rival&&<p className={styles.micro}>Shared starts: {driver.rival.shared}. Finished ahead: {driver.rival.finished_ahead.join('–')}. Qualifying: {driver.rival.quali.join('–')}. Laps ahead: {driver.rival.laps_ahead.join('–')}. Adjacent positions do not establish physical proximity.</p>}
+            {card.id==='model'&&<div className={styles.receiptRaceList}>{driver.model.series.map(p=><p key={p.round}>R{p.round}: model P{p.predicted??'—'}, result P{p.finish??'—'} ({p.status}). {p.live?'Pre-race record':'Historical replay'}.</p>)}</div>}
+            {card.id==='numbers'&&<><dl className={styles.receiptStats}>{seasonMetrics(driver).map(m=><div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl>{mate&&<p className={styles.micro}>Main teammate qualifying head-to-head: {mate.quali.join('–')}. Median qualifying gap: {mate.median_quali_gap_ms===null?'unavailable':mate.median_quali_gap_ms+' ms'}.</p>}</>}
+            <div className={styles.receiptSource}><span>THE COVERAGE</span><p>{props.rounds.length} Grands Prix · 2026. Championship points include sprints. Lap-based measures use Grands Prix.</p><a href="https://api.jolpi.ca/ergast/f1/" target="_blank" rel="noreferrer">Results source: Jolpica F1 API <ArrowUpRight size={15} /></a></div><p className={styles.micro}>Editorial is interpretation. Model cards can include historical replays. Neither is an official driver rating.</p><a className={styles.errorLink} href={`https://github.com/Pournami-Prakash/f1-bulletin-live/issues/new?title=${encodeURIComponent('Wrapped data: '+driver.code+' / '+card.id)}`} target="_blank" rel="noreferrer">Spot an error? Report this chapter <ArrowUpRight size={14}/></a></section>}
+        </div>
+        <div className={styles.transport}>
+          <button type="button" className={styles.previous} aria-label="Previous chapter" disabled={index === 0} onClick={e => goTo(index - 1, e.detail === 0)}><ArrowLeft size={19} /></button>
+          <button type="button" ref={receiptRef} className={styles.receiptButton} aria-expanded={receipts} onClick={() => { setReceipts(p => !p); setTracklist(false) }}>{receipts ? 'Back to the story' : 'Show the receipts'}<ArrowUpRight size={14} /></button>
+          <button type="button" className={styles.next} disabled={!ready} onClick={e => goTo(index === cards.length - 1 ? 0 : index + 1, e.detail === 0)}>{index === 0 ? 'Let’s go' : index === cards.length - 1 ? 'Play it again' : 'Next chapter'}{index === cards.length - 1 ? <RotateCcw size={17} /> : <ArrowRight size={19} />}</button>
+        </div>
+        <p className={styles.playerHint}><span>Explore chapters · Use ← →</span><span>{draft ? 'DRAFT EDITORIAL · ' : ''}{props.rounds.length} GP SNAPSHOT / 2026</span></p>
+      </section>
     </div>
-  )
-
-  return (
-    <div className={styles.story}>
-      <div className={styles.progress} aria-hidden="true">
-        {cards.map((c, i) => <span key={c.id} data-done={i <= index} />)}
-      </div>
-      <div className={styles.stage}>
-        <button type="button" className={styles.tapPrev} onClick={() => go(-1)} aria-label="Previous card" disabled={index === 0} />
-        {render(cards[index], index)}
-        <button type="button" className={styles.tapNext} onClick={() => go(1)} aria-label="Next card" disabled={index === cards.length - 1} />
-      </div>
-      <p className={styles.hint} aria-live="polite">{index + 1} / {cards.length} · tap the sides or use ← →</p>
-      <div className={styles.actions}>
-        <button type="button" className={styles.toggle} onClick={() => setListView(true)}>See every card</button>
-        <Link href="/wrapped" className={styles.toggle}>Pick another driver</Link>
-        <span className={styles.teamTag} style={{ borderColor: color }}>{team}</span>
-      </div>
-    </div>
-  )
+  </main>
 }

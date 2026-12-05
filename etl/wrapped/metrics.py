@@ -248,11 +248,35 @@ def forecast_policy(versions: list[dict], race_start) -> dict | None:
     return {**early[0], "live": False, "published": False} if len(early) == 1 else None
 
 
+GRID_TOLERANCE = 2
+
+
+def grid_matched(model_grid: int | None, grid: int | None, tolerance: int = GRID_TOLERANCE) -> bool:
+    """Did the forecast assume (roughly) the grid the driver really started from?
+
+    Someone else's penalty shuffles a driver one or two places, so allow a small gap;
+    a driver's own penalty, a pit-lane start or a pre-qualifying guess is a different race.
+    """
+    if not model_grid or not grid:
+        return False
+    return abs(model_grid - grid) <= tolerance
+
+
+def fair_forecast(live: bool, model_grid: int | None, grid: int | None) -> bool:
+    """Can we hold the model to this result?
+
+    A forecast recorded before the race always counts: it is what we actually said.
+    A later replay counts only if it knew the real grid; one that missed a grid penalty
+    (Monza 2026: assumed 7th, started 19th) was answering a different race.
+    """
+    return bool(live) or grid_matched(model_grid, grid)
+
+
 def biggest_beat(rows: list[dict]) -> dict | None:
-    """The achieved outcome the model rated least likely (wins, then podiums)."""
+    """The achieved outcome the model rated least likely (wins, then podiums), from fair forecasts only."""
     best = None
     for r in rows:
-        if not r.get("finish") or not r.get("classified"):
+        if not r.get("finish") or not r.get("classified") or r.get("fair") is False:
             continue
         if r["finish"] == 1 and r.get("win") is not None:
             candidate = {"round": r["round"], "outcome": "win", "probability": r["win"]}
@@ -294,17 +318,22 @@ def group_by(rows: list[dict], key: str | Callable[[dict], Any]) -> dict[Any, li
     return out
 
 
-def classified_rank_gains(results: list[dict], quali: dict[tuple[int, str], dict]) -> dict[str, list[int]]:
+def classified_gain_series(results: list[dict], quali: dict[tuple[int, str], dict]) -> dict[str, list[dict]]:
     """
     Per driver, per Grand Prix: qualifying rank minus finishing rank, both
     counted only among the cars that were classified. Positive = finished
     higher than they qualified relative to the cars that also finished.
     """
-    gains: dict[str, list[int]] = defaultdict(list)
+    gains: dict[str, list[dict]] = defaultdict(list)
     for round_, rows in group_by([r for r in results if r["kind"] == "R" and classified(r)], "round").items():
         rows = [r for r in rows if (round_, r["driver"]) in quali and quali[(round_, r["driver"])]["pos"]]
         by_quali = sorted(rows, key=lambda r: quali[(round_, r["driver"])]["pos"])
         q_rank = {r["driver"]: i + 1 for i, r in enumerate(by_quali)}
         for i, r in enumerate(sorted(rows, key=lambda r: r["finish"])):
-            gains[r["driver"]].append(q_rank[r["driver"]] - (i + 1))
+            gains[r["driver"]].append({"round": round_, "quali_rank": q_rank[r["driver"]], "finish_rank": i + 1, "gain": q_rank[r["driver"]] - (i + 1)})
     return gains
+
+
+def classified_rank_gains(results: list[dict], quali: dict[tuple[int, str], dict]) -> dict[str, list[int]]:
+    """Same classified-car definition used by every Sunday Merchant surface."""
+    return {driver: [g["gain"] for g in rows] for driver, rows in classified_gain_series(results, quali).items()}
