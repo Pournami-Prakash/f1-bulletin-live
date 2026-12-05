@@ -131,7 +131,7 @@ test('shortlists: only approved items show, and radio quotes stay at 15 words or
   assert.deepEqual(s.life.map(x => x.id), ['d'])
 })
 
-test('the shortlist file is well formed and nothing is approved by default', async () => {
+test('the shortlist file is well formed, and enough items are live with no starred-out swearing', async () => {
   const { readFile } = await import('node:fs/promises')
   const data = JSON.parse(await readFile(new URL('../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
   for (const x of [...data.radio, ...data.life]) {
@@ -140,6 +140,9 @@ test('the shortlist file is well formed and nothing is approved by default', asy
     assert.ok(x.source.startsWith('https://') || x.source.startsWith('headline:'), x.id)
   }
   for (const r of data.radio) assert.ok(r.text.split(/\s+/).length <= 15, r.id)
+  const live = f.approvedOnly(data)
+  assert.ok(live.radio.length >= 8 && live.life.length >= 8)
+  assert.ok(live.radio.every(r => !r.text.includes('*')))
   assert.equal(new Set([...data.radio, ...data.life].map(x => x.id)).size, data.radio.length + data.life.length)
 })
 

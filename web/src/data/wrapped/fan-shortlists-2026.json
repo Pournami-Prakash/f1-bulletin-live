@@ -1,6 +1,6 @@
 {
  "season": 2026,
- "note": "Candidates for Fan Wrapped Lap 4. Nothing shows until a person sets approved to true. Radio needs 8 approved, real life needs 8. Sources: our news headlines (article_intelligence), RaceFans radio transcripts and other news coverage, searched on 5 Dec 2026. Items marked explicit carry a censored swear word. 'headline:' sources are article_intelligence guids with no URL stored. popular: true marks quotes in the season's best-of roundups or covered by several outlets; the bracket draws those first. transcript: true marks lines from Formula Dream's speech-recognition transcripts: check the wording against the clip before approving.",
+ "note": "Fan Wrapped Lap 4 shortlists. Items with approved: true are live: popular quotes plus the funny and sarcastic ones (no uncensored-style swearing), and real-life moments except stray trivia. Radio needs 8 approved, real life 8. Flags: popular = in season best-of roundups or covered by several outlets (the bracket draws these first); explicit = a censored swear word; transcript = Formula Dream speech-recognition wording. Searched 5 Dec 2026.",
  "radio": [
   {
    "id": "r01-had-embarrassing",
@@ -12,7 +12,7 @@
    "round": 1,
    "note": "As his Red Bull lost power early on",
    "source": "https://www.racefans.net/2026/03/10/hadjar-told-red-bull-his-cars-performance-was-embarrassing-and-just-c/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r01-ham-corners",
@@ -24,7 +24,7 @@
    "round": 1,
    "note": "First race with his new engineer",
    "source": "https://www.racefans.net/2026/03/10/how-did-you-not-call-the-pit-ups-and-downs-in-hamiltons-first-race-with-new-engineer/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r01-lec-mushroom",
@@ -36,7 +36,7 @@
    "round": 1,
    "note": "On the new overtake mode",
    "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -49,7 +49,7 @@
    "round": 1,
    "note": "After winning the season opener",
    "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -74,7 +74,7 @@
    "round": 2,
    "note": "Crossing the line for his first win",
    "source": "https://www.racefans.net/2026/03/16/just-an-easy-pass-with-overtake-every-radio-message-from-antonellis-first-f1-win/",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -87,7 +87,7 @@
    "round": 2,
    "note": "Antonelli's engineer, after his first F1 win",
    "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -101,7 +101,7 @@
    "round": 2,
    "note": "Racing his team-mate Hamilton",
    "source": "https://www.racefans.net/2026/03/18/leclerc-just-backed-lewis-up-how-russell-saw-fight-between-the-ferraris/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r02-rus-fast",
@@ -125,7 +125,7 @@
    "round": 3,
    "note": "Leclerc's engineer, in Italian: “two balls of steel”, after his battery battle",
    "source": "https://www.racefans.net/2026/03/31/two-balls-of-steel-how-leclerc-won-his-battery-battle-with-hamilton-and-russell/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r03-had-idiot",
@@ -137,7 +137,7 @@
    "round": 3,
    "note": "After undercutting Lindblad",
    "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -162,7 +162,7 @@
    "round": 3,
    "note": "Qualifying, on energy management. It continued with an expletive",
    "source": "https://racingnews365.com/charles-leclerc-lashes-out-at-f1-in-team-radio-fury",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -175,7 +175,7 @@
    "round": 3,
    "note": "After failing to pass Gasly",
    "source": "https://www.racefans.net/2026/03/30/easy-to-say-when-youre-on-the-pit-wall-how-gasly-fight-left-verstappen-frustrated/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r04-col-woo",
@@ -187,7 +187,7 @@
    "round": 4,
    "note": "Celebrating in Miami",
    "source": "https://www.reddit.com/r/formula1/comments/1t2kkea/colapinto_radio_message_celebration_woo/",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -213,7 +213,7 @@
    "round": 4,
    "note": "Sprint. He later said it was a bit too harsh",
    "source": "https://www.planetf1.com/news/charles-leclerc-kimi-antonelli-radio-message-miami-sprint-harsh",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -227,7 +227,7 @@
    "round": 5,
    "note": "About Russell's defending in the sprint",
    "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -267,7 +267,7 @@
    "round": 5,
    "note": "Four laps down",
    "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -280,7 +280,7 @@
    "round": 5,
    "note": "After Antonelli complained about Russell",
    "source": "headline:77b64370798e05b5738cf2ba0478a24dd7b8ca61",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -294,7 +294,7 @@
    "round": 6,
    "note": "Practice, about his team-mate Ocon",
    "source": "https://www.racefans.net/2026/06/05/why-bearman-called-team-mate-ocon-an-idiot-during-practice-in-monaco/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r06-had-explode",
@@ -306,7 +306,7 @@
    "round": 6,
    "note": "Worried about his engine in Monaco",
    "source": "headline:6e7ee2303312e2d67252e4d2dc3d8dc064af4d43",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r06-ham-sorry",
@@ -357,7 +357,7 @@
    "round": 7,
    "note": "Check the round: posted on 12 June, the Friday in Barcelona",
    "source": "headline:39363868c768059bc952cbdfd53be672e9e89246",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r07-ham-dream",
@@ -394,7 +394,7 @@
    "round": 7,
    "note": "His first win for Ferrari",
    "source": "https://sports.yahoo.com/articles/lewis-hamilton-first-radio-message-144608529.html",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -407,7 +407,7 @@
    "round": 8,
    "note": "Friday practice",
    "source": "https://www.planetf1.com/news/max-verstappen-austrian-grand-prix-2026-team-radio",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r08-law-attacked",
@@ -446,7 +446,7 @@
    "round": 8,
    "note": "Won anyway",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/austrian-grand-prix/race",
-   "approved": false,
+   "approved": true,
    "transcript": true
   },
   {
@@ -459,7 +459,7 @@
    "round": 8,
    "note": "Winning in Austria, two years after his last win there",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/austrian-grand-prix/race",
-   "approved": false,
+   "approved": true,
    "transcript": true
   },
   {
@@ -473,7 +473,7 @@
    "round": 8,
    "note": "Qualifying, told of yellow flags for Russell. Untelevised",
    "source": "https://www.planetf1.com/news/max-verstappen-untelevised-radio-george-russell-austrian-gp-pole",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -486,7 +486,7 @@
    "round": 9,
    "note": "Fighting on with a damaged car",
    "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -513,7 +513,7 @@
    "round": 10,
    "note": "Practice. He apologised the next morning",
    "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -539,7 +539,7 @@
    "round": 10,
    "note": "After Ocon undercut him. It opened with an expletive",
    "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -591,7 +591,7 @@
    "round": 11,
    "note": "After the race",
    "source": "https://www.reddit.com/r/formula1/comments/1v7xxdp/hamiltons_postrace_radio_every_opportunity_that_i/",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -604,7 +604,7 @@
    "round": 11,
    "note": "After Lawson said he didn't want to overtake late on",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/hungarian-grand-prix/race",
-   "approved": false,
+   "approved": true,
    "transcript": true
   },
   {
@@ -643,7 +643,7 @@
    "round": 11,
    "note": "When asked about Hamilton's undercut",
    "source": "https://www.reddit.com/r/formula1/comments/1v7k64a/lando_on_the_radio_ill_pull_out_a_10second_gap/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r11-pia-talk",
@@ -655,7 +655,7 @@
    "round": 11,
    "note": "As Norris took the lead back",
    "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -668,7 +668,7 @@
    "round": 11,
    "note": "Angry at backmarkers. Other sources print a stronger word",
    "source": "https://www.reddit.com/r/formula1/comments/1v75u97/max_on_the_radio_they_should_get_a_damn_penalty/",
-   "approved": false,
+   "approved": true,
    "explicit": true,
    "popular": true
   },
@@ -682,7 +682,7 @@
    "round": 12,
    "note": "Fans were split over his Zandvoort radio (Motorsport.com)",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/dutch-grand-prix/race",
-   "approved": false,
+   "approved": true,
    "transcript": true,
    "popular": true
   },
@@ -709,7 +709,7 @@
    "round": 12,
    "note": "Qualifying, after a close pit release ahead of Russell",
    "source": "https://www.gpblog.com/en/news/verstappen-takes-a-swipe-at-russell-hell-probably-start-crying-again",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -722,7 +722,7 @@
    "round": 13,
    "note": "Taking the lead at Monza after starting 19th",
    "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -736,7 +736,7 @@
    "round": 13,
    "note": "When Mercedes told them to stop swapping places",
    "source": "https://www.racefans.net/2026/09/08/russell-passed-antonelli-after-mercedes-told-him-to-stop-the-yo-yo-racing/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r13-ant-thankyou",
@@ -788,7 +788,7 @@
    "round": 13,
    "note": "Team orders at Monza",
    "source": "https://www.racefans.net/2026/09/08/russell-passed-antonelli-after-mercedes-told-him-to-stop-the-yo-yo-racing/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r14-mer-masterpiece",
@@ -826,7 +826,7 @@
    "round": 14,
    "note": "Madrid, from the Reddit post's date. The Formula Dream transcript has a longer version at Zandvoort (round 12): check the round",
    "source": "https://www.reddit.com/r/formula1/comments/1wf8nu5/norris_radio_im_pace_zero/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r14-rus-win",
@@ -838,7 +838,7 @@
    "round": 14,
    "note": "When Mercedes played it safe",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/spanish-grand-prix/race",
-   "approved": false,
+   "approved": true,
    "transcript": true
   },
   {
@@ -863,7 +863,7 @@
    "round": 15,
    "note": "On the Aston Martin's top speed",
    "source": "https://www.racefans.net/2026/09/29/i-think-we-will-box-how-alonso-called-his-azerbaijan-grand-prix-retirement/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r15-had-goforit",
@@ -876,7 +876,7 @@
    "round": 15,
    "note": "Asking to pass Verstappen. The answer was no",
    "source": "https://www.racefans.net/2026/09/28/red-bull-ordered-hadjar-not-to-pass-verstappen-in-unbroadcast-message/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r16-bor-oil",
@@ -888,7 +888,7 @@
    "round": 16,
    "note": "Practice in the Sepang heat",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/bahrain-grand-prix",
-   "approved": false,
+   "approved": true,
    "transcript": true
   },
   {
@@ -901,7 +901,7 @@
    "round": 16,
    "note": "Sepang, where it started on the grid",
    "source": "https://www.racefans.net/2026/10/06/f-this-s-strolls-frustrations-began-before-he-even-left-the-grid-in-sepang/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r16-ver-72",
@@ -926,7 +926,7 @@
    "round": 17,
    "note": "After Hadjar re-passed him",
    "source": "https://www.racefans.net/2026/10/12/its-so-ridiculous-this-engine-alonsos-dismay-at-hadjars-easy-re-pass/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r17-bea-fun",
@@ -951,7 +951,7 @@
    "round": 17,
    "note": "From the pit lane to the points",
    "source": "https://www.racefans.net/2026/10/13/i-knew-this-guy-would-be-a-pain-in-the-a-hadjars-slog-from-pits-to-points/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r17-ham-sorry",
@@ -975,7 +975,7 @@
    "round": 17,
    "note": "Winning in Singapore",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/singapore-grand-prix/race",
-   "approved": false,
+   "approved": true,
    "transcript": true
   },
   {
@@ -989,7 +989,7 @@
    "round": 17,
    "note": "Posing as Antonelli's new engineer during the rain delay",
    "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -1015,7 +1015,7 @@
    "round": 18,
    "note": "Winning in Austin",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/united-states-grand-prix/race",
-   "approved": false,
+   "approved": true,
    "transcript": true
   },
   {
@@ -1041,7 +1041,7 @@
    "round": 18,
    "note": "After Antonelli won from pole in Austin",
    "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -1054,7 +1054,7 @@
    "round": 19,
    "note": "As Antonelli sealed the title",
    "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -1067,7 +1067,7 @@
    "round": 19,
    "note": "A dry joke to his engineer",
    "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/mexico-city-grand-prix/race",
-   "approved": false,
+   "approved": true,
    "transcript": true
   },
   {
@@ -1116,7 +1116,7 @@
    "round": 20,
    "note": "On the gap to the leaders",
    "source": "https://www.racefans.net/2026/11/10/hadjar-repeatedly-asked-red-bull-if-they-would-reverse-his-position-swap-with-verstappen/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r20-had-comeback",
@@ -1129,7 +1129,7 @@
    "round": 20,
    "note": "Waiting for Red Bull to reverse the swap with Verstappen",
    "source": "https://www.racefans.net/2026/11/10/hadjar-repeatedly-asked-red-bull-if-they-would-reverse-his-position-swap-with-verstappen/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r20-ver-clutch",
@@ -1141,7 +1141,7 @@
    "round": 20,
    "note": "Practice, joking about talking to his car",
    "source": "https://www.gpblog.com/en/news/verstappen-talks-to-his-clutch-in-hilarious-conversation-otherwise-youll-be-punished",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -1180,7 +1180,7 @@
    "round": 22,
    "note": "Qualifying, sent out first in Q3 against his wish",
    "source": "https://www.gpblog.com/en/news/antonelli-vents-frustration-at-mercedes-if-i-ask-for-something-do-it",
-   "approved": false,
+   "approved": true,
    "popular": true
   },
   {
@@ -1193,7 +1193,7 @@
    "round": 22,
    "note": "After Ferrari team orders",
    "source": "https://www.f1oversteer.com/news/charles-leclercs-one-word-radio-message-after-ferraris-qatar-team-orders-speaks-volumes/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "r22-ver-scream",
@@ -1205,7 +1205,7 @@
    "round": 22,
    "note": "Practice, as Red Bull's radio broke up again",
    "source": "https://gpblog.com/en/news/verstappen-furious-over-red-bull-team-radio-why-do-i-always-have-to-shout",
-   "approved": false
+   "approved": true
   }
  ],
  "life": [
@@ -1218,7 +1218,7 @@
    "date": "2026-01-16",
    "kind": "engagement",
    "source": "https://www.justjared.com/2026/12/01/formula-1-driver-alex-albon-marries-golfer-lily-muni-he-less-than-a-year-after-getting-engaged/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-lec-wedding",
@@ -1229,7 +1229,7 @@
    "date": "2026-02-28",
    "kind": "wedding",
    "source": "https://www.roadandtrack.com/news/a70550153/charles-leclerc-drives-1957-ferrari-250-testa-rossa-getaway-car-wedding-monaco/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-nor-waxwork",
@@ -1252,7 +1252,7 @@
    "date": "2026-04-09",
    "kind": "move",
    "source": "https://www.bbc.com/sport/formula1/articles/cedexn47qzlo",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-ant-dad",
@@ -1263,7 +1263,7 @@
    "date": "2026-07-19",
    "kind": "family",
    "source": "https://www.reddit.com/r/formula1/comments/1v22w3w/kimi_antonelli_dedicated_his_race_win_in_belgium/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-alo-45",
@@ -1285,7 +1285,7 @@
    "date": "2026-08-09",
    "kind": "engagement",
    "source": "https://www.motorsport.com/f1/news/george-russell-announces-engagement-to-long-term-partner-carmen-montero-mundt/10845327/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-ver-renews",
@@ -1296,7 +1296,7 @@
    "date": "2026-08-20",
    "kind": "move",
    "source": "https://www.racefans.net/2026/08/20/verstappen-considered-leaving-f1-before-deciding-to-renew-red-bull-deal/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-ant-prank",
@@ -1307,7 +1307,7 @@
    "date": "2026-08-25",
    "kind": "fun",
    "source": "https://www.reddit.com/r/formula1/comments/1w66w32/how_the_turntables_kimi_gets_pranked_by_merc_team/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-oco-haas",
@@ -1318,7 +1318,7 @@
    "date": "2026-09-30",
    "kind": "move",
    "source": "https://www.formula1.com/en/latest/article/ocon-confirms-he-will-leave-haas-at-end-of-2026-season.cJjg9W9Om5ZW6Mn9GZ75v",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-camara-haas",
@@ -1327,7 +1327,7 @@
    "date": "2026-10-15",
    "kind": "move",
    "source": "https://www.bbc.co.uk/sport/formula1/articles/cr15jn74l0pdo",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-alo-2027",
@@ -1335,11 +1335,9 @@
    "drivers": [
     "ALO"
    ],
-   "date": "2026-10-01",
    "kind": "move",
    "source": "https://racingnews365.com/breaking-fernando-alonso-announces-decision-over-possible-f1-retirement",
-   "approved": false,
-   "check": "Confirm the date of the announcement"
+   "approved": true
   },
   {
    "id": "l-lec-baby",
@@ -1350,7 +1348,7 @@
    "date": "2026-11-04",
    "kind": "family",
    "source": "https://www.motorsport.com/f1/news/charles-leclerc-welcomes-first-child-with-wife-alexandra-as-couple-shares-baby-news/10871509/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-ver-helmet",
@@ -1361,7 +1359,7 @@
    "date": "2026-11-08",
    "kind": "fun",
    "source": "https://www.reddit.com/r/formula1/comments/1xr206l/max_verstappen_gifting_his_helmet_to_red_bull/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-pia-card",
@@ -1373,7 +1371,7 @@
    "date": "2026-11-13",
    "kind": "fun",
    "source": "https://www.reddit.com/r/formula1/comments/1xv6qoi/oscar_piastris_message_to_his_now_rather_old/",
-   "approved": false
+   "approved": true
   },
   {
    "id": "l-alb-wedding",
@@ -1384,7 +1382,7 @@
    "date": "2026-11-23",
    "kind": "wedding",
    "source": "https://www.motorsport.com/f1/news/alex-albon-marries-long-term-partner-lily-muni-he-lifetime-contract-signed/10879761/",
-   "approved": false
+   "approved": true
   }
  ]
 }
