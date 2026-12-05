@@ -1,1388 +1,1588 @@
 {
- "season": 2026,
- "note": "Fan Wrapped Lap 4 shortlists. Items with approved: true are live: popular quotes plus the funny and sarcastic ones (no uncensored-style swearing), and real-life moments except stray trivia. Radio needs 8 approved, real life 8. Flags: popular = in season best-of roundups or covered by several outlets (the bracket draws these first); explicit = a censored swear word; transcript = Formula Dream speech-recognition wording. Searched 5 Dec 2026.",
- "radio": [
-  {
-   "id": "r01-had-embarrassing",
-   "text": "That's embarrassing, mate!",
-   "speaker": "Isack Hadjar",
-   "drivers": [
-    "HAD"
-   ],
-   "round": 1,
-   "note": "As his Red Bull lost power early on",
-   "source": "https://www.racefans.net/2026/03/10/hadjar-told-red-bull-his-cars-performance-was-embarrassing-and-just-c/",
-   "approved": true
-  },
-  {
-   "id": "r01-ham-corners",
-   "text": "Don't talk to me into the corners mate, please.",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 1,
-   "note": "First race with his new engineer",
-   "source": "https://www.racefans.net/2026/03/10/how-did-you-not-call-the-pit-ups-and-downs-in-hamiltons-first-race-with-new-engineer/",
-   "approved": true
-  },
-  {
-   "id": "r01-lec-mushroom",
-   "text": "It is like a mushroom in Mario Kart.",
-   "speaker": "Charles Leclerc",
-   "drivers": [
-    "LEC"
-   ],
-   "round": 1,
-   "note": "On the new overtake mode",
-   "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r01-rus-nice",
-   "text": "Very nice, very nice! I like this car, I like this engine.",
-   "speaker": "George Russell",
-   "drivers": [
-    "RUS"
-   ],
-   "round": 1,
-   "note": "After winning the season opener",
-   "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r01-ver-battery",
-   "text": "Mate, my battery is nearly empty!",
-   "speaker": "Max Verstappen",
-   "drivers": [
-    "VER"
-   ],
-   "round": 1,
-   "note": "Lap 1 of the new era",
-   "source": "https://www.racefans.net/2026/03/09/deployment-s-itself-again-why-verstappens-australian-gp-was-so-frustrating/",
-   "approved": false
-  },
-  {
-   "id": "r02-ant-dreams",
-   "text": "You made me achieve one of my dreams. Thank you.",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 2,
-   "note": "Crossing the line for his first win",
-   "source": "https://www.racefans.net/2026/03/16/just-an-easy-pass-with-overtake-every-radio-message-from-antonellis-first-f1-win/",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r02-bono-son",
-   "text": "Yes Kimi! Come on, my son.",
-   "speaker": "Peter Bonnington",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 2,
-   "note": "Antonelli's engineer, after his first F1 win",
-   "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r02-lec-fun",
-   "text": "That is actually quite good fun, battle.",
-   "speaker": "Charles Leclerc",
-   "drivers": [
-    "LEC",
-    "HAM"
-   ],
-   "round": 2,
-   "note": "Racing his team-mate Hamilton",
-   "source": "https://www.racefans.net/2026/03/18/leclerc-just-backed-lewis-up-how-russell-saw-fight-between-the-ferraris/",
-   "approved": true
-  },
-  {
-   "id": "r02-rus-fast",
-   "text": "They're just fast in all the right places.",
-   "speaker": "George Russell",
-   "drivers": [
-    "RUS"
-   ],
-   "round": 2,
-   "note": "On the Ferraris",
-   "source": "https://www.racefans.net/2026/03/18/leclerc-just-backed-lewis-up-how-russell-saw-fight-between-the-ferraris/",
-   "approved": false
-  },
-  {
-   "id": "r03-bozzi-steel",
-   "text": "Due palle d'acciaio!",
-   "speaker": "Bryan Bozzi",
-   "drivers": [
-    "LEC"
-   ],
-   "round": 3,
-   "note": "Leclerc's engineer, in Italian: “two balls of steel”, after his battery battle",
-   "source": "https://www.racefans.net/2026/03/31/two-balls-of-steel-how-leclerc-won-his-battery-battle-with-hamilton-and-russell/",
-   "approved": true
-  },
-  {
-   "id": "r03-had-idiot",
-   "text": "What happened to that idiot? Ha!",
-   "speaker": "Isack Hadjar",
-   "drivers": [
-    "HAD"
-   ],
-   "round": 3,
-   "note": "After undercutting Lindblad",
-   "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r03-ham-help",
-   "text": "Dude I really need some help with battery deployment.",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 3,
-   "note": "Losing out on the straights",
-   "source": "https://www.racefans.net/2026/03/31/two-balls-of-steel-how-leclerc-won-his-battery-battle-with-hamilton-and-russell/",
-   "approved": false
-  },
-  {
-   "id": "r03-lec-rules",
-   "text": "I honestly cannot stand these rules in qualifying.",
-   "speaker": "Charles Leclerc",
-   "drivers": [
-    "LEC"
-   ],
-   "round": 3,
-   "note": "Qualifying, on energy management. It continued with an expletive",
-   "source": "https://racingnews365.com/charles-leclerc-lashes-out-at-f1-in-team-radio-fury",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r03-ver-pitwall",
-   "text": "Easy to say mate when you're on the pit wall.",
-   "speaker": "Max Verstappen",
-   "drivers": [
-    "VER"
-   ],
-   "round": 3,
-   "note": "After failing to pass Gasly",
-   "source": "https://www.racefans.net/2026/03/30/easy-to-say-when-youre-on-the-pit-wall-how-gasly-fight-left-verstappen-frustrated/",
-   "approved": true
-  },
-  {
-   "id": "r04-col-woo",
-   "text": "WOO!",
-   "speaker": "Franco Colapinto",
-   "drivers": [
-    "COL"
-   ],
-   "round": 4,
-   "note": "Celebrating in Miami",
-   "source": "https://www.reddit.com/r/formula1/comments/1t2kkea/colapinto_radio_message_celebration_woo/",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r04-lec-debris",
-   "text": "… it's not slippery track! It's debris, man.",
-   "speaker": "Charles Leclerc",
-   "drivers": [
-    "LEC"
-   ],
-   "round": 4,
-   "note": "Losing grip in Miami",
-   "source": "https://www.racefans.net/2026/05/04/its-good-he-has-overtake-leclerc-tried-to-use-verstappen-to-keep-piastri-behind/",
-   "approved": false
-  },
-  {
-   "id": "r04-lec-wheel",
-   "text": "Kimi is… so bad on wheel-to-wheel. He moved under braking, it's unbelievable…",
-   "speaker": "Charles Leclerc",
-   "drivers": [
-    "LEC",
-    "ANT"
-   ],
-   "round": 4,
-   "note": "Sprint. He later said it was a bit too harsh",
-   "source": "https://www.planetf1.com/news/charles-leclerc-kimi-antonelli-radio-message-miami-sprint-harsh",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r05-ant-naughty",
-   "text": "That was very naughty. That should be a penalty.",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT",
-    "RUS"
-   ],
-   "round": 5,
-   "note": "About Russell's defending in the sprint",
-   "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r05-ant-takeit",
-   "text": "Not the way I wanted to win. … but yeah, we'll take it.",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT",
-    "RUS"
-   ],
-   "round": 5,
-   "note": "Winning after his clash with Russell",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/canadian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r05-lec-cheap",
-   "text": "Okay, that was really a cheap one.",
-   "speaker": "Charles Leclerc",
-   "drivers": [
-    "LEC"
-   ],
-   "round": 5,
-   "note": "On a rival's move",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/canadian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r05-str-mechanics",
-   "text": "I'm just completing the race for the mechanics. That's it.",
-   "speaker": "Lance Stroll",
-   "drivers": [
-    "STR"
-   ],
-   "round": 5,
-   "note": "Four laps down",
-   "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r05-wolff-moaning",
-   "text": "Kimi, concentrate on the driving please, and not on the radio moaning.",
-   "speaker": "Toto Wolff",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 5,
-   "note": "After Antonelli complained about Russell",
-   "source": "headline:77b64370798e05b5738cf2ba0478a24dd7b8ca61",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r06-bea-idiot",
-   "text": "What an idiot, man.",
-   "speaker": "Oliver Bearman",
-   "drivers": [
-    "BEA",
-    "OCO"
-   ],
-   "round": 6,
-   "note": "Practice, about his team-mate Ocon",
-   "source": "https://www.racefans.net/2026/06/05/why-bearman-called-team-mate-ocon-an-idiot-during-practice-in-monaco/",
-   "approved": true
-  },
-  {
-   "id": "r06-had-explode",
-   "text": "Something is going to explode!",
-   "speaker": "Isack Hadjar",
-   "drivers": [
-    "HAD"
-   ],
-   "round": 6,
-   "note": "Worried about his engine in Monaco",
-   "source": "headline:6e7ee2303312e2d67252e4d2dc3d8dc064af4d43",
-   "approved": true
-  },
-  {
-   "id": "r06-ham-sorry",
-   "text": "Sorry I couldn't get the win in the end.",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 6,
-   "note": "Second in Monaco",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/monaco-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r06-lin-team",
-   "text": "It was a real team effort today. We got some luck, but amazing execution…",
-   "speaker": "Arvid Lindblad",
-   "drivers": [
-    "LIN"
-   ],
-   "round": 6,
-   "note": "A big result for the rookie",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/monaco-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r06-oco-strategists",
-   "text": "Good job, guys. Good job. Hats off to the strategists today.",
-   "speaker": "Esteban Ocon",
-   "drivers": [
-    "OCO"
-   ],
-   "round": 6,
-   "note": "Strategy paid off for Haas",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/monaco-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r07-bor-lisa",
-   "text": "Hello, I'm Gabriel, not Lisa!",
-   "speaker": "Gabriel Bortoleto",
-   "drivers": [
-    "BOR"
-   ],
-   "round": 7,
-   "note": "Check the round: posted on 12 June, the Friday in Barcelona",
-   "source": "headline:39363868c768059bc952cbdfd53be672e9e89246",
-   "approved": true
-  },
-  {
-   "id": "r07-ham-dream",
-   "text": "Thank you so much. You've helped me achieve this dream…",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 7,
-   "note": "After his first win for Ferrari",
-   "source": "https://sports.yahoo.com/articles/lewis-hamilton-first-radio-message-144608529.html",
-   "approved": false
-  },
-  {
-   "id": "r07-ham-forza",
-   "text": "Let's go! For the Ferrari! For the Ferrari!",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 7,
-   "note": "His first Ferrari win",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/barcelona-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r07-ham-grazie",
-   "text": "Grazie tutti Maranello.",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 7,
-   "note": "His first win for Ferrari",
-   "source": "https://sports.yahoo.com/articles/lewis-hamilton-first-radio-message-144608529.html",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r08-had-turn3",
-   "text": "You see? This is the story of Turn 3. Like, what was that? Again?",
-   "speaker": "Isack Hadjar",
-   "drivers": [
-    "HAD"
-   ],
-   "round": 8,
-   "note": "Friday practice",
-   "source": "https://www.planetf1.com/news/max-verstappen-austrian-grand-prix-2026-team-radio",
-   "approved": true
-  },
-  {
-   "id": "r08-law-attacked",
-   "text": "Am I going to be attacked?",
-   "speaker": "Liam Lawson",
-   "drivers": [
-    "LAW",
-    "LIN"
-   ],
-   "round": 8,
-   "note": "Told no. Lindblad passed him anyway",
-   "source": "https://www.gpfans.com/en/f1-news/1086902/untelevised-f1-team-radio-racing-bulls-liam-lawson-fury-heated-austrian-grand-prix-exchange/",
-   "approved": false
-  },
-  {
-   "id": "r08-law-lastime",
-   "text": "Last f***ing time I'm listening, man… I lift off 50 metres and I get attacked.",
-   "speaker": "Liam Lawson",
-   "drivers": [
-    "LAW",
-    "LIN"
-   ],
-   "round": 8,
-   "note": "After Lindblad ignored the hold-position order",
-   "source": "https://www.gpfans.com/en/f1-news/1086902/untelevised-f1-team-radio-racing-bulls-liam-lawson-fury-heated-austrian-grand-prix-exchange/",
-   "approved": false,
-   "explicit": true
-  },
-  {
-   "id": "r08-rus-thirsty",
-   "text": "Drink system failed, nice race for it to do so, I'm a little bit thirsty.",
-   "speaker": "George Russell",
-   "drivers": [
-    "RUS"
-   ],
-   "round": 8,
-   "note": "Won anyway",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/austrian-grand-prix/race",
-   "approved": true,
-   "transcript": true
-  },
-  {
-   "id": "r08-rus-yabba",
-   "text": "That was two years ago. Yabba-dabba-doo!",
-   "speaker": "George Russell",
-   "drivers": [
-    "RUS"
-   ],
-   "round": 8,
-   "note": "Winning in Austria, two years after his last win there",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/austrian-grand-prix/race",
-   "approved": true,
-   "transcript": true
-  },
-  {
-   "id": "r08-ver-flatout",
-   "text": "That means flat-out, right? Past the car? … I'm joking.",
-   "speaker": "Max Verstappen",
-   "drivers": [
-    "VER",
-    "RUS"
-   ],
-   "round": 8,
-   "note": "Qualifying, told of yellow flags for Russell. Untelevised",
-   "source": "https://www.planetf1.com/news/max-verstappen-untelevised-radio-george-russell-austrian-gp-pole",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r09-ant-point",
-   "text": "I can try! I can try to get the point, at least one point.",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 9,
-   "note": "Fighting on with a damaged car",
-   "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r09-bono-11ms",
-   "text": "Just 11 milliseconds to pole, so tight, but really good effort there mate.",
-   "speaker": "Antonelli's engineer",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 9,
-   "note": "Sprint qualifying",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/british-grand-prix",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r10-ant-sainz",
-   "text": "Sainz, what an idiot!",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT",
-    "SAI"
-   ],
-   "round": 10,
-   "note": "Practice. He apologised the next morning",
-   "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r10-bor-weekend",
-   "text": "Yes, thanks everyone, what a weekend, amazing!",
-   "speaker": "Gabriel Bortoleto",
-   "drivers": [
-    "BOR"
-   ],
-   "round": 10,
-   "note": "Points for Audi",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/belgian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r10-gas-traffic",
-   "text": "… Putting me in traffic! It's too far, mate!",
-   "speaker": "Pierre Gasly",
-   "drivers": [
-    "GAS"
-   ],
-   "round": 10,
-   "note": "After Ocon undercut him. It opened with an expletive",
-   "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r10-ham-hell",
-   "text": "Why the hell? I told you what strategy I wanted to do…",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 10,
-   "note": "Put on a different strategy",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/belgian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r10-rus-unacceptable",
-   "text": "Guys, unacceptable. Un-f**king acceptable this whole weekend.",
-   "speaker": "George Russell",
-   "drivers": [
-    "RUS"
-   ],
-   "round": 10,
-   "note": "Out on lap 1",
-   "source": "https://racingnews365.com/revealed-george-russell-f-bomb-fumes-at-mercedes-over-team-radio",
-   "approved": false,
-   "explicit": true,
-   "popular": true
-  },
-  {
-   "id": "r11-bono-waste",
-   "text": "Let's not waste time here, Kimi.",
-   "speaker": "Peter Bonnington",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 11,
-   "note": "Telling Antonelli not to fight Norris for the lead",
-   "source": "https://www.racefans.net/2026/07/29/dont-waste-time-racing-him-mercedes-told-antonelli-not-to-defend-lead-from-norris/",
-   "approved": false
-  },
-  {
-   "id": "r11-ham-stewards",
-   "text": "Every opportunity that I give those stewards, every single time they give me a penalty.",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 11,
-   "note": "After the race",
-   "source": "https://www.reddit.com/r/formula1/comments/1v7xxdp/hamiltons_postrace_radio_every_opportunity_that_i/",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r11-law-asleep",
-   "text": "We wanted to keep you active, you know? We didn't want you to fall asleep.",
-   "speaker": "Lawson's engineer",
-   "drivers": [
-    "LAW"
-   ],
-   "round": 11,
-   "note": "After Lawson said he didn't want to overtake late on",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/hungarian-grand-prix/race",
-   "approved": true,
-   "transcript": true
-  },
-  {
-   "id": "r11-nor-again",
-   "text": "Nice to finally be able to do it all for you again.",
-   "speaker": "Lando Norris",
-   "drivers": [
-    "NOR"
-   ],
-   "round": 11,
-   "note": "His first win of the season",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/hungarian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r11-nor-barnsey",
-   "text": "Thanks Barnsey for everything. Beautiful career. I did it on a high.",
-   "speaker": "Lando Norris",
-   "drivers": [
-    "NOR"
-   ],
-   "round": 11,
-   "note": "Winning, as a long-serving McLaren team member retired",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/hungarian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r11-nor-gap",
-   "text": "I'll pull out a 10-second gap with no tyres.",
-   "speaker": "Lando Norris",
-   "drivers": [
-    "NOR"
-   ],
-   "round": 11,
-   "note": "When asked about Hamilton's undercut",
-   "source": "https://www.reddit.com/r/formula1/comments/1v7k64a/lando_on_the_radio_ill_pull_out_a_10second_gap/",
-   "approved": true
-  },
-  {
-   "id": "r11-pia-talk",
-   "text": "Oh mate, don't talk to me now.",
-   "speaker": "Oscar Piastri",
-   "drivers": [
-    "PIA"
-   ],
-   "round": 11,
-   "note": "As Norris took the lead back",
-   "source": "https://www.planetf1.com/features/f1-2026-team-radio",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r11-ver-penalty",
-   "text": "They should get a damn penalty. This is ridiculous. Oh my God.",
-   "speaker": "Max Verstappen",
-   "drivers": [
-    "VER"
-   ],
-   "round": 11,
-   "note": "Angry at backmarkers. Other sources print a stronger word",
-   "source": "https://www.reddit.com/r/formula1/comments/1v75u97/max_on_the_radio_they_should_get_a_damn_penalty/",
-   "approved": true,
-   "explicit": true,
-   "popular": true
-  },
-  {
-   "id": "r12-ham-guineapig",
-   "text": "Are you using me as a guinea pig or what?",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 12,
-   "note": "Fans were split over his Zandvoort radio (Motorsport.com)",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/dutch-grand-prix/race",
-   "approved": true,
-   "transcript": true,
-   "popular": true
-  },
-  {
-   "id": "r12-law-thanks",
-   "text": "Thank you for the opportunity. It was good to drive this car.",
-   "speaker": "Liam Lawson",
-   "drivers": [
-    "LAW"
-   ],
-   "round": 12,
-   "note": "After standing in for the injured Hadjar at Red Bull",
-   "source": "https://www.reddit.com/r/formula1/comments/1vwspqs/liam_lawsons_post_race_radio_thank_you_for_the/",
-   "approved": false
-  },
-  {
-   "id": "r12-ver-crying",
-   "text": "We'll probably hear George crying about this on the radio…",
-   "speaker": "Max Verstappen",
-   "drivers": [
-    "VER",
-    "RUS"
-   ],
-   "round": 12,
-   "note": "Qualifying, after a close pit release ahead of Russell",
-   "source": "https://www.gpblog.com/en/news/verstappen-takes-a-swipe-at-russell-hell-probably-start-crying-again",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r13-ant-dream",
-   "text": "Ah! Oh my god. It feels like a dream!",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 13,
-   "note": "Taking the lead at Monza after starting 19th",
-   "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r13-ant-sit",
-   "text": "Do you want me just to sit behind or what?",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT",
-    "RUS"
-   ],
-   "round": 13,
-   "note": "When Mercedes told them to stop swapping places",
-   "source": "https://www.racefans.net/2026/09/08/russell-passed-antonelli-after-mercedes-told-him-to-stop-the-yo-yo-racing/",
-   "approved": true
-  },
-  {
-   "id": "r13-ant-thankyou",
-   "text": "Thank you, thank you! Thank you guys, thank you for the support! Oh God!",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 13,
-   "note": "Winning at home at Monza",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/italian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r13-bono-hero",
-   "text": "Kimi Grande, hero. My Italian, our Italian hero.",
-   "speaker": "Antonelli's engineer",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 13,
-   "note": "After the home win",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/italian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r13-ham-hurts",
-   "text": "That one hurts, that one really hurts.",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 13,
-   "note": "A bad result for Ferrari at Monza",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/italian-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r13-mer-yoyo",
-   "text": "OK, George so let's stop yo-yo on position.",
-   "speaker": "Mercedes pit wall",
-   "drivers": [
-    "RUS",
-    "ANT"
-   ],
-   "round": 13,
-   "note": "Team orders at Monza",
-   "source": "https://www.racefans.net/2026/09/08/russell-passed-antonelli-after-mercedes-told-him-to-stop-the-yo-yo-racing/",
-   "approved": true
-  },
-  {
-   "id": "r14-mer-masterpiece",
-   "text": "Beautiful work Kimi, absolute masterpiece.",
-   "speaker": "Antonelli's engineer",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 14,
-   "note": "Winning in Madrid",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/spanish-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r14-nor-chin",
-   "text": "Let's take it on the chin, we were too quick, that's all it was.",
-   "speaker": "Lando Norris",
-   "drivers": [
-    "NOR"
-   ],
-   "round": 14,
-   "note": "Third in Madrid",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/spanish-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r14-nor-pace-zero",
-   "text": "I'm Pace Zero.",
-   "speaker": "Lando Norris",
-   "drivers": [
-    "NOR"
-   ],
-   "round": 14,
-   "note": "Madrid, from the Reddit post's date. The Formula Dream transcript has a longer version at Zandvoort (round 12): check the round",
-   "source": "https://www.reddit.com/r/formula1/comments/1wf8nu5/norris_radio_im_pace_zero/",
-   "approved": true
-  },
-  {
-   "id": "r14-rus-win",
-   "text": "Why wouldn't you try and win?",
-   "speaker": "George Russell",
-   "drivers": [
-    "RUS"
-   ],
-   "round": 14,
-   "note": "When Mercedes played it safe",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/spanish-grand-prix/race",
-   "approved": true,
-   "transcript": true
-  },
-  {
-   "id": "r15-alo-sorry",
-   "text": "I think we will box at the end of this lap. I'm sorry.",
-   "speaker": "Fernando Alonso",
-   "drivers": [
-    "ALO"
-   ],
-   "round": 15,
-   "note": "Calling his own retirement",
-   "source": "https://www.racefans.net/2026/09/29/i-think-we-will-box-how-alonso-called-his-azerbaijan-grand-prix-retirement/",
-   "approved": false
-  },
-  {
-   "id": "r15-alo-tenths",
-   "text": "Seven tenths in one straight.",
-   "speaker": "Fernando Alonso",
-   "drivers": [
-    "ALO"
-   ],
-   "round": 15,
-   "note": "On the Aston Martin's top speed",
-   "source": "https://www.racefans.net/2026/09/29/i-think-we-will-box-how-alonso-called-his-azerbaijan-grand-prix-retirement/",
-   "approved": true
-  },
-  {
-   "id": "r15-had-goforit",
-   "text": "Can I go for it or what?",
-   "speaker": "Isack Hadjar",
-   "drivers": [
-    "HAD",
-    "VER"
-   ],
-   "round": 15,
-   "note": "Asking to pass Verstappen. The answer was no",
-   "source": "https://www.racefans.net/2026/09/28/red-bull-ordered-hadjar-not-to-pass-verstappen-in-unbroadcast-message/",
-   "approved": true
-  },
-  {
-   "id": "r16-bor-oil",
-   "text": "This is the craziest I've ever been in my life with oil temperatures.",
-   "speaker": "Gabriel Bortoleto",
-   "drivers": [
-    "BOR"
-   ],
-   "round": 16,
-   "note": "Practice in the Sepang heat",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/bahrain-grand-prix",
-   "approved": true,
-   "transcript": true
-  },
-  {
-   "id": "r16-str-worst",
-   "text": "It's just the worst experience ever.",
-   "speaker": "Lance Stroll",
-   "drivers": [
-    "STR"
-   ],
-   "round": 16,
-   "note": "Sepang, where it started on the grid",
-   "source": "https://www.racefans.net/2026/10/06/f-this-s-strolls-frustrations-began-before-he-even-left-the-grid-in-sepang/",
-   "approved": true
-  },
-  {
-   "id": "r16-ver-72",
-   "text": "72, mate. 72. Amazing job, guys. What a fantastic weekend.",
-   "speaker": "Max Verstappen",
-   "drivers": [
-    "VER"
-   ],
-   "round": 16,
-   "note": "His first win of the season. Check what 72 refers to (probably his career wins)",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/bahrain-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r17-alo-engine",
-   "text": "It's so ridiculous, this engine.",
-   "speaker": "Fernando Alonso",
-   "drivers": [
-    "ALO"
-   ],
-   "round": 17,
-   "note": "After Hadjar re-passed him",
-   "source": "https://www.racefans.net/2026/10/12/its-so-ridiculous-this-engine-alonsos-dismay-at-hadjars-easy-re-pass/",
-   "approved": true
-  },
-  {
-   "id": "r17-bea-fun",
-   "text": "That was fun nonetheless, really enjoyable to drive.",
-   "speaker": "Oliver Bearman",
-   "drivers": [
-    "BEA"
-   ],
-   "round": 17,
-   "note": "Qualifying under the lights",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/singapore-grand-prix/qualifying",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r17-had-pain",
-   "text": "I knew this guy was going to be a pain in the arse.",
-   "speaker": "Isack Hadjar",
-   "drivers": [
-    "HAD"
-   ],
-   "round": 17,
-   "note": "From the pit lane to the points",
-   "source": "https://www.racefans.net/2026/10/13/i-knew-this-guy-would-be-a-pain-in-the-a-hadjars-slog-from-pits-to-points/",
-   "approved": true
-  },
-  {
-   "id": "r17-ham-sorry",
-   "text": "Sorry boys, I let you down today with that strategy.",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 17,
-   "note": "Apologising to Ferrari",
-   "source": "https://www.racefans.net/2026/10/12/why-was-there-no-radio-of-the-vsc-message-which-prompted-hamiltons-apology/",
-   "approved": false
-  },
-  {
-   "id": "r17-rbr-screaming",
-   "text": "Everyone is screaming at you to say well done, you've completely dominated that one.",
-   "speaker": "Verstappen's engineer",
-   "drivers": [
-    "VER"
-   ],
-   "round": 17,
-   "note": "Winning in Singapore",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/singapore-grand-prix/race",
-   "approved": true,
-   "transcript": true
-  },
-  {
-   "id": "r17-rus-giorgio",
-   "text": "Ciao, ciao! He's called Giorgio!",
-   "speaker": "George Russell",
-   "drivers": [
-    "RUS",
-    "ANT"
-   ],
-   "round": 17,
-   "note": "Posing as Antonelli's new engineer during the rain delay",
-   "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r18-alp-retire",
-   "text": "Box, box to retire. Sorry mate. Not what I expected.",
-   "speaker": "Colapinto's engineer",
-   "drivers": [
-    "COL"
-   ],
-   "round": 18,
-   "note": "Calling Colapinto in to retire",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/united-states-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r18-ant-woo",
-   "text": "Yes, woo… that's how we do it!",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 18,
-   "note": "Winning in Austin",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/united-states-grand-prix/race",
-   "approved": true,
-   "transcript": true
-  },
-  {
-   "id": "r18-law-fast",
-   "text": "What a fast race car, man, great job, man, so, so good to drive.",
-   "speaker": "Liam Lawson",
-   "drivers": [
-    "LAW"
-   ],
-   "round": 18,
-   "note": "After the race in Austin",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/united-states-grand-prix/race",
-   "approved": false,
-   "transcript": true
-  },
-  {
-   "id": "r18-wolff-step",
-   "text": "Another small step, another small step.",
-   "speaker": "Toto Wolff",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 18,
-   "note": "After Antonelli won from pole in Austin",
-   "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r19-bono-champion",
-   "text": "Get in there Kimi! Champion of the world!",
-   "speaker": "Peter Bonnington",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 19,
-   "note": "As Antonelli sealed the title",
-   "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r19-ham-steam",
-   "text": "I should have bought you a steam engine.",
-   "speaker": "Lewis Hamilton",
-   "drivers": [
-    "HAM"
-   ],
-   "round": 19,
-   "note": "A dry joke to his engineer",
-   "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/mexico-city-grand-prix/race",
-   "approved": true,
-   "transcript": true
-  },
-  {
-   "id": "r19-rus-how",
-   "text": "Mate, how is this possible?",
-   "speaker": "George Russell",
-   "drivers": [
-    "RUS"
-   ],
-   "round": 19,
-   "note": "Battery failure in Mexico. Wolff replied with an apology",
-   "source": "https://www.reddit.com/r/formula1/comments/1xlnrhj/george_russell_and_toto_wolff_exchange_on_the/",
-   "approved": false
-  },
-  {
-   "id": "r20-alo-speed",
-   "text": "I have no straight line speed, man.",
-   "speaker": "Fernando Alonso",
-   "drivers": [
-    "ALO"
-   ],
-   "round": 20,
-   "note": "Aston Martin replied that he was quicker than the Mercedes",
-   "source": "https://www.racefans.net/2026/11/09/aston-martin-told-alonso-he-was-quicker-than-the-mercedes-at-end-of-brazilian-gp/",
-   "approved": false
-  },
-  {
-   "id": "r20-ant-weird",
-   "text": "Something is weird with the car!",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 20,
-   "note": "Fighting handling trouble",
-   "source": "https://www.racefans.net/2026/11/09/the-car-is-steering-by-itself-dont-you-see-it-how-handling-trouble-baffled-antonelli/",
-   "approved": false
-  },
-  {
-   "id": "r20-had-championship",
-   "text": "Ah, we are in a different championship. Crazy.",
-   "speaker": "Isack Hadjar",
-   "drivers": [
-    "HAD"
-   ],
-   "round": 20,
-   "note": "On the gap to the leaders",
-   "source": "https://www.racefans.net/2026/11/10/hadjar-repeatedly-asked-red-bull-if-they-would-reverse-his-position-swap-with-verstappen/",
-   "approved": true
-  },
-  {
-   "id": "r20-had-comeback",
-   "text": "Don't forget to come back to me, eh?",
-   "speaker": "Isack Hadjar",
-   "drivers": [
-    "HAD",
-    "VER"
-   ],
-   "round": 20,
-   "note": "Waiting for Red Bull to reverse the swap with Verstappen",
-   "source": "https://www.racefans.net/2026/11/10/hadjar-repeatedly-asked-red-bull-if-they-would-reverse-his-position-swap-with-verstappen/",
-   "approved": true
-  },
-  {
-   "id": "r20-ver-clutch",
-   "text": "Oh, clutch, I'm switching! You'll be punished otherwise!",
-   "speaker": "Max Verstappen",
-   "drivers": [
-    "VER"
-   ],
-   "round": 20,
-   "note": "Practice, joking about talking to his car",
-   "source": "https://www.gpblog.com/en/news/verstappen-talks-to-his-clutch-in-hilarious-conversation-otherwise-youll-be-punished",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r21-pia-careful",
-   "text": "Stop telling me to f***ing be careful.",
-   "speaker": "Oscar Piastri",
-   "drivers": [
-    "PIA"
-   ],
-   "round": 21,
-   "note": "When told to be careful with Norris",
-   "source": "https://www.planetf1.com/news/oscar-piastri-mclaren-las-vegas-radio-message",
-   "approved": false,
-   "explicit": true,
-   "popular": true
-  },
-  {
-   "id": "r21-vasseur-see",
-   "text": "Charles, I want to see you at the end of the race, before everything.",
-   "speaker": "Fred Vasseur",
-   "drivers": [
-    "LEC"
-   ],
-   "round": 21,
-   "note": "After Leclerc's clash with Hamilton",
-   "source": "https://www.givemesport.com/ferrari-boss-team-radio-message-charles-leclerc-las-vegas-grand-prix-f1/",
-   "approved": false
-  },
-  {
-   "id": "r22-ant-askdo",
-   "text": "We need to talk about this. If I ask for something, please do it.",
-   "speaker": "Kimi Antonelli",
-   "drivers": [
-    "ANT"
-   ],
-   "round": 22,
-   "note": "Qualifying, sent out first in Q3 against his wish",
-   "source": "https://www.gpblog.com/en/news/antonelli-vents-frustration-at-mercedes-if-i-ask-for-something-do-it",
-   "approved": true,
-   "popular": true
-  },
-  {
-   "id": "r22-lec-later",
-   "text": "Good job. For the rest, we talk later.",
-   "speaker": "Charles Leclerc",
-   "drivers": [
-    "LEC"
-   ],
-   "round": 22,
-   "note": "After Ferrari team orders",
-   "source": "https://www.f1oversteer.com/news/charles-leclercs-one-word-radio-message-after-ferraris-qatar-team-orders-speaks-volumes/",
-   "approved": true
-  },
-  {
-   "id": "r22-ver-scream",
-   "text": "I don't understand why I always have to scream.",
-   "speaker": "Max Verstappen",
-   "drivers": [
-    "VER"
-   ],
-   "round": 22,
-   "note": "Practice, as Red Bull's radio broke up again",
-   "source": "https://gpblog.com/en/news/verstappen-furious-over-red-bull-team-radio-why-do-i-always-have-to-shout",
-   "approved": true
-  }
- ],
- "life": [
-  {
-   "id": "l-alb-engaged",
-   "text": "Alex Albon got engaged to golfer Lily Muni He.",
-   "drivers": [
-    "ALB"
-   ],
-   "date": "2026-01-16",
-   "kind": "engagement",
-   "source": "https://www.justjared.com/2026/12/01/formula-1-driver-alex-albon-marries-golfer-lily-muni-he-less-than-a-year-after-getting-engaged/",
-   "approved": true
-  },
-  {
-   "id": "l-lec-wedding",
-   "text": "Charles Leclerc married Alexandra in Monaco and drove off in a 1957 Ferrari 250 Testa Rossa.",
-   "drivers": [
-    "LEC"
-   ],
-   "date": "2026-02-28",
-   "kind": "wedding",
-   "source": "https://www.roadandtrack.com/news/a70550153/charles-leclerc-drives-1957-ferrari-250-testa-rossa-getaway-car-wedding-monaco/",
-   "approved": true
-  },
-  {
-   "id": "l-nor-waxwork",
-   "text": "Lando Norris got a waxwork at Madame Tussauds London, next to Lewis Hamilton's.",
-   "drivers": [
-    "NOR",
-    "HAM"
-   ],
-   "date": "2026-03-19",
-   "kind": "fun",
-   "source": "headline:b1783158f4978cb30afe1038bd08ad74f01b8453",
-   "approved": false
-  },
-  {
-   "id": "l-lambiase-mclaren",
-   "text": "GP Lambiase, Verstappen's race engineer, announced he was joining McLaren.",
-   "drivers": [
-    "VER"
-   ],
-   "date": "2026-04-09",
-   "kind": "move",
-   "source": "https://www.bbc.com/sport/formula1/articles/cedexn47qzlo",
-   "approved": true
-  },
-  {
-   "id": "l-ant-dad",
-   "text": "Kimi Antonelli dedicated his Belgian win to his dad, on his dad's birthday.",
-   "drivers": [
-    "ANT"
-   ],
-   "date": "2026-07-19",
-   "kind": "family",
-   "source": "https://www.reddit.com/r/formula1/comments/1v22w3w/kimi_antonelli_dedicated_his_race_win_in_belgium/",
-   "approved": true
-  },
-  {
-   "id": "l-alo-45",
-   "text": "Fernando Alonso turned 45, the oldest driver on the grid.",
-   "drivers": [
-    "ALO"
-   ],
-   "date": "2026-07-29",
-   "kind": "milestone",
-   "source": "https://www.reddit.com/r/formula1/comments/1v9ewej/from_this_moment_on_the_formula_1_grid_now/",
-   "approved": false
-  },
-  {
-   "id": "l-rus-engaged",
-   "text": "George Russell got engaged to Carmen Montero Mundt, hoping it brings him \"a couple of tenths\".",
-   "drivers": [
-    "RUS"
-   ],
-   "date": "2026-08-09",
-   "kind": "engagement",
-   "source": "https://www.motorsport.com/f1/news/george-russell-announces-engagement-to-long-term-partner-carmen-montero-mundt/10845327/",
-   "approved": true
-  },
-  {
-   "id": "l-ver-renews",
-   "text": "Max Verstappen signed a new Red Bull deal, running to 2030.",
-   "drivers": [
-    "VER"
-   ],
-   "date": "2026-08-20",
-   "kind": "move",
-   "source": "https://www.racefans.net/2026/08/20/verstappen-considered-leaving-f1-before-deciding-to-renew-red-bull-deal/",
-   "approved": true
-  },
-  {
-   "id": "l-ant-prank",
-   "text": "Mercedes pranked Kimi Antonelli for his 20th birthday, in the prank war with engineer Bono.",
-   "drivers": [
-    "ANT"
-   ],
-   "date": "2026-08-25",
-   "kind": "fun",
-   "source": "https://www.reddit.com/r/formula1/comments/1w66w32/how_the_turntables_kimi_gets_pranked_by_merc_team/",
-   "approved": true
-  },
-  {
-   "id": "l-oco-haas",
-   "text": "Esteban Ocon announced he will leave Haas at the end of the season.",
-   "drivers": [
-    "OCO"
-   ],
-   "date": "2026-09-30",
-   "kind": "move",
-   "source": "https://www.formula1.com/en/latest/article/ocon-confirms-he-will-leave-haas-at-end-of-2026-season.cJjg9W9Om5ZW6Mn9GZ75v",
-   "approved": true
-  },
-  {
-   "id": "l-camara-haas",
-   "text": "Haas signed Rafael Câmara for his F1 debut in 2027.",
-   "drivers": [],
-   "date": "2026-10-15",
-   "kind": "move",
-   "source": "https://www.bbc.co.uk/sport/formula1/articles/cr15jn74l0pdo",
-   "approved": true
-  },
-  {
-   "id": "l-alo-2027",
-   "text": "Fernando Alonso decided to race on into 2027.",
-   "drivers": [
-    "ALO"
-   ],
-   "kind": "move",
-   "source": "https://racingnews365.com/breaking-fernando-alonso-announces-decision-over-possible-f1-retirement",
-   "approved": true
-  },
-  {
-   "id": "l-lec-baby",
-   "text": "Charles and Alexandra Leclerc shared the news of their first child.",
-   "drivers": [
-    "LEC"
-   ],
-   "date": "2026-11-04",
-   "kind": "family",
-   "source": "https://www.motorsport.com/f1/news/charles-leclerc-welcomes-first-child-with-wife-alexandra-as-couple-shares-baby-news/10871509/",
-   "approved": true
-  },
-  {
-   "id": "l-ver-helmet",
-   "text": "Max Verstappen gave his helmet to Ole Schack, a Red Bull mechanic leaving after more than 20 years.",
-   "drivers": [
-    "VER"
-   ],
-   "date": "2026-11-08",
-   "kind": "fun",
-   "source": "https://www.reddit.com/r/formula1/comments/1xr206l/max_verstappen_gifting_his_helmet_to_red_bull/",
-   "approved": true
-  },
-  {
-   "id": "l-pia-card",
-   "text": "Oscar Piastri wrote Lando Norris a cheeky birthday card for his 27th.",
-   "drivers": [
-    "PIA",
-    "NOR"
-   ],
-   "date": "2026-11-13",
-   "kind": "fun",
-   "source": "https://www.reddit.com/r/formula1/comments/1xv6qoi/oscar_piastris_message_to_his_now_rather_old/",
-   "approved": true
-  },
-  {
-   "id": "l-alb-wedding",
-   "text": "Alex Albon married Lily Muni He: \"Lifetime contract signed\".",
-   "drivers": [
-    "ALB"
-   ],
-   "date": "2026-11-23",
-   "kind": "wedding",
-   "source": "https://www.motorsport.com/f1/news/alex-albon-marries-long-term-partner-lily-muni-he-lifetime-contract-signed/10879761/",
-   "approved": true
-  }
- ]
+  "season": 2026,
+  "note": "Fan Wrapped Lap 4 shortlists. Items with approved: true are live: popular quotes plus the funny and sarcastic ones (no uncensored-style swearing), and real-life moments except stray trivia. Radio needs 8 approved, real life 8. Flags: popular = in season best-of roundups or covered by several outlets (the bracket draws these first); explicit = a censored swear word; transcript = Formula Dream speech-recognition wording. Searched 5 Dec 2026.",
+  "radio": [
+    {
+      "id": "r01-had-embarrassing",
+      "text": "That's embarrassing, mate!",
+      "speaker": "Isack Hadjar",
+      "drivers": [
+        "HAD"
+      ],
+      "round": 1,
+      "note": "As his Red Bull lost power early on",
+      "source": "https://www.racefans.net/2026/03/10/hadjar-told-red-bull-his-cars-performance-was-embarrassing-and-just-c/",
+      "approved": true
+    },
+    {
+      "id": "r01-ham-corners",
+      "text": "Don't talk to me into the corners mate, please.",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 1,
+      "note": "First race with his new engineer",
+      "source": "https://www.racefans.net/2026/03/10/how-did-you-not-call-the-pit-ups-and-downs-in-hamiltons-first-race-with-new-engineer/",
+      "approved": true
+    },
+    {
+      "id": "r01-lec-mushroom",
+      "text": "It is like a mushroom in Mario Kart.",
+      "speaker": "Charles Leclerc",
+      "drivers": [
+        "LEC"
+      ],
+      "round": 1,
+      "note": "On the new overtake mode",
+      "source": "https://www.planetf1.com/features/f1-2026-team-radio",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r01-rus-nice",
+      "text": "Very nice, very nice! I like this car, I like this engine.",
+      "speaker": "George Russell",
+      "drivers": [
+        "RUS"
+      ],
+      "round": 1,
+      "note": "After winning the season opener",
+      "source": "https://www.planetf1.com/features/f1-2026-team-radio",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r01-ver-battery",
+      "text": "Mate, my battery is nearly empty!",
+      "speaker": "Max Verstappen",
+      "drivers": [
+        "VER"
+      ],
+      "round": 1,
+      "note": "Lap 1 of the new era",
+      "source": "https://www.racefans.net/2026/03/09/deployment-s-itself-again-why-verstappens-australian-gp-was-so-frustrating/",
+      "approved": false
+    },
+    {
+      "id": "r02-ant-dreams",
+      "text": "You made me achieve one of my dreams. Thank you.",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 2,
+      "note": "Crossing the line for his first win",
+      "source": "https://www.racefans.net/2026/03/16/just-an-easy-pass-with-overtake-every-radio-message-from-antonellis-first-f1-win/",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r02-bono-son",
+      "text": "Yes Kimi! Come on, my son.",
+      "speaker": "Peter Bonnington",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 2,
+      "note": "Antonelli's engineer, after his first F1 win",
+      "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r02-lec-fun",
+      "text": "That is actually quite good fun, battle.",
+      "speaker": "Charles Leclerc",
+      "drivers": [
+        "LEC",
+        "HAM"
+      ],
+      "round": 2,
+      "note": "Racing his team-mate Hamilton",
+      "source": "https://www.racefans.net/2026/03/18/leclerc-just-backed-lewis-up-how-russell-saw-fight-between-the-ferraris/",
+      "approved": true
+    },
+    {
+      "id": "r02-rus-fast",
+      "text": "They're just fast in all the right places.",
+      "speaker": "George Russell",
+      "drivers": [
+        "RUS"
+      ],
+      "round": 2,
+      "note": "On the Ferraris",
+      "source": "https://www.racefans.net/2026/03/18/leclerc-just-backed-lewis-up-how-russell-saw-fight-between-the-ferraris/",
+      "approved": false
+    },
+    {
+      "id": "r03-bozzi-steel",
+      "text": "Due palle d'acciaio!",
+      "speaker": "Bryan Bozzi",
+      "drivers": [
+        "LEC"
+      ],
+      "round": 3,
+      "note": "Leclerc's engineer, in Italian: “two balls of steel”, after his battery battle",
+      "source": "https://www.racefans.net/2026/03/31/two-balls-of-steel-how-leclerc-won-his-battery-battle-with-hamilton-and-russell/",
+      "approved": true
+    },
+    {
+      "id": "r03-had-idiot",
+      "text": "What happened to that idiot? Ha!",
+      "speaker": "Isack Hadjar",
+      "drivers": [
+        "HAD"
+      ],
+      "round": 3,
+      "note": "After undercutting Lindblad",
+      "source": "https://www.planetf1.com/features/f1-2026-team-radio",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r03-ham-help",
+      "text": "Dude I really need some help with battery deployment.",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 3,
+      "note": "Losing out on the straights",
+      "source": "https://www.racefans.net/2026/03/31/two-balls-of-steel-how-leclerc-won-his-battery-battle-with-hamilton-and-russell/",
+      "approved": false
+    },
+    {
+      "id": "r03-lec-rules",
+      "text": "I honestly cannot stand these rules in qualifying.",
+      "speaker": "Charles Leclerc",
+      "drivers": [
+        "LEC"
+      ],
+      "round": 3,
+      "note": "Qualifying, on energy management. It continued with an expletive",
+      "source": "https://racingnews365.com/charles-leclerc-lashes-out-at-f1-in-team-radio-fury",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r03-ver-pitwall",
+      "text": "Easy to say mate when you're on the pit wall.",
+      "speaker": "Max Verstappen",
+      "drivers": [
+        "VER"
+      ],
+      "round": 3,
+      "note": "After failing to pass Gasly",
+      "source": "https://www.racefans.net/2026/03/30/easy-to-say-when-youre-on-the-pit-wall-how-gasly-fight-left-verstappen-frustrated/",
+      "approved": true
+    },
+    {
+      "id": "r04-col-woo",
+      "text": "WOO!",
+      "speaker": "Franco Colapinto",
+      "drivers": [
+        "COL"
+      ],
+      "round": 4,
+      "note": "Celebrating in Miami",
+      "source": "https://www.reddit.com/r/formula1/comments/1t2kkea/colapinto_radio_message_celebration_woo/",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r04-lec-debris",
+      "text": "… it's not slippery track! It's debris, man.",
+      "speaker": "Charles Leclerc",
+      "drivers": [
+        "LEC"
+      ],
+      "round": 4,
+      "note": "Losing grip in Miami",
+      "source": "https://www.racefans.net/2026/05/04/its-good-he-has-overtake-leclerc-tried-to-use-verstappen-to-keep-piastri-behind/",
+      "approved": false
+    },
+    {
+      "id": "r04-lec-wheel",
+      "text": "Kimi is… so bad on wheel-to-wheel. He moved under braking, it's unbelievable…",
+      "speaker": "Charles Leclerc",
+      "drivers": [
+        "LEC",
+        "ANT"
+      ],
+      "round": 4,
+      "note": "Sprint. He later said it was a bit too harsh",
+      "source": "https://www.planetf1.com/news/charles-leclerc-kimi-antonelli-radio-message-miami-sprint-harsh",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r05-ant-naughty",
+      "text": "That was very naughty. That should be a penalty.",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT",
+        "RUS"
+      ],
+      "round": 5,
+      "note": "About Russell's defending in the sprint",
+      "source": "https://www.planetf1.com/features/f1-2026-team-radio",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r05-ant-takeit",
+      "text": "Not the way I wanted to win. … but yeah, we'll take it.",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT",
+        "RUS"
+      ],
+      "round": 5,
+      "note": "Winning after his clash with Russell",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/canadian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r05-lec-cheap",
+      "text": "Okay, that was really a cheap one.",
+      "speaker": "Charles Leclerc",
+      "drivers": [
+        "LEC"
+      ],
+      "round": 5,
+      "note": "On a rival's move",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/canadian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r05-str-mechanics",
+      "text": "I'm just completing the race for the mechanics. That's it.",
+      "speaker": "Lance Stroll",
+      "drivers": [
+        "STR"
+      ],
+      "round": 5,
+      "note": "Four laps down",
+      "source": "https://www.planetf1.com/features/f1-2026-team-radio",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r05-wolff-moaning",
+      "text": "Kimi, concentrate on the driving please, and not on the radio moaning.",
+      "speaker": "Toto Wolff",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 5,
+      "note": "After Antonelli complained about Russell",
+      "source": "headline:77b64370798e05b5738cf2ba0478a24dd7b8ca61",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r06-bea-idiot",
+      "text": "What an idiot, man.",
+      "speaker": "Oliver Bearman",
+      "drivers": [
+        "BEA",
+        "OCO"
+      ],
+      "round": 6,
+      "note": "Practice, about his team-mate Ocon",
+      "source": "https://www.racefans.net/2026/06/05/why-bearman-called-team-mate-ocon-an-idiot-during-practice-in-monaco/",
+      "approved": true
+    },
+    {
+      "id": "r06-had-explode",
+      "text": "Something is going to explode!",
+      "speaker": "Isack Hadjar",
+      "drivers": [
+        "HAD"
+      ],
+      "round": 6,
+      "note": "Worried about his engine in Monaco",
+      "source": "headline:6e7ee2303312e2d67252e4d2dc3d8dc064af4d43",
+      "approved": true
+    },
+    {
+      "id": "r06-ham-sorry",
+      "text": "Sorry I couldn't get the win in the end.",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 6,
+      "note": "Second in Monaco",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/monaco-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r06-lin-team",
+      "text": "It was a real team effort today. We got some luck, but amazing execution…",
+      "speaker": "Arvid Lindblad",
+      "drivers": [
+        "LIN"
+      ],
+      "round": 6,
+      "note": "A big result for the rookie",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/monaco-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r06-oco-strategists",
+      "text": "Good job, guys. Good job. Hats off to the strategists today.",
+      "speaker": "Esteban Ocon",
+      "drivers": [
+        "OCO"
+      ],
+      "round": 6,
+      "note": "Strategy paid off for Haas",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/monaco-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r07-bor-lisa",
+      "text": "Hello, I'm Gabriel, not Lisa!",
+      "speaker": "Gabriel Bortoleto",
+      "drivers": [
+        "BOR"
+      ],
+      "round": 7,
+      "note": "Check the round: posted on 12 June, the Friday in Barcelona",
+      "source": "headline:39363868c768059bc952cbdfd53be672e9e89246",
+      "approved": true
+    },
+    {
+      "id": "r07-ham-dream",
+      "text": "Thank you so much. You've helped me achieve this dream…",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 7,
+      "note": "After his first win for Ferrari",
+      "source": "https://sports.yahoo.com/articles/lewis-hamilton-first-radio-message-144608529.html",
+      "approved": false
+    },
+    {
+      "id": "r07-ham-forza",
+      "text": "Let's go! For the Ferrari! For the Ferrari!",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 7,
+      "note": "His first Ferrari win",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/barcelona-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r07-ham-grazie",
+      "text": "Grazie tutti Maranello.",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 7,
+      "note": "His first win for Ferrari",
+      "source": "https://sports.yahoo.com/articles/lewis-hamilton-first-radio-message-144608529.html",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r08-had-turn3",
+      "text": "You see? This is the story of Turn 3. Like, what was that? Again?",
+      "speaker": "Isack Hadjar",
+      "drivers": [
+        "HAD"
+      ],
+      "round": 8,
+      "note": "Friday practice",
+      "source": "https://www.planetf1.com/news/max-verstappen-austrian-grand-prix-2026-team-radio",
+      "approved": true
+    },
+    {
+      "id": "r08-law-attacked",
+      "text": "Am I going to be attacked?",
+      "speaker": "Liam Lawson",
+      "drivers": [
+        "LAW",
+        "LIN"
+      ],
+      "round": 8,
+      "note": "Told no. Lindblad passed him anyway",
+      "source": "https://www.gpfans.com/en/f1-news/1086902/untelevised-f1-team-radio-racing-bulls-liam-lawson-fury-heated-austrian-grand-prix-exchange/",
+      "approved": false
+    },
+    {
+      "id": "r08-law-lastime",
+      "text": "Last f***ing time I'm listening, man… I lift off 50 metres and I get attacked.",
+      "speaker": "Liam Lawson",
+      "drivers": [
+        "LAW",
+        "LIN"
+      ],
+      "round": 8,
+      "note": "After Lindblad ignored the hold-position order",
+      "source": "https://www.gpfans.com/en/f1-news/1086902/untelevised-f1-team-radio-racing-bulls-liam-lawson-fury-heated-austrian-grand-prix-exchange/",
+      "approved": false,
+      "explicit": true
+    },
+    {
+      "id": "r08-rus-thirsty",
+      "text": "Drink system failed, nice race for it to do so, I'm a little bit thirsty.",
+      "speaker": "George Russell",
+      "drivers": [
+        "RUS"
+      ],
+      "round": 8,
+      "note": "Won anyway",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/austrian-grand-prix/race",
+      "approved": true,
+      "transcript": true
+    },
+    {
+      "id": "r08-rus-yabba",
+      "text": "That was two years ago. Yabba-dabba-doo!",
+      "speaker": "George Russell",
+      "drivers": [
+        "RUS"
+      ],
+      "round": 8,
+      "note": "Winning in Austria, two years after his last win there",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/austrian-grand-prix/race",
+      "approved": true,
+      "transcript": true
+    },
+    {
+      "id": "r08-ver-flatout",
+      "text": "That means flat-out, right? Past the car? … I'm joking.",
+      "speaker": "Max Verstappen",
+      "drivers": [
+        "VER",
+        "RUS"
+      ],
+      "round": 8,
+      "note": "Qualifying, told of yellow flags for Russell. Untelevised",
+      "source": "https://www.planetf1.com/news/max-verstappen-untelevised-radio-george-russell-austrian-gp-pole",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r09-ant-point",
+      "text": "I can try! I can try to get the point, at least one point.",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 9,
+      "note": "Fighting on with a damaged car",
+      "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r09-bono-11ms",
+      "text": "Just 11 milliseconds to pole, so tight, but really good effort there mate.",
+      "speaker": "Antonelli's engineer",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 9,
+      "note": "Sprint qualifying",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/british-grand-prix",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r10-ant-sainz",
+      "text": "Sainz, what an idiot!",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT",
+        "SAI"
+      ],
+      "round": 10,
+      "note": "Practice. He apologised the next morning",
+      "source": "https://www.planetf1.com/features/f1-2026-team-radio",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r10-bor-weekend",
+      "text": "Yes, thanks everyone, what a weekend, amazing!",
+      "speaker": "Gabriel Bortoleto",
+      "drivers": [
+        "BOR"
+      ],
+      "round": 10,
+      "note": "Points for Audi",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/belgian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r10-gas-traffic",
+      "text": "… Putting me in traffic! It's too far, mate!",
+      "speaker": "Pierre Gasly",
+      "drivers": [
+        "GAS"
+      ],
+      "round": 10,
+      "note": "After Ocon undercut him. It opened with an expletive",
+      "source": "https://www.planetf1.com/features/f1-2026-team-radio",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r10-ham-hell",
+      "text": "Why the hell? I told you what strategy I wanted to do…",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 10,
+      "note": "Put on a different strategy",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/belgian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r10-rus-unacceptable",
+      "text": "Guys, unacceptable. Un-f**king acceptable this whole weekend.",
+      "speaker": "George Russell",
+      "drivers": [
+        "RUS"
+      ],
+      "round": 10,
+      "note": "Out on lap 1",
+      "source": "https://racingnews365.com/revealed-george-russell-f-bomb-fumes-at-mercedes-over-team-radio",
+      "approved": false,
+      "explicit": true,
+      "popular": true
+    },
+    {
+      "id": "r11-bono-waste",
+      "text": "Let's not waste time here, Kimi.",
+      "speaker": "Peter Bonnington",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 11,
+      "note": "Telling Antonelli not to fight Norris for the lead",
+      "source": "https://www.racefans.net/2026/07/29/dont-waste-time-racing-him-mercedes-told-antonelli-not-to-defend-lead-from-norris/",
+      "approved": false
+    },
+    {
+      "id": "r11-ham-stewards",
+      "text": "Every opportunity that I give those stewards, every single time they give me a penalty.",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 11,
+      "note": "After the race",
+      "source": "https://www.reddit.com/r/formula1/comments/1v7xxdp/hamiltons_postrace_radio_every_opportunity_that_i/",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r11-law-asleep",
+      "text": "We wanted to keep you active, you know? We didn't want you to fall asleep.",
+      "speaker": "Lawson's engineer",
+      "drivers": [
+        "LAW"
+      ],
+      "round": 11,
+      "note": "After Lawson said he didn't want to overtake late on",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/hungarian-grand-prix/race",
+      "approved": true,
+      "transcript": true
+    },
+    {
+      "id": "r11-nor-again",
+      "text": "Nice to finally be able to do it all for you again.",
+      "speaker": "Lando Norris",
+      "drivers": [
+        "NOR"
+      ],
+      "round": 11,
+      "note": "His first win of the season",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/hungarian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r11-nor-barnsey",
+      "text": "Thanks Barnsey for everything. Beautiful career. I did it on a high.",
+      "speaker": "Lando Norris",
+      "drivers": [
+        "NOR"
+      ],
+      "round": 11,
+      "note": "Winning, as a long-serving McLaren team member retired",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/hungarian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r11-nor-gap",
+      "text": "I'll pull out a 10-second gap with no tyres.",
+      "speaker": "Lando Norris",
+      "drivers": [
+        "NOR"
+      ],
+      "round": 11,
+      "note": "When asked about Hamilton's undercut",
+      "source": "https://www.reddit.com/r/formula1/comments/1v7k64a/lando_on_the_radio_ill_pull_out_a_10second_gap/",
+      "approved": true
+    },
+    {
+      "id": "r11-pia-talk",
+      "text": "Oh mate, don't talk to me now.",
+      "speaker": "Oscar Piastri",
+      "drivers": [
+        "PIA"
+      ],
+      "round": 11,
+      "note": "As Norris took the lead back",
+      "source": "https://www.planetf1.com/features/f1-2026-team-radio",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r11-ver-penalty",
+      "text": "They should get a damn penalty. This is ridiculous. Oh my God.",
+      "speaker": "Max Verstappen",
+      "drivers": [
+        "VER"
+      ],
+      "round": 11,
+      "note": "Angry at backmarkers. Other sources print a stronger word",
+      "source": "https://www.reddit.com/r/formula1/comments/1v75u97/max_on_the_radio_they_should_get_a_damn_penalty/",
+      "approved": true,
+      "explicit": true,
+      "popular": true
+    },
+    {
+      "id": "r12-ham-guineapig",
+      "text": "Are you using me as a guinea pig or what?",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 12,
+      "note": "Fans were split over his Zandvoort radio (Motorsport.com)",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/dutch-grand-prix/race",
+      "approved": true,
+      "transcript": true,
+      "popular": true
+    },
+    {
+      "id": "r12-law-thanks",
+      "text": "Thank you for the opportunity. It was good to drive this car.",
+      "speaker": "Liam Lawson",
+      "drivers": [
+        "LAW"
+      ],
+      "round": 12,
+      "note": "After standing in for the injured Hadjar at Red Bull",
+      "source": "https://www.reddit.com/r/formula1/comments/1vwspqs/liam_lawsons_post_race_radio_thank_you_for_the/",
+      "approved": false
+    },
+    {
+      "id": "r12-ver-crying",
+      "text": "We'll probably hear George crying about this on the radio…",
+      "speaker": "Max Verstappen",
+      "drivers": [
+        "VER",
+        "RUS"
+      ],
+      "round": 12,
+      "note": "Qualifying, after a close pit release ahead of Russell",
+      "source": "https://www.gpblog.com/en/news/verstappen-takes-a-swipe-at-russell-hell-probably-start-crying-again",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r13-ant-dream",
+      "text": "Ah! Oh my god. It feels like a dream!",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 13,
+      "note": "Taking the lead at Monza after starting 19th",
+      "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r13-ant-sit",
+      "text": "Do you want me just to sit behind or what?",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT",
+        "RUS"
+      ],
+      "round": 13,
+      "note": "When Mercedes told them to stop swapping places",
+      "source": "https://www.racefans.net/2026/09/08/russell-passed-antonelli-after-mercedes-told-him-to-stop-the-yo-yo-racing/",
+      "approved": true
+    },
+    {
+      "id": "r13-ant-thankyou",
+      "text": "Thank you, thank you! Thank you guys, thank you for the support! Oh God!",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 13,
+      "note": "Winning at home at Monza",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/italian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r13-bono-hero",
+      "text": "Kimi Grande, hero. My Italian, our Italian hero.",
+      "speaker": "Antonelli's engineer",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 13,
+      "note": "After the home win",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/italian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r13-ham-hurts",
+      "text": "That one hurts, that one really hurts.",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 13,
+      "note": "A bad result for Ferrari at Monza",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/italian-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r13-mer-yoyo",
+      "text": "OK, George so let's stop yo-yo on position.",
+      "speaker": "Mercedes pit wall",
+      "drivers": [
+        "RUS",
+        "ANT"
+      ],
+      "round": 13,
+      "note": "Team orders at Monza",
+      "source": "https://www.racefans.net/2026/09/08/russell-passed-antonelli-after-mercedes-told-him-to-stop-the-yo-yo-racing/",
+      "approved": true
+    },
+    {
+      "id": "r14-mer-masterpiece",
+      "text": "Beautiful work Kimi, absolute masterpiece.",
+      "speaker": "Antonelli's engineer",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 14,
+      "note": "Winning in Madrid",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/spanish-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r14-nor-chin",
+      "text": "Let's take it on the chin, we were too quick, that's all it was.",
+      "speaker": "Lando Norris",
+      "drivers": [
+        "NOR"
+      ],
+      "round": 14,
+      "note": "Third in Madrid",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/spanish-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r14-nor-pace-zero",
+      "text": "I'm Pace Zero.",
+      "speaker": "Lando Norris",
+      "drivers": [
+        "NOR"
+      ],
+      "round": 14,
+      "note": "Madrid, from the Reddit post's date. The Formula Dream transcript has a longer version at Zandvoort (round 12): check the round",
+      "source": "https://www.reddit.com/r/formula1/comments/1wf8nu5/norris_radio_im_pace_zero/",
+      "approved": true
+    },
+    {
+      "id": "r14-rus-win",
+      "text": "Why wouldn't you try and win?",
+      "speaker": "George Russell",
+      "drivers": [
+        "RUS"
+      ],
+      "round": 14,
+      "note": "When Mercedes played it safe",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/spanish-grand-prix/race",
+      "approved": true,
+      "transcript": true
+    },
+    {
+      "id": "r15-alo-sorry",
+      "text": "I think we will box at the end of this lap. I'm sorry.",
+      "speaker": "Fernando Alonso",
+      "drivers": [
+        "ALO"
+      ],
+      "round": 15,
+      "note": "Calling his own retirement",
+      "source": "https://www.racefans.net/2026/09/29/i-think-we-will-box-how-alonso-called-his-azerbaijan-grand-prix-retirement/",
+      "approved": false
+    },
+    {
+      "id": "r15-alo-tenths",
+      "text": "Seven tenths in one straight.",
+      "speaker": "Fernando Alonso",
+      "drivers": [
+        "ALO"
+      ],
+      "round": 15,
+      "note": "On the Aston Martin's top speed",
+      "source": "https://www.racefans.net/2026/09/29/i-think-we-will-box-how-alonso-called-his-azerbaijan-grand-prix-retirement/",
+      "approved": true
+    },
+    {
+      "id": "r15-had-goforit",
+      "text": "Can I go for it or what?",
+      "speaker": "Isack Hadjar",
+      "drivers": [
+        "HAD",
+        "VER"
+      ],
+      "round": 15,
+      "note": "Asking to pass Verstappen. The answer was no",
+      "source": "https://www.racefans.net/2026/09/28/red-bull-ordered-hadjar-not-to-pass-verstappen-in-unbroadcast-message/",
+      "approved": true
+    },
+    {
+      "id": "r16-bor-oil",
+      "text": "This is the craziest I've ever been in my life with oil temperatures.",
+      "speaker": "Gabriel Bortoleto",
+      "drivers": [
+        "BOR"
+      ],
+      "round": 16,
+      "note": "Practice in the Sepang heat",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/bahrain-grand-prix",
+      "approved": true,
+      "transcript": true
+    },
+    {
+      "id": "r16-str-worst",
+      "text": "It's just the worst experience ever.",
+      "speaker": "Lance Stroll",
+      "drivers": [
+        "STR"
+      ],
+      "round": 16,
+      "note": "Sepang, where it started on the grid",
+      "source": "https://www.racefans.net/2026/10/06/f-this-s-strolls-frustrations-began-before-he-even-left-the-grid-in-sepang/",
+      "approved": true
+    },
+    {
+      "id": "r16-ver-72",
+      "text": "72, mate. 72. Amazing job, guys. What a fantastic weekend.",
+      "speaker": "Max Verstappen",
+      "drivers": [
+        "VER"
+      ],
+      "round": 16,
+      "note": "His first win of the season. Check what 72 refers to (probably his career wins)",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/bahrain-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r17-alo-engine",
+      "text": "It's so ridiculous, this engine.",
+      "speaker": "Fernando Alonso",
+      "drivers": [
+        "ALO"
+      ],
+      "round": 17,
+      "note": "After Hadjar re-passed him",
+      "source": "https://www.racefans.net/2026/10/12/its-so-ridiculous-this-engine-alonsos-dismay-at-hadjars-easy-re-pass/",
+      "approved": true
+    },
+    {
+      "id": "r17-bea-fun",
+      "text": "That was fun nonetheless, really enjoyable to drive.",
+      "speaker": "Oliver Bearman",
+      "drivers": [
+        "BEA"
+      ],
+      "round": 17,
+      "note": "Qualifying under the lights",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/singapore-grand-prix/qualifying",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r17-had-pain",
+      "text": "I knew this guy was going to be a pain in the arse.",
+      "speaker": "Isack Hadjar",
+      "drivers": [
+        "HAD"
+      ],
+      "round": 17,
+      "note": "From the pit lane to the points",
+      "source": "https://www.racefans.net/2026/10/13/i-knew-this-guy-would-be-a-pain-in-the-a-hadjars-slog-from-pits-to-points/",
+      "approved": true
+    },
+    {
+      "id": "r17-ham-sorry",
+      "text": "Sorry boys, I let you down today with that strategy.",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 17,
+      "note": "Apologising to Ferrari",
+      "source": "https://www.racefans.net/2026/10/12/why-was-there-no-radio-of-the-vsc-message-which-prompted-hamiltons-apology/",
+      "approved": false
+    },
+    {
+      "id": "r17-rbr-screaming",
+      "text": "Everyone is screaming at you to say well done, you've completely dominated that one.",
+      "speaker": "Verstappen's engineer",
+      "drivers": [
+        "VER"
+      ],
+      "round": 17,
+      "note": "Winning in Singapore",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/singapore-grand-prix/race",
+      "approved": true,
+      "transcript": true
+    },
+    {
+      "id": "r17-rus-giorgio",
+      "text": "Ciao, ciao! He's called Giorgio!",
+      "speaker": "George Russell",
+      "drivers": [
+        "RUS",
+        "ANT"
+      ],
+      "round": 17,
+      "note": "Posing as Antonelli's new engineer during the rain delay",
+      "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r18-alp-retire",
+      "text": "Box, box to retire. Sorry mate. Not what I expected.",
+      "speaker": "Colapinto's engineer",
+      "drivers": [
+        "COL"
+      ],
+      "round": 18,
+      "note": "Calling Colapinto in to retire",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/united-states-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r18-ant-woo",
+      "text": "Yes, woo… that's how we do it!",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 18,
+      "note": "Winning in Austin",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/united-states-grand-prix/race",
+      "approved": true,
+      "transcript": true
+    },
+    {
+      "id": "r18-law-fast",
+      "text": "What a fast race car, man, great job, man, so, so good to drive.",
+      "speaker": "Liam Lawson",
+      "drivers": [
+        "LAW"
+      ],
+      "round": 18,
+      "note": "After the race in Austin",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/united-states-grand-prix/race",
+      "approved": false,
+      "transcript": true
+    },
+    {
+      "id": "r18-wolff-step",
+      "text": "Another small step, another small step.",
+      "speaker": "Toto Wolff",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 18,
+      "note": "After Antonelli won from pole in Austin",
+      "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r19-bono-champion",
+      "text": "Get in there Kimi! Champion of the world!",
+      "speaker": "Peter Bonnington",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 19,
+      "note": "As Antonelli sealed the title",
+      "source": "https://sports.yahoo.com/articles/f1-2026-best-team-radio-120005019.html",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r19-ham-steam",
+      "text": "I should have bought you a steam engine.",
+      "speaker": "Lewis Hamilton",
+      "drivers": [
+        "HAM"
+      ],
+      "round": 19,
+      "note": "A dry joke to his engineer",
+      "source": "https://www.formuladream.app/f1-interactive/tools/team-radio/2026/mexico-city-grand-prix/race",
+      "approved": true,
+      "transcript": true
+    },
+    {
+      "id": "r19-rus-how",
+      "text": "Mate, how is this possible?",
+      "speaker": "George Russell",
+      "drivers": [
+        "RUS"
+      ],
+      "round": 19,
+      "note": "Battery failure in Mexico. Wolff replied with an apology",
+      "source": "https://www.reddit.com/r/formula1/comments/1xlnrhj/george_russell_and_toto_wolff_exchange_on_the/",
+      "approved": false
+    },
+    {
+      "id": "r20-alo-speed",
+      "text": "I have no straight line speed, man.",
+      "speaker": "Fernando Alonso",
+      "drivers": [
+        "ALO"
+      ],
+      "round": 20,
+      "note": "Aston Martin replied that he was quicker than the Mercedes",
+      "source": "https://www.racefans.net/2026/11/09/aston-martin-told-alonso-he-was-quicker-than-the-mercedes-at-end-of-brazilian-gp/",
+      "approved": false
+    },
+    {
+      "id": "r20-ant-weird",
+      "text": "Something is weird with the car!",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 20,
+      "note": "Fighting handling trouble",
+      "source": "https://www.racefans.net/2026/11/09/the-car-is-steering-by-itself-dont-you-see-it-how-handling-trouble-baffled-antonelli/",
+      "approved": false
+    },
+    {
+      "id": "r20-had-championship",
+      "text": "Ah, we are in a different championship. Crazy.",
+      "speaker": "Isack Hadjar",
+      "drivers": [
+        "HAD"
+      ],
+      "round": 20,
+      "note": "On the gap to the leaders",
+      "source": "https://www.racefans.net/2026/11/10/hadjar-repeatedly-asked-red-bull-if-they-would-reverse-his-position-swap-with-verstappen/",
+      "approved": true
+    },
+    {
+      "id": "r20-had-comeback",
+      "text": "Don't forget to come back to me, eh?",
+      "speaker": "Isack Hadjar",
+      "drivers": [
+        "HAD",
+        "VER"
+      ],
+      "round": 20,
+      "note": "Waiting for Red Bull to reverse the swap with Verstappen",
+      "source": "https://www.racefans.net/2026/11/10/hadjar-repeatedly-asked-red-bull-if-they-would-reverse-his-position-swap-with-verstappen/",
+      "approved": true
+    },
+    {
+      "id": "r20-ver-clutch",
+      "text": "Oh, clutch, I'm switching! You'll be punished otherwise!",
+      "speaker": "Max Verstappen",
+      "drivers": [
+        "VER"
+      ],
+      "round": 20,
+      "note": "Practice, joking about talking to his car",
+      "source": "https://www.gpblog.com/en/news/verstappen-talks-to-his-clutch-in-hilarious-conversation-otherwise-youll-be-punished",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r21-pia-careful",
+      "text": "Stop telling me to f***ing be careful.",
+      "speaker": "Oscar Piastri",
+      "drivers": [
+        "PIA"
+      ],
+      "round": 21,
+      "note": "When told to be careful with Norris",
+      "source": "https://www.planetf1.com/news/oscar-piastri-mclaren-las-vegas-radio-message",
+      "approved": false,
+      "explicit": true,
+      "popular": true
+    },
+    {
+      "id": "r21-vasseur-see",
+      "text": "Charles, I want to see you at the end of the race, before everything.",
+      "speaker": "Fred Vasseur",
+      "drivers": [
+        "LEC"
+      ],
+      "round": 21,
+      "note": "After Leclerc's clash with Hamilton",
+      "source": "https://www.givemesport.com/ferrari-boss-team-radio-message-charles-leclerc-las-vegas-grand-prix-f1/",
+      "approved": false
+    },
+    {
+      "id": "r22-ant-askdo",
+      "text": "We need to talk about this. If I ask for something, please do it.",
+      "speaker": "Kimi Antonelli",
+      "drivers": [
+        "ANT"
+      ],
+      "round": 22,
+      "note": "Qualifying, sent out first in Q3 against his wish",
+      "source": "https://www.gpblog.com/en/news/antonelli-vents-frustration-at-mercedes-if-i-ask-for-something-do-it",
+      "approved": true,
+      "popular": true
+    },
+    {
+      "id": "r22-lec-later",
+      "text": "Good job. For the rest, we talk later.",
+      "speaker": "Charles Leclerc",
+      "drivers": [
+        "LEC"
+      ],
+      "round": 22,
+      "note": "After Ferrari team orders",
+      "source": "https://www.f1oversteer.com/news/charles-leclercs-one-word-radio-message-after-ferraris-qatar-team-orders-speaks-volumes/",
+      "approved": true
+    },
+    {
+      "id": "r22-ver-scream",
+      "text": "I don't understand why I always have to scream.",
+      "speaker": "Max Verstappen",
+      "drivers": [
+        "VER"
+      ],
+      "round": 22,
+      "note": "Practice, as Red Bull's radio broke up again",
+      "source": "https://gpblog.com/en/news/verstappen-furious-over-red-bull-team-radio-why-do-i-always-have-to-shout",
+      "approved": true
+    }
+  ],
+  "life": [
+    {
+      "id": "l-alb-engaged",
+      "text": "Alex Albon got engaged to golfer Lily Muni He.",
+      "drivers": [
+        "ALB"
+      ],
+      "date": "2026-01-16",
+      "kind": "engagement",
+      "source": "https://www.justjared.com/2026/12/01/formula-1-driver-alex-albon-marries-golfer-lily-muni-he-less-than-a-year-after-getting-engaged/",
+      "approved": true
+    },
+    {
+      "id": "l-lec-wedding",
+      "text": "Charles Leclerc married Alexandra in Monaco and drove off in a 1957 Ferrari 250 Testa Rossa.",
+      "drivers": [
+        "LEC"
+      ],
+      "date": "2026-02-28",
+      "kind": "wedding",
+      "source": "https://www.roadandtrack.com/news/a70550153/charles-leclerc-drives-1957-ferrari-250-testa-rossa-getaway-car-wedding-monaco/",
+      "approved": true
+    },
+    {
+      "id": "l-nor-waxwork",
+      "text": "Lando Norris got a waxwork at Madame Tussauds London, next to Lewis Hamilton's.",
+      "drivers": [
+        "NOR",
+        "HAM"
+      ],
+      "date": "2026-03-19",
+      "kind": "fun",
+      "source": "headline:b1783158f4978cb30afe1038bd08ad74f01b8453",
+      "approved": false
+    },
+    {
+      "id": "l-lambiase-mclaren",
+      "text": "GP Lambiase, Verstappen's race engineer, announced he was joining McLaren.",
+      "drivers": [
+        "VER"
+      ],
+      "date": "2026-04-09",
+      "kind": "move",
+      "source": "https://www.bbc.com/sport/formula1/articles/cedexn47qzlo",
+      "approved": true
+    },
+    {
+      "id": "l-ant-dad",
+      "text": "Kimi Antonelli dedicated his Belgian win to his dad, on his dad's birthday.",
+      "drivers": [
+        "ANT"
+      ],
+      "date": "2026-07-19",
+      "kind": "family",
+      "source": "https://www.reddit.com/r/formula1/comments/1v22w3w/kimi_antonelli_dedicated_his_race_win_in_belgium/",
+      "approved": true
+    },
+    {
+      "id": "l-alo-45",
+      "text": "Fernando Alonso turned 45, the oldest driver on the grid.",
+      "drivers": [
+        "ALO"
+      ],
+      "date": "2026-07-29",
+      "kind": "milestone",
+      "source": "https://www.reddit.com/r/formula1/comments/1v9ewej/from_this_moment_on_the_formula_1_grid_now/",
+      "approved": false
+    },
+    {
+      "id": "l-rus-engaged",
+      "text": "George Russell got engaged to Carmen Montero Mundt, hoping it brings him \"a couple of tenths\".",
+      "drivers": [
+        "RUS"
+      ],
+      "date": "2026-08-09",
+      "kind": "engagement",
+      "source": "https://www.motorsport.com/f1/news/george-russell-announces-engagement-to-long-term-partner-carmen-montero-mundt/10845327/",
+      "approved": true
+    },
+    {
+      "id": "l-ver-renews",
+      "text": "Max Verstappen signed a new Red Bull deal, running to 2030.",
+      "drivers": [
+        "VER"
+      ],
+      "date": "2026-08-20",
+      "kind": "move",
+      "source": "https://www.racefans.net/2026/08/20/verstappen-considered-leaving-f1-before-deciding-to-renew-red-bull-deal/",
+      "approved": true
+    },
+    {
+      "id": "l-ant-prank",
+      "text": "Mercedes pranked Kimi Antonelli for his 20th birthday, in the prank war with engineer Bono.",
+      "drivers": [
+        "ANT"
+      ],
+      "date": "2026-08-25",
+      "kind": "fun",
+      "source": "https://www.reddit.com/r/formula1/comments/1w66w32/how_the_turntables_kimi_gets_pranked_by_merc_team/",
+      "approved": true
+    },
+    {
+      "id": "l-oco-haas",
+      "text": "Esteban Ocon announced he will leave Haas at the end of the season.",
+      "drivers": [
+        "OCO"
+      ],
+      "date": "2026-09-30",
+      "kind": "move",
+      "source": "https://www.formula1.com/en/latest/article/ocon-confirms-he-will-leave-haas-at-end-of-2026-season.cJjg9W9Om5ZW6Mn9GZ75v",
+      "approved": true
+    },
+    {
+      "id": "l-camara-haas",
+      "text": "Haas signed Rafael Câmara for his F1 debut in 2027.",
+      "drivers": [],
+      "date": "2026-10-15",
+      "kind": "move",
+      "source": "https://www.bbc.co.uk/sport/formula1/articles/cr15jn74l0pdo",
+      "approved": true
+    },
+    {
+      "id": "l-alo-2027",
+      "text": "Fernando Alonso decided to race on into 2027.",
+      "drivers": [
+        "ALO"
+      ],
+      "kind": "move",
+      "source": "https://racingnews365.com/breaking-fernando-alonso-announces-decision-over-possible-f1-retirement",
+      "approved": true
+    },
+    {
+      "id": "l-lec-baby",
+      "text": "Charles and Alexandra Leclerc shared the news of their first child.",
+      "drivers": [
+        "LEC"
+      ],
+      "date": "2026-11-04",
+      "kind": "family",
+      "source": "https://www.motorsport.com/f1/news/charles-leclerc-welcomes-first-child-with-wife-alexandra-as-couple-shares-baby-news/10871509/",
+      "approved": true
+    },
+    {
+      "id": "l-ver-helmet",
+      "text": "Max Verstappen gave his helmet to Ole Schack, a Red Bull mechanic leaving after more than 20 years.",
+      "drivers": [
+        "VER"
+      ],
+      "date": "2026-11-08",
+      "kind": "fun",
+      "source": "https://www.reddit.com/r/formula1/comments/1xr206l/max_verstappen_gifting_his_helmet_to_red_bull/",
+      "approved": true
+    },
+    {
+      "id": "l-pia-card",
+      "text": "Oscar Piastri wrote Lando Norris a cheeky birthday card for his 27th.",
+      "drivers": [
+        "PIA",
+        "NOR"
+      ],
+      "date": "2026-11-13",
+      "kind": "fun",
+      "source": "https://www.reddit.com/r/formula1/comments/1xv6qoi/oscar_piastris_message_to_his_now_rather_old/",
+      "approved": true
+    },
+    {
+      "id": "l-alb-wedding",
+      "text": "Alex Albon married Lily Muni He: \"Lifetime contract signed\".",
+      "drivers": [
+        "ALB"
+      ],
+      "date": "2026-11-23",
+      "kind": "wedding",
+      "source": "https://www.motorsport.com/f1/news/alex-albon-marries-long-term-partner-lily-muni-he-lifetime-contract-signed/10879761/",
+      "approved": true
+    }
+  ],
+  "moments": [
+    {
+      "id": "m01",
+      "round": 1,
+      "kind": "battle",
+      "stat": "23 laps led",
+      "text": "Russell won the opener from pole, but Leclerc led 23 of the 58 laps first.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m02",
+      "round": 2,
+      "kind": "first",
+      "stat": "First win",
+      "text": "Antonelli won his first Grand Prix, leading 55 of the 56 laps in Shanghai.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m03",
+      "round": 3,
+      "kind": "battle",
+      "stat": "16 laps led",
+      "text": "Piastri led 16 laps at Suzuka before Antonelli took it back and won.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m04",
+      "round": 4,
+      "kind": "battle",
+      "stat": "4 leaders",
+      "text": "Leclerc, Antonelli, Norris and Verstappen all led in Miami. Antonelli won.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m05",
+      "round": 5,
+      "kind": "drama",
+      "stat": "Pole out",
+      "text": "Pole-sitter Russell and Norris both retired. Antonelli won from second.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m06",
+      "round": 6,
+      "kind": "control",
+      "stat": "78 of 78",
+      "text": "Antonelli led every lap of Monaco while Verstappen and Leclerc retired.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m07",
+      "round": 7,
+      "kind": "first",
+      "stat": "First Ferrari win",
+      "text": "Hamilton won for Ferrari for the first time, beating pole-sitter Russell.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m08",
+      "round": 8,
+      "kind": "control",
+      "stat": "57 laps led",
+      "text": "Russell led 57 of the 71 laps to win in Austria.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m09",
+      "round": 9,
+      "kind": "battle",
+      "stat": "42 laps led",
+      "text": "Leclerc won at Silverstone, leading 42 laps after Antonelli started on pole.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m10",
+      "round": 10,
+      "kind": "comeback",
+      "stat": "21st → 6th",
+      "text": "Hadjar climbed from 21st on the grid to 6th at Spa.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m11",
+      "round": 11,
+      "kind": "battle",
+      "stat": "7 lead changes",
+      "text": "Seven lead changes in Hungary. Piastri led 25 laps, then retired. Norris won.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m12",
+      "round": 12,
+      "kind": "battle",
+      "stat": "32 v 31",
+      "text": "Antonelli led more laps than Norris at Zandvoort. Norris won anyway.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m13",
+      "round": 13,
+      "kind": "comeback",
+      "stat": "19th → 1st",
+      "text": "Antonelli won Monza from 19th on the grid. Gasly started on pole.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m14",
+      "round": 14,
+      "kind": "battle",
+      "stat": "32 laps led",
+      "text": "Leclerc led 32 laps of the first race in Madrid. Antonelli won it.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m15",
+      "round": 15,
+      "kind": "control",
+      "stat": "51 of 51",
+      "text": "Russell led every lap in Baku, and Verstappen came from 8th to 2nd.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m16",
+      "round": 16,
+      "kind": "drama",
+      "stat": "11 Safety Car laps",
+      "text": "Eleven laps behind the Safety Car, the most of the year. Verstappen won from pole.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m17",
+      "round": 17,
+      "kind": "control",
+      "stat": "62 of 62",
+      "text": "Verstappen led every lap in Singapore.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m18",
+      "round": 18,
+      "kind": "control",
+      "stat": "49 laps led",
+      "text": "Antonelli won from pole in Austin, leading 49 of the 56 laps.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m19",
+      "round": 19,
+      "kind": "first",
+      "stat": "Champion",
+      "text": "Antonelli sealed the title in Mexico, while Verstappen won from 5th.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m20",
+      "round": 20,
+      "kind": "comeback",
+      "stat": "21st → 2nd",
+      "text": "Verstappen went from 21st on the grid to 2nd in São Paulo.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m21",
+      "round": 21,
+      "kind": "battle",
+      "stat": "8 lead changes",
+      "text": "Eight lead changes in Las Vegas, the most of the year. Piastri came from 17th to 3rd.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    },
+    {
+      "id": "m22",
+      "round": 22,
+      "kind": "battle",
+      "stat": "31 laps led",
+      "text": "Russell led 31 laps in Qatar, but Antonelli won from second.",
+      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "approved": true
+    }
+  ]
 }

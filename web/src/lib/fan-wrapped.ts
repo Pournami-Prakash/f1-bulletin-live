@@ -20,7 +20,10 @@ export type FanDriver = {
 export type Shock = { id: string; driver: string; round: number; outcome: 'win' | 'podium'; finish: number; probability: number; voice: 'published' | 'live' | 'replay' }
 /** A hand-approved shortlist item: a radio quote (≤ 15 words) or a real-life moment. */
 export type ShortItem = { id: string; text: string; speaker?: string; drivers: string[]; round?: number; date?: string; note?: string; source: string; approved: boolean; popular?: boolean; explicit?: boolean; transcript?: boolean }
-export type Shortlists = { radio: ShortItem[]; life: ShortItem[] }
+/** One headline moment per race, written from the race data so every race has a story. */
+export type RaceMoment = { id: string; round: number; kind: 'first' | 'comeback' | 'battle' | 'control' | 'drama'; stat: string; text: string; source: string; approved: boolean }
+const MOMENT_KINDS = ['first', 'comeback', 'battle', 'control', 'drama']
+export type Shortlists = { radio: ShortItem[]; life: ShortItem[]; moments: RaceMoment[] }
 /** A screen switches on only with enough approved items. */
 export const SHORTLIST_MIN = { radio: 8, life: 8 }
 export const LIFE_DECK = 10
@@ -30,10 +33,10 @@ export function radioDraw<T extends { popular?: boolean }>(ordered: T[], size = 
   const take = Math.min(hits.length, Math.max(popularSlots, size - rest.length))
   return [...hits.slice(0, take), ...rest.slice(0, size - take), ...hits.slice(take)].slice(0, size)
 }
-export function approvedOnly(s: { radio?: ShortItem[]; life?: ShortItem[] }): Shortlists {
+export function approvedOnly(s: { radio?: ShortItem[]; life?: ShortItem[]; moments?: (Omit<RaceMoment, 'kind'> & { kind: string })[] }): Shortlists {
   const ok = (x: ShortItem) => x.approved === true && typeof x.text === 'string' && x.text.length > 0
   const radio = (s.radio ?? []).filter(x => ok(x) && x.text.split(/\s+/).length <= 15)
-  return { radio, life: (s.life ?? []).filter(ok) }
+  return { radio, life: (s.life ?? []).filter(ok), moments: (s.moments ?? []).filter((m): m is RaceMoment => m.approved === true && m.text?.length > 0 && MOMENT_KINDS.includes(m.kind)) }
 }
 
 export type FanProps = { calendar: CalendarRound[]; drivers: FanDriver[]; teams: string[]; season: FanSeasonData; raceNames: Record<number, string>; shortlists?: Shortlists }
@@ -43,7 +46,7 @@ export type Luck = 'lucky' | 'unlucky'
 export type Answers = {
   sessions?: Sessions; weekends?: number; live?: boolean; tz?: string
   driverPodium?: string[]; tip?: { driver: string; guess: number }; teamPodium?: string[]
-  racePodium?: number[]; moment?: string; bracket?: string[]; shock?: { id: string; guess: number }
+  racePodium?: number[]; moment?: string; bracket?: string[]; shock?: { id: string; guess?: number }
   radio?: string; radioBracket?: string[]; lifeKeep?: string[]; lifeSkip?: string[]
   social?: string; luck?: Record<string, Luck>; grades?: Record<string, number>
   relF1?: string; relTeam?: { team: string; status: string }; slots?: Record<string, string>; duo?: string[]
@@ -144,11 +147,10 @@ export function shocksFor(d: Pick<WrappedDriver, 'code' | 'model'>, limit = 0.2)
 export function shockVoice(s: Shock) {
   return s.voice === 'published' ? 'We gave it' : s.voice === 'live' ? 'Before lights out, our model gave it' : 'A replay of our model gave it'
 }
-export function oddsVerdict(guess: number, s: Shock) {
-  const model = Math.round(s.probability * 100)
-  if (Math.abs(guess - model) <= 3) return 'You and the model agree. Spooky.'
-  return guess > model ? `You guessed ${guess}%. ${shockVoice(s)} ${percent(s.probability)}. We were more surprised than you.`
-    : `You guessed ${guess}%. ${shockVoice(s)} ${percent(s.probability)}. You were more surprised than us.`
+export function oddsVerdict(s: Shock) {
+  const model = s.probability * 100
+  const tail = model < 5 ? 'We didn’t see it coming either.' : model < 12 ? 'A long shot, even for us.' : 'We thought it could happen. You didn’t.'
+  return `${shockVoice(s)} ${percent(s.probability)}. ${tail}`
 }
 
 // ------------------------------------------------------------------ Lap 5: verdicts
@@ -163,6 +165,11 @@ export function luckMarkers(drivers: Pick<FanDriver, 'code' | 'lost_points'>[], 
   const raw = drivers.map(d => ({ code: d.code, value: (gains[d.code] ?? 0) - d.lost_points / 2 }))  // a lost win (25 points) outweighs a dozen Safety Car places
   const max = Math.max(...raw.map(r => Math.abs(r.value)), 1)
   return Object.fromEntries(raw.map(r => [r.code, Math.round(r.value / max * 100) / 100]))
+}
+/** The luckiest and unluckiest drivers by the data, most extreme first. */
+export function luckRanking(drivers: Pick<FanDriver, 'code' | 'lost_points'>[], gains: Record<string, number>, n = 3) {
+  const m = luckMarkers(drivers, gains), all = Object.entries(m).sort((x, y) => y[1] - x[1])
+  return { lucky: all.filter(([, v]) => v > 0).slice(0, n), unlucky: all.filter(([, v]) => v < 0).reverse().slice(0, n), markers: m }
 }
 export function luckVerdict(pick: Luck, marker: number, name: string) {
   if (Math.abs(marker) < 0.15) return `The data says ${name} was neither, really.`
@@ -192,6 +199,30 @@ export function biggestDisagreement(grades: Record<string, number>, standings: F
   if (!worst || worst.gap === 0) return null
   const g = grades[worst.team]
   return { team: worst.team, line: worst.gap > 0 ? `You gave ${worst.team} a ${g}. They finished ${ordinal(worst.position)}. Optimist.` : `You gave ${worst.team} a ${g}. They finished ${ordinal(worst.position)}. Tough crowd.` }
+}
+
+// ------------------------------------------------------------------ Lap 6: relationship status, read from the answers
+
+/** Your status with F1 and with your team, worked out from how you watched and how you graded (never asked directly). */
+export function relationship(a: Answers, p: Pick<FanProps, 'calendar' | 'drivers' | 'season'>) {
+  const all = p.calendar.length || 1, w = a.weekends ?? -1, share = w / all
+  const wild = chaosRaces(p.season.races), drama = (a.racePodium ?? []).filter(r => wild.has(r)).length >= 2
+  const [f1, f1Why] = w < 0 ? ['It’s complicated', 'You never told us how much you watched. Suspicious.']
+    : share >= 0.9 && a.live !== false ? ['In love', `${w} of ${all} weekends, mostly live.`]
+    : w <= 5 && share < 0.5 ? ['Just met', `${w} ${w === 1 ? 'weekend' : 'weekends'} this year. Welcome.`]
+    : drama ? ['Here for the drama', 'Your races of the year were the wild ones.']
+    : share < 0.5 ? ['Thinking of leaving', `You skipped ${all - w} weekends.`]
+    : ['It’s complicated', `${w} of ${all} weekends${a.live === false ? ', mostly on catch-up' : ''}.`]
+  const team = p.drivers.find(d => d.code === a.driverPodium?.[0])?.team ?? a.teamPodium?.[0]
+  if (!team) return { f1, f1Why, team: undefined, status: undefined, why: '' }
+  const pos = p.season.team_standings.find(t => t.team === team)?.position ?? 99, g = a.grades?.[team]
+  const [status, why] = g === undefined ? ['It’s complicated', `You put a ${team} driver on top.`]
+    : g >= 8 && pos > 4 ? ['In love', `A ${g} for a team that finished ${ordinal(pos)}. That’s love.`]
+    : g >= 8 ? ['In love', `You gave them a ${g}.`]
+    : g <= 4 ? ['Thinking of leaving', `Only a ${g} from you.`]
+    : pos <= 3 && g <= 6 ? ['It’s complicated', `They finished ${ordinal(pos)} and still only got a ${g}.`]
+    : ['Here for the drama', `A ${g}. You’re watching, not committing.`]
+  return { f1, f1Why, team, status, why }
 }
 
 // ------------------------------------------------------------------ Lap 6: duo
@@ -243,10 +274,11 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   // Chaos Enjoyer: races of the year with Safety Cars, a comeback as the best moment, a shock picked.
   const wild = chaosRaces(p.season.races)
   const chaotic = (a.racePodium ?? []).filter(r => wild.has(r))
-  const comeback = p.season.moments.find(m => m.id === a.moment)?.kind === 'comeback'
+  const kind = p.shortlists?.moments.find(m => m.id === a.moment)?.kind ?? p.season.moments.find(m => m.id === a.moment)?.kind
+  const comeback = kind === 'comeback' || kind === 'drama'
   scores.chaos = [clamp(chaotic.length / 3 * 0.7 + (comeback ? 0.3 : 0)), [
     chaotic.length >= 2 ? `${chaotic.length} of your 3 races of the year were among the season’s wildest.` : '',
-    comeback ? 'Your best moment was a comeback from the back.' : ''].filter(Boolean)]
+    comeback ? 'Your best moment was pure chaos.' : ''].filter(Boolean)]
 
   // Optimist / Tough Marker: grades against the standings.
   const lean = a.grades && Object.keys(a.grades).length >= 5 ? gradeLean(a.grades, p.season.team_standings) : 0
@@ -261,10 +293,8 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   scores.neutral = [repeat || favN >= 2 ? 0 : clamp((spread - 4) / 2) * 0.75, spread >= 5 && !repeat ? [`Your podiums span ${spread} different teams.`] : []]
 
   // Analyst: practice and qualifying, and an odds guess close to the model.
-  const shock = p.drivers.flatMap(d => d.shocks).find(s => s.id === a.shock?.id)
-  const closeness = shock && a.shock ? clamp(1 - Math.abs(a.shock.guess - shock.probability * 100) / 30) : 0
-  const homework = a.sessions?.practice && a.sessions?.qualifying
-  scores.analyst = [clamp((homework ? 0.55 : 0) + closeness * 0.45), [homework ? 'You watch practice and qualifying.' : '', closeness >= 0.7 ? 'Your odds guess was within a few points of the model.' : ''].filter(Boolean)]
+  const homework = a.sessions?.practice && a.sessions?.qualifying, every = (a.weekends ?? 0) >= p.calendar.length && p.calendar.length > 0
+  scores.analyst = [clamp((homework ? 0.65 : 0) + (homework && every ? 0.35 : 0)), [homework ? 'You watch practice and qualifying.' : '', homework && every ? 'Every single weekend.' : ''].filter(Boolean)]
 
   // Night Owl: race starts between 23:00 and 06:00 local.
   const night = a.tz ? alarms(p.calendar, a.tz) : 0
@@ -280,12 +310,13 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const tipped = a.tip ? driver.get(a.tip.driver) : undefined
   const off = tipped && a.tip ? Math.abs(tipped.position - a.tip.guess) : 99
   const champion = tipped?.position === 1
-  scores.prophet = [off <= 1 ? 1 : champion ? 0.8 : clamp(1 - off / 6) * 0.5, [off <= 1 && tipped ? `You guessed ${surname(tipped.name)} would finish ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}.` : '', champion ? 'You backed the champion before a wheel turned.' : ''].filter(Boolean)]
+  const saw = a.lifeKeep?.length ?? 0, judged = saw + (a.lifeSkip?.length ?? 0), seer = judged >= 5 && saw / judged >= 0.6
+  scores.prophet = [clamp((off <= 1 ? 1 : champion ? 0.8 : clamp(1 - off / 6) * 0.5) + (seer ? 0.45 : 0)), [off <= 1 && tipped ? `You guessed ${surname(tipped.name)} would finish ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}.` : '', champion ? 'You backed the champion before a wheel turned.' : '', seer ? `You saw ${saw} of ${judged} off-track moments coming.` : ''].filter(Boolean)]
 
-  // Big Heart: in love with the sport, a duo picked, sympathy on the luck scale, most real-life moments kept.
-  const sympathy = Object.values(a.luck ?? {}).filter(l => l === 'unlucky').length
-  const kept = a.lifeKeep?.length ?? 0, swiped = kept + (a.lifeSkip?.length ?? 0), warm = swiped >= 5 && kept / swiped >= 0.7
-  scores.heart = [clamp((a.relF1 === 'In love' ? 0.4 : 0) + (a.duo?.length === 2 ? 0.2 : 0) + Math.min(sympathy, 3) * 0.13 + (warm ? 0.3 : 0)), [a.relF1 === 'In love' ? 'You’re in love with F1. Still.' : '', warm ? `You kept ${kept} of ${swiped} real-life moments.` : '', sympathy >= 2 ? `You felt for ${sympathy} drivers on the luck scale.` : ''].filter(Boolean)]
+  // Big Heart: in love with the sport and your team, and here for the people (the off-track moments and the who-would-you-take slots).
+  const rel = relationship(a, p), slots = Object.keys(a.slots ?? {}).length
+  const surprised = judged >= 5 && (a.lifeSkip?.length ?? 0) / judged >= 0.6
+  scores.heart = [clamp((rel.f1 === 'In love' ? 0.35 : 0) + (rel.status === 'In love' ? 0.25 : 0) + (slots >= 3 ? 0.15 : 0) + (surprised ? 0.25 : 0)), [rel.f1 === 'In love' ? 'You’re in love with F1. Still.' : '', rel.status === 'In love' && rel.team ? `And with ${rel.team}.` : '', surprised ? 'The off-track moments still surprised you. Good.' : ''].filter(Boolean)]
 
   return FAN_TYPES.map(([key, title, line], order) => ({ key, title, line, score: scores[key][0], reasons: scores[key][1], order }))
     .sort((x, y) => y.score - x.score || x.order - y.order)
@@ -317,7 +348,7 @@ export function cleanAnswers(raw: unknown): Answers | null {
   if (Array.isArray(r.racePodium) && r.racePodium.length <= 3 && r.racePodium.every(x => int(x, 1, 30))) out.racePodium = r.racePodium as number[]
   if (isText(r.moment, 40)) out.moment = r.moment as string
   const shock = r.shock as Record<string, unknown> | undefined
-  if (shock && isText(shock.id, 20) && int(shock.guess, 0, 100) !== undefined) out.shock = { id: shock.id as string, guess: shock.guess as number }
+  if (shock && isText(shock.id, 20)) out.shock = int(shock.guess, 0, 100) !== undefined ? { id: shock.id as string, guess: shock.guess as number } : { id: shock.id as string }
   if (isId(r.radio)) out.radio = r.radio as string
   if (Array.isArray(r.radioBracket) && r.radioBracket.length <= 7 && r.radioBracket.every(isId)) out.radioBracket = r.radioBracket as string[]
   const ids = (v: unknown) => Array.isArray(v) && v.length <= LIFE_DECK && v.every(isId) ? [...new Set(v as string[])] : undefined
@@ -360,7 +391,7 @@ export function aggregate(sets: Answers[]): FanResults {
   for (const a of sets) {
     add('driverP1', a.driverPodium?.[0]); add('moment', a.moment); add('social', a.social); add('relF1', a.relF1)
     if (a.relTeam) add('relTeam:' + a.relTeam.team, a.relTeam.status)
-    add('radio', a.radio)
+    add('radio', a.radio); add('shock', a.shock?.id)
     for (const id of a.lifeKeep ?? []) { add('lifeKeep', id); add('lifeSeen', id) }
     for (const id of a.lifeSkip ?? []) add('lifeSeen', id)
     for (const [slot, code] of Object.entries(a.slots ?? {})) add('slot:' + slot, code)

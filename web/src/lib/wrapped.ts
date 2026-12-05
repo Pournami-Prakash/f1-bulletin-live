@@ -83,7 +83,7 @@ export type Card = {
   id: string; act: 1 | 2 | 3; claim: Claim
   kicker: string; big: string; line: string; detail?: string
   receipt: string
-  round?: number; grid?: number; finish?: number; metric?: string
+  round?: number; grid?: number; finish?: number; metric?: string; rounds?: number[]
 }
 
 export const TEAM_COLORS: Record<string, string> = {
@@ -269,7 +269,7 @@ export function buildCards(d: WrappedDriver, season: WrappedSeason, names: Recor
 
   if (oddity) cards.push({
     id: 'oddity', act: 1, claim: 'DATA', kicker: 'The stat nobody noticed', big: '', line: plainOddity(oddity.text),
-    round: oddity.event?.round, grid: oddity.event?.grid, finish: oddity.event?.finish,
+    round: oddity.event?.round, grid: oddity.event?.grid, finish: oddity.event?.finish, rounds: oddity.rounds,
     receipt: oddity.shared_by > 1 ? `True of ${oddity.shared_by} drivers this season.` : 'True of no other driver this season.',
   })
 

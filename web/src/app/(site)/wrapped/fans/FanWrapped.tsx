@@ -3,12 +3,12 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, bracketDraw, duoFact, fanShare, fanTypes, hoursComparison, hoursWatched, letter, luckMarkers, luckVerdict,
-  LIFE_DECK, MIN_VOTES, radioDraw, momentNumber, momentText, oddsVerdict, RELATIONSHIPS, SHORTLIST_MIN, SLOTS, standingsGrade,
-  type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Luck, type Sessions,
+  biggestDisagreement, duoFact, fanShare, fanTypes, hoursComparison, hoursWatched, letter,
+  LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
+  type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Sessions,
 } from '@/lib/fan-wrapped'
 import { ordinal, percent, surname, teamColor } from '@/lib/wrapped'
-import { Bracket, Choice, Dial, PodiumPicker, Replay, Slope, Stepper, SwipeDeck, type Option } from './widgets'
+import { AlarmClock, Choice, LuckBoard, OddsLadder, PodiumPicker, Replay, Slope, Stepper, type Option } from './widgets'
 import { drawFanPoster, savePoster } from './fanPoster'
 import styles from './fan.module.css'
 
@@ -16,7 +16,7 @@ const STORE = 'f1b-fan-wrapped-2026'
 type Saved = { id: string; answers: Answers; step: number; locked: string[] }
 const LAP_NAMES = ['', 'Your weekends', 'Your podiums', 'The racing', 'Off the track', 'The verdicts', 'The people']
 const TYPE_COLORS: Partial<Record<FanTypeKey, string>> = { prophet: '#c6b5f1', chaos: '#ff8000', owl: '#3671c6', heart: '#ff87bc', analyst: '#27f4d2', optimist: '#dfff58', tough: '#b6babd', neutral: '#f4f3ef', underdog: '#64c4ff' }
-type Screen = { id: string; lap: number; title: string; play: ReactNode; ready: boolean; reveal: () => ReactNode; skip?: boolean }
+type Screen = { id: string; lap: number; title: string; play: ReactNode; ready: boolean; reveal: () => ReactNode; skip?: boolean; mode?: 'instant' | 'show'; onNext?: () => void }
 
 function load(): Saved {
   try { const s = JSON.parse(localStorage.getItem(STORE) ?? ''); if (s?.id) return s } catch { /* first visit */ }
@@ -54,29 +54,32 @@ export default function FanWrapped(p: FanProps) {
   const driverOptions: Option[] = p.drivers.map(d => ({ id: d.code, label: surname(d.name), sub: d.team }))
   const teamOptions: Option[] = p.teams.map(t => ({ id: t, label: t }))
   const raced = p.calendar.filter(c => p.season.races[c.round])
-  const moments = useMemo(() => seeded(bracketDraw(p.season.moments)).map(m => ({ id: m.id, label: momentText(m, name, race(m.round)), sub: momentNumber(m) })), [p.season.moments]) // eslint-disable-line react-hooks/exhaustive-deps
+  const moments = p.shortlists?.moments ?? []
   const shocks = useMemo(() => p.drivers.flatMap(d => d.shocks).sort((x, y) => x.probability - y.probability).slice(0, 8), [p.drivers])
   const standings = p.season.team_standings
   const seed = state?.id ?? ''
-  const radio = useMemo(() => shuffle(radioDraw(shuffle(p.shortlists?.radio ?? [], seed)), seed + 'b').map(r => ({ id: r.id, label: r.text, sub: `${r.speaker ?? r.drivers.map(name).join(' & ')} · ${r.round ? race(r.round) : ''}`, source: r.source })), [p.shortlists, seed]) // eslint-disable-line react-hooks/exhaustive-deps
+  const radio = useMemo(() => shuffle(radioDraw(shuffle(p.shortlists?.radio ?? [], seed)), seed + 'b').map(r => { const d = driver.get(r.drivers[0] ?? ''); return { id: r.id, label: r.text, code: r.drivers[0] ?? 'F1', color: d ? teamColor(d.team) : '#e10600', sub: `${r.speaker ?? r.drivers.map(name).join(' & ')}${r.round ? ' · ' + race(r.round) : ''}`, source: r.source } }), [p.shortlists, seed]) // eslint-disable-line react-hooks/exhaustive-deps
   const life = useMemo(() => shuffle(p.shortlists?.life ?? [], seed).slice(0, LIFE_DECK).map(l => ({ id: l.id, label: l.text, sub: l.date ? new Date(l.date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '', source: l.source })), [p.shortlists, seed])
   const hours = hoursWatched(sessions, weekends, p.calendar, p.season.races)
+  const judged = (a.lifeKeep?.length ?? 0) + (a.lifeSkip?.length ?? 0)
+  const sawIt = (id: string, yes: boolean) => set({ lifeKeep: [...(a.lifeKeep ?? []).filter(x => x !== id), ...(yes ? [id] : [])], lifeSkip: [...(a.lifeSkip ?? []).filter(x => x !== id), ...(yes ? [] : [id])] })
+  const rel = relationship(a, p)
 
   const screens: Screen[] = [
-    { id: 'weekend', lap: 1, title: 'Build your race weekend', ready: sessions.race || sessions.qualifying || sessions.practice || sessions.sprint,
+    { id: 'weekend', lap: 1, title: 'Build your race weekend', mode: 'instant' as const, onNext: () => set({ sessions, weekends, live: a.live !== false }), ready: sessions.race || sessions.qualifying || sessions.practice || sessions.sprint,
       play: <>
         <div className={styles.chips} role="group" aria-label="Sessions you watch">{(['practice', 'qualifying', 'sprint', 'race'] as const).map(k => <button type="button" key={k} aria-pressed={sessions[k]} onClick={() => set({ sessions: { ...sessions, [k]: !sessions[k] } })}>{k[0].toUpperCase() + k.slice(1)}</button>)}</div>
         <Stepper label="Weekends you watched" value={weekends} min={0} max={p.calendar.length} onChange={v => set({ weekends: v })} format={v => `${v} of ${p.calendar.length}`} />
         <Choice label="Live or later?" value={a.live === false ? 'later' : 'live'} onChange={v => set({ live: v === 'live' })} options={[{ id: 'live', label: 'Mostly live' }, { id: 'later', label: 'Mostly catch-up' }]} />
         <p className={styles.counter} aria-live="polite"><strong>About {hours} hours</strong>{hoursComparison(hours)}</p>
       </>,
-      reveal: () => <p className={styles.reveal}>About <strong>{hours} hours</strong> of F1 this year. {hoursComparison(hours)}</p> },
-    { id: 'clock', lap: 1, title: 'Where do you watch from?', ready: true,
+      reveal: () => null },
+    { id: 'clock', lap: 1, title: 'Your race-day alarms', mode: 'instant' as const, onNext: () => set({ tz }), ready: true,
       play: <>
-        <label className={styles.select}>Your time zone<select value={tz} onChange={e => set({ tz: e.target.value })}>{zones(tz).map(z => <option key={z}>{z}</option>)}</select></label>
-        <Dial calendar={p.calendar} tz={tz} />
+        <label className={styles.select}>Where you watch from<select value={tz} onChange={e => set({ tz: e.target.value })}>{zones(tz).map(z => <option key={z}>{z}</option>)}</select></label>
+        <AlarmClock calendar={p.calendar} tz={tz} />
       </>,
-      reveal: () => { const n = alarms(p.calendar, tz); return <><Dial calendar={p.calendar} tz={tz} /><p className={styles.reveal}>{n ? <><strong>{n} {n === 1 ? 'alarm' : 'alarms'}</strong> between 11 pm and 6 am. {n >= 5 ? 'Your alarm deserves a podium.' : 'Your sleep mostly survived.'}</> : <>Every race at a civilised hour. Lucky you.</>}</p></> } },
+      reveal: () => null },
 
     { id: 'drivers', lap: 2, title: 'Driver of the year', ready: (a.driverPodium?.length ?? 0) === 3,
       play: <PodiumPicker label="Driver of the year" options={driverOptions} value={a.driverPodium ?? []} onChange={v => set({ driverPodium: v })} />,
@@ -106,69 +109,77 @@ export default function FanWrapped(p: FanProps) {
         <p className={styles.reveal}>Your race of the year: <strong>{race(r)}</strong>. Here’s how the front ran.</p>
         <Replay race={p.season.races[r]} names={name} />
         {open ? <FansPodium title="The fans’ races of the year" rows={open.tables.races.slice(0, 3).map(x => ({ label: race(x.id), points: x.points }))} /> : <p className={styles.versusFans}>{early}</p>}</> } },
-    { id: 'moment', lap: 3, title: 'Best race moment', ready: !!a.moment, skip: moments.length < 8,
-      play: <Bracket items={moments} render={o => <><span>{o.label}</span><b>{o.sub}</b></>} onDone={(winner, path) => setState(s => s && { ...s, answers: { ...s.answers, moment: winner, bracket: path }, locked: [...s.locked.filter(i => i !== 'moment'), 'moment'] })} />,
-      reveal: () => { const m = moments.find(x => x.id === a.moment)!, pct = share('moment', m.id); return <>
-        <p className={styles.reveal}><strong>{m.sub}</strong> {m.label}</p>
-        <p className={styles.versusFans}>{pct !== null ? `${pct}% of fans crowned the same moment.` : early}</p></> } },
-    { id: 'shock', lap: 3, title: 'Most unexpected moment', ready: !!a.shock, skip: shocks.length === 0,
+    { id: 'moment', lap: 3, title: 'Moment of the season', ready: !!a.moment && moments.some(m => m.id === a.moment), skip: moments.length < 8,
       play: <>
-        <Choice label="Pick the shock" value={a.shock?.id} onChange={id => set({ shock: { id, guess: a.shock?.guess ?? 30 } })} options={shocks.map(s => ({ id: s.id, label: `${surname(name(s.driver))} ${s.outcome === 'win' ? 'wins' : 'on the podium'}`, sub: race(s.round) }))} />
-        {a.shock && <Stepper label="What chance did our model give it?" value={a.shock.guess} min={0} max={100} onChange={v => set({ shock: { ...a.shock!, guess: v } })} format={v => v + '%'} />}
+        <p className={styles.small}>One from every race. Pick the one you’d replay first.</p>
+        <div className={styles.momentGrid} role="radiogroup" aria-label="Moment of the season">{moments.map(m => <button type="button" role="radio" key={m.id} aria-checked={a.moment === m.id} data-kind={m.kind} onClick={() => set({ moment: m.id })}>
+          <small>R{m.round} · {race(m.round).replace(/ Grand Prix$/, '')}</small><b>{m.stat}</b><span>{m.text}</span></button>)}</div>
       </>,
-      reveal: () => { const s = shocks.find(x => x.id === a.shock!.id)!; return <>
+      reveal: () => { const m = moments.find(x => x.id === a.moment)!, pct = share('moment', m.id); return <>
+        <p className={styles.bigStat}>{m.stat}</p>
+        <p className={styles.reveal}>{m.text}</p>
+        {p.season.races[m.round] && <Replay race={p.season.races[m.round]} names={name} />}
+        <p className={styles.versusFans}>{pct !== null ? `${pct}% of fans picked the same moment.` : early}</p></> } },
+    { id: 'shock', lap: 3, title: 'The result you didn’t see coming', ready: !!a.shock, skip: shocks.length === 0,
+      play: <Choice label="The result you didn’t see coming" value={a.shock?.id} onChange={id => set({ shock: { id } })} options={shocks.map(s => ({ id: s.id, label: `${surname(name(s.driver))} ${s.outcome === 'win' ? 'wins' : 'on the podium'}`, sub: race(s.round) }))} />,
+      reveal: () => { const s = shocks.find(x => x.id === a.shock!.id)!, pct = share('shock', s.id); return <>
+        <p className={styles.small}>Our model’s chance before the race</p>
         <p className={styles.bigNumber}>{percent(s.probability)}</p>
-        <p className={styles.reveal}>{oddsVerdict(a.shock!.guess, s)}</p>
-        <p className={styles.small}>{s.voice === 'replay' ? 'A replay of our model that saw the real starting grid, not a forecast published before the race.' : s.voice === 'published' ? 'Published on F1 Bulletin before the race. Our bad.' : 'Recorded by our model before the race.'}</p></> } },
+        <p className={styles.reveal}>{oddsVerdict(s)}</p>
+        <OddsLadder shocks={shocks} picked={s.id} label={(x: { driver: string; round: number }) => `${surname(name(x.driver))}, ${race(x.round).replace(/ Grand Prix$/, '')}`} />
+        <p className={styles.versusFans}>{pct !== null ? `${pct}% of fans picked the same shock.` : early}</p></> } },
 
-    { id: 'radio', lap: 4, title: 'Best radio message', ready: !!a.radio, skip: radio.length < SHORTLIST_MIN.radio,
-      play: <Bracket items={radio} render={o => <span className={styles.quote}><q>{o.label}</q><small>{o.sub}</small></span>} onDone={(winner, path) => setState(s => s && { ...s, answers: { ...s.answers, radio: winner, radioBracket: path }, locked: [...s.locked.filter(i => i !== 'radio'), 'radio'] })} />,
+    { id: 'radio', lap: 4, title: 'Radio message of the year', ready: !!a.radio && radio.some(r => r.id === a.radio), skip: radio.length < SHORTLIST_MIN.radio,
+      play: <div className={styles.radioGrid} role="radiogroup" aria-label="Radio message of the year">{radio.map(r => <button type="button" role="radio" key={r.id} aria-checked={a.radio === r.id} style={{ '--radio': r.color } as CSSProperties} onClick={() => set({ radio: r.id })}>
+        <span className={styles.radioHead}><i aria-hidden="true" />TEAM RADIO<b>{r.code}</b></span>
+        <q>{r.label}</q><small>{r.sub}</small></button>)}</div>,
       reveal: () => { const r = radio.find(x => x.id === a.radio); if (!r) return null; const pct = share('radio', r.id); return <>
-        <p className={styles.reveal}><q>{r.label}</q></p>
-        <p className={styles.small}>{r.sub}{r.source.startsWith('http') && <> · <a className={styles.sourceLink} href={r.source} target="_blank" rel="noreferrer">source</a></>}</p>
+        <div className={styles.radioGrid}><div className={styles.radioCard} style={{ '--radio': r.color } as CSSProperties}><span className={styles.radioHead}><i aria-hidden="true" />TEAM RADIO<b>{r.code}</b></span><q>{r.label}</q><small>{r.sub}</small></div></div>
+        {r.source.startsWith('http') && <a className={styles.sourceLink} href={r.source} target="_blank" rel="noreferrer">Source</a>}
         <p className={styles.versusFans}>{pct !== null ? `${pct}% of fans picked the same message.` : early}</p></> } },
-    { id: 'life', lap: 4, title: 'Off-track moments: keep or pass?', ready: !!a.lifeKeep || !!a.lifeSkip, skip: life.length < SHORTLIST_MIN.life,
-      play: <SwipeDeck items={life} render={o => <><small>{o.sub}</small><p>{o.label}</p></>} onDone={(keep, skip) => setState(s => s && { ...s, answers: { ...s.answers, lifeKeep: keep, lifeSkip: skip }, locked: [...s.locked.filter(i => i !== 'life'), 'life'] })} />,
-      reveal: () => { const kept = new Set(a.lifeKeep ?? []), seen = life.filter(l => kept.has(l.id) || a.lifeSkip?.includes(l.id)); return <>
-        <p className={styles.reveal}>You kept <strong>{kept.size} of {seen.length}</strong>. {kept.size >= seen.length * 0.7 ? 'Big heart.' : kept.size <= seen.length * 0.3 ? 'Here for the racing, mostly.' : 'A fair judge.'}</p>
-        <ul className={styles.keptList}>{seen.map(l => { const pct = open ? fanShare(open.counts.lifeKeep?.[l.id] ?? 0, open.counts.lifeSeen?.[l.id] ?? 0) : null; return <li key={l.id} data-kept={kept.has(l.id)}>
-          <span>{kept.has(l.id) ? '✓ ' : ''}{l.label}{l.source.startsWith('http') && <> <a className={styles.sourceLink} href={l.source} target="_blank" rel="noreferrer">source</a></>}</span>{pct !== null && <b>{pct}%</b>}</li> })}</ul>
-        <p className={styles.versusFans}>{open ? 'The percentage is the share of fans who kept each moment.' : early}</p></> } },
+    { id: 'life', lap: 4, title: 'Off the track: did you see it coming?', ready: judged >= Math.min(5, life.length), skip: life.length < SHORTLIST_MIN.life,
+      play: <ul className={styles.sawList}>{life.map(l => { const v = a.lifeKeep?.includes(l.id) ? 'yes' : a.lifeSkip?.includes(l.id) ? 'no' : ''; return <li key={l.id}>
+        <p><small>{l.sub}</small>{l.label}</p>
+        <div role="radiogroup" aria-label={l.label}>
+          <button type="button" role="radio" aria-checked={v === 'yes'} onClick={() => sawIt(l.id, true)}>Saw it coming</button>
+          <button type="button" role="radio" aria-checked={v === 'no'} onClick={() => sawIt(l.id, false)}>No way</button></div></li> })}</ul>,
+      reveal: () => { const yes = new Set(a.lifeKeep ?? []), seen = life.filter(l => yes.has(l.id) || a.lifeSkip?.includes(l.id)); return <>
+        <p className={styles.bigStat}>{yes.size} of {seen.length}</p>
+        <p className={styles.reveal}>You saw {yes.size === 1 ? 'one' : yes.size} coming. {yes.size >= seen.length * 0.6 ? 'Nothing surprises you any more.' : yes.size <= seen.length * 0.3 ? 'F1 still surprises you. Lucky.' : 'Half psychic, half shocked.'}</p>
+        <ul className={styles.keptList}>{seen.map(l => { const pct = open ? fanShare(open.counts.lifeKeep?.[l.id] ?? 0, open.counts.lifeSeen?.[l.id] ?? 0) : null; return <li key={l.id} data-kept={yes.has(l.id)}>
+          <span>{yes.has(l.id) ? '✓ ' : '✗ '}{l.label}{l.source.startsWith('http') && <> <a className={styles.sourceLink} href={l.source} target="_blank" rel="noreferrer">source</a></>}</span>{pct !== null && <b>{pct}%</b>}</li> })}</ul>
+        <p className={styles.versusFans}>{open ? 'The percentage is the share of fans who saw it coming.' : early}</p></> } },
     { id: 'social', lap: 4, title: 'Best social media team', ready: !!a.social,
       play: <Choice label="Best social media team" value={a.social} onChange={v => set({ social: v })} options={teamOptions} />,
       reveal: () => <><p className={styles.reveal}>You picked <strong>{a.social}</strong>. No data can settle this one. Only fans can.</p>
         {open ? <Bars rows={Object.entries(open.counts.social ?? {}).sort((x, y) => y[1] - x[1]).map(([k, n]) => ({ label: k, value: n, mine: k === a.social }))} /> : <p className={styles.versusFans}>{early}</p>}</> },
 
-    { id: 'luck', lap: 5, title: 'Who was lucky? Who wasn’t?', ready: Object.keys(a.luck ?? {}).length > 0,
-      play: <LuckPicker options={driverOptions} value={a.luck ?? {}} onChange={v => set({ luck: v })} />,
-      reveal: () => { const marks = luckMarkers(p.drivers, p.season.safety_car_gains); return <ul className={styles.luckList}>
-        {Object.entries(a.luck!).map(([c, l]) => { const d = driver.get(c)!, g = p.season.safety_car_gains[c] ?? 0; return <li key={c}>
-          <div className={styles.luckScale} aria-hidden="true"><span>Lucky</span><i style={{ left: `${50 - marks[c] * 45}%` }} data-kind="data" /><i style={{ left: l === 'lucky' ? '8%' : '92%' }} data-kind="you" /><span>Unlucky</span></div>
-          <strong>{luckVerdict(l, marks[c], surname(d.name))}</strong>
-          <small>{g >= 0 ? '+' : ''}{g} places across Safety Cars · {d.lost_points} points lost to retirements while in the points, if they’d held position</small></li> })}
-      </ul> } },
+    { id: 'luck', lap: 5, title: 'The luck of 2026', mode: 'show' as const, ready: true,
+      play: <LuckBoard drivers={p.drivers} gains={p.season.safety_car_gains} mine={a.driverPodium?.[0]} name={name} />,
+      reveal: () => null },
     { id: 'grades', lap: 5, title: 'Grade every team', ready: Object.keys(a.grades ?? {}).length >= p.teams.length,
       play: <div className={styles.grades}>{p.teams.map(t => { const g = a.grades?.[t] ?? 5; return <Stepper key={t} label={t} value={g} min={1} max={10} onChange={v => set({ grades: { ...Object.fromEntries(p.teams.map(x => [x, a.grades?.[x] ?? 5])), [t]: v } })} format={v => `${v} · ${letter(v)}`} /> })}</div>,
       reveal: () => { const worst = biggestDisagreement(a.grades!, standings); return <GradeReveal grades={a.grades!} fans={open?.grades} standings={standings} line={worst?.line} highlight={worst?.team} /> } },
 
-    { id: 'status', lap: 6, title: 'Relationship status', ready: !!a.relF1 && !!a.relTeam?.status,
-      play: <>
-        <p className={styles.small}>With F1:</p>
-        <Choice label="Relationship status with F1" value={a.relF1} onChange={v => set({ relF1: v })} options={RELATIONSHIPS.map(r => ({ id: r, label: r }))} />
-        <label className={styles.select}>With your team<select value={a.relTeam?.team ?? driver.get(a.driverPodium?.[0] ?? '')?.team ?? p.teams[0]} onChange={e => set({ relTeam: { team: e.target.value, status: a.relTeam?.status ?? '' } })}>{p.teams.map(t => <option key={t}>{t}</option>)}</select></label>
-        <Choice label="Relationship status with your team" value={a.relTeam?.status} onChange={v => set({ relTeam: { team: a.relTeam?.team ?? driver.get(a.driverPodium?.[0] ?? '')?.team ?? p.teams[0], status: v } })} options={RELATIONSHIPS.map(r => ({ id: r, label: r }))} />
-      </>,
-      reveal: () => { const pct = share('relF1', a.relF1!); return <>
-        <p className={styles.reveal}>F1: <strong>{a.relF1}</strong>. {a.relTeam!.team}: <strong>{a.relTeam!.status.toLowerCase()}</strong>{a.relTeam!.status === 'It’s complicated' ? ' (again).' : '.'}</p>
-        <p className={styles.versusFans}>{pct !== null ? `${pct}% of fans feel the same about F1.` : early}</p></> } },
+
+    { id: 'status', lap: 6, title: 'Your relationship status', mode: 'show' as const, ready: true, skip: !a.driverPodium?.length && !a.teamPodium?.length && a.weekends === undefined,
+      onNext: () => set({ relF1: rel.f1, ...(rel.team && rel.status ? { relTeam: { team: rel.team, status: rel.status } } : {}) }),
+      play: <div className={styles.statusBoard}>
+        <div><small>You and F1</small><b>{rel.f1}</b><span>{rel.f1Why}</span></div>
+        {rel.team && <div style={{ '--status': teamColor(rel.team) } as CSSProperties}><small>You and {rel.team}</small><b>{rel.status}</b><span>{rel.why}</span></div>}
+        <p className={styles.versusFans}>{(() => { const pct = share('relF1', rel.f1); return pct !== null ? `${pct}% of fans are “${rel.f1.toLowerCase()}” with F1 too.` : 'Worked out from your weekends, your podiums and your grades.' })()}</p>
+      </div>,
+      reveal: () => null },
     { id: 'slots', lap: 6, title: 'Who would you take…', ready: SLOTS.every(([k]) => a.slots?.[k]),
       play: <div className={styles.slots}>{SLOTS.map(([k, label]) => <label key={k} className={styles.select}>{label}<select value={a.slots?.[k] ?? ''} onChange={e => set({ slots: { ...a.slots, [k]: e.target.value } })}><option value="" disabled>Choose a driver</option>{p.drivers.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>)}</div>,
       reveal: () => <ul className={styles.plainList}>{SLOTS.map(([k, label]) => { const fav = open ? Object.entries(open.counts['slot:' + k] ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] : undefined; return <li key={k}><b>{label}</b> You: {surname(name(a.slots![k]))}{fav ? ` · Fans: ${surname(name(fav))}` : ''}</li> })}{!open && <li className={styles.versusFans}>{early}</li>}</ul> },
-    { id: 'duo', lap: 6, title: 'Your top duo', ready: (a.duo?.length ?? 0) === 2 && a.duo![0] !== a.duo![1],
-      play: <div className={styles.slots}>{[0, 1].map(i => <label key={i} className={styles.select}>{i ? 'And' : 'Driver'}<select value={a.duo?.[i] ?? ''} onChange={e => { const duo = [...(a.duo ?? ['', ''])]; duo[i] = e.target.value; set({ duo }) }}><option value="" disabled>Choose a driver</option>{p.drivers.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>)}</div>,
-      reveal: () => { const [x, y] = a.duo!.map(c => driver.get(c)!); const fav = open ? Object.entries(open.counts.duo ?? {}).sort((m, n) => n[1] - m[1])[0]?.[0] : undefined; return <>
-        <p className={styles.reveal}>{duoFact(x, y, p.season.pair_laps)}</p>
-        <p className={styles.versusFans}>{fav ? `The fans’ #1 duo: ${fav.split('|').map(c => surname(name(c))).join(' and ')}.` : early}</p></> } },
+    { id: 'duo', lap: 6, title: 'Your top duo', mode: 'show' as const, ready: true, skip: (a.driverPodium?.length ?? 0) < 2,
+      onNext: () => set({ duo: a.driverPodium!.slice(0, 2) }),
+      play: (() => { if ((a.driverPodium?.length ?? 0) < 2) return null; const [x, y] = a.driverPodium!.slice(0, 2).map(c => driver.get(c)!); const fav = open ? Object.entries(open.counts.duo ?? {}).sort((m, n) => n[1] - m[1])[0]?.[0] : undefined; return <>
+        <div className={styles.duo}>{[x, y].map(d => <div key={d.code} style={{ '--status': teamColor(d.team) } as CSSProperties}><b>{d.code}</b><span>{surname(d.name)}</span><small>{d.team}</small></div>)}</div>
+        <p className={styles.reveal}>Your top two from the driver podium. {duoFact(x, y, p.season.pair_laps)}</p>
+        <p className={styles.versusFans}>{fav ? `The fans’ #1 duo: ${fav.split('|').map(c => surname(name(c))).join(' and ')}.` : early}</p></> })(),
+      reveal: () => null },
   ].filter(s => !s.skip)
 
   if (!state) return <main id="main-content" className={styles.shell} />
@@ -190,10 +201,14 @@ export default function FanWrapped(p: FanProps) {
     body = <section className={styles.card} aria-labelledby={'q-' + s.id}>
       <p className={styles.lapBand}><b>{s.lap}</b><span>LAP {s.lap} OF 6<br /><strong>{LAP_NAMES[s.lap]}</strong></span></p>
       <h2 id={'q-' + s.id} className={styles.question}>{s.title}</h2>
-      {!locked ? s.play : <div className={styles.revealBox} aria-live="polite">{s.reveal()}</div>}
+      {!locked || s.mode ? s.play : <div className={styles.revealBox} aria-live="polite">{s.reveal()}</div>}
       <div className={styles.transport}>
         <button type="button" className={styles.icon} aria-label="Back" onClick={() => go(step - 1)}><ArrowLeft size={18} /></button>
-        {locked ? <>
+        {s.mode === 'show' || (s.mode === 'instant' && locked) ? <button type="button" className={styles.primary} onClick={() => { s.onNext?.(); lock(s.id); go(step + 1) }}>Next <ArrowRight size={18} /></button>
+        : s.mode === 'instant' ? <>
+          <button type="button" className={styles.ghost} onClick={() => go(step + 1)}>Skip</button>
+          <button type="button" className={styles.primary} disabled={!s.ready} onClick={() => { s.onNext?.(); lock(s.id); go(step + 1) }}>Lock it in <ArrowRight size={18} /></button></>
+        : locked ? <>
           <button type="button" className={styles.ghost} onClick={() => setState(x => x && { ...x, locked: x.locked.filter(i => i !== s.id) })}>Change answer</button>
           <button type="button" className={styles.primary} onClick={() => go(step + 1)}>Next <ArrowRight size={18} /></button></>
           : <>
@@ -225,11 +240,6 @@ export default function FanWrapped(p: FanProps) {
 }
 
 /** Classic seeding: the two strongest moments can only meet in the final. */
-function seeded<T>(items: T[]) {
-  return items.length === 8 ? [0, 7, 3, 4, 1, 6, 2, 5].map(i => items[i]) : items
-}
-
-/** The same order for one player on every visit, a different order for each player. */
 function shuffle<T extends { id: string }>(items: T[], seed: string) {
   const h = (t: string) => { let x = 2166136261; for (const c of t) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0 }
   return [...items].sort((x, y) => h(seed + x.id) - h(seed + y.id))
@@ -247,17 +257,6 @@ function FansPodium({ title, rows }: { title: string; rows: { label: string; poi
 function Bars({ rows }: { rows: { label: string; value: number; mine: boolean }[] }) {
   const max = Math.max(...rows.map(r => r.value), 1)
   return <ul className={styles.bars}>{rows.map(r => <li key={r.label} data-mine={r.mine}><span>{r.label}</span><i style={{ width: r.value / max * 100 + '%' }} /><b>{r.value}</b></li>)}</ul>
-}
-
-function LuckPicker({ options, value, onChange }: { options: Option[]; value: Record<string, Luck>; onChange: (v: Record<string, Luck>) => void }) {
-  const [pick, setPick] = useState('')
-  const add = (l: Luck) => { if (pick && Object.keys(value).length < 5) { onChange({ ...value, [pick]: l }); setPick('') } }
-  return <div className={styles.luckPicker}>
-    <p className={styles.small}>Up to 5 drivers. Choose one, then put them on the scale.</p>
-    <label className={styles.select}>Driver<select value={pick} onChange={e => setPick(e.target.value)}><option value="" disabled>Choose a driver</option>{options.filter(o => !value[o.id]).map(o => <option key={o.id} value={o.id}>{o.label} · {o.sub}</option>)}</select></label>
-    <div className={styles.luckButtons}><button type="button" disabled={!pick} onClick={() => add('lucky')}>← Lucky</button><button type="button" disabled={!pick} onClick={() => add('unlucky')}>Unlucky →</button></div>
-    <ul className={styles.plainList}>{Object.entries(value).map(([c, l]) => <li key={c}><b>{options.find(o => o.id === c)?.label}</b> {l}<button type="button" className={styles.linkButton} onClick={() => { const v = { ...value }; delete v[c]; onChange(v) }}>Remove</button></li>)}</ul>
-  </div>
 }
 
 function GradeReveal({ grades, fans, standings, line, highlight }: { grades: Record<string, number>; fans?: Record<string, number>; standings: { team: string; position: number }[]; line?: string; highlight?: string }) {
