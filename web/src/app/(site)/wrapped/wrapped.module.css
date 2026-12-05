@@ -313,3 +313,16 @@
 @media(max-width:760px){.recapChapter:has(.duelEvidence) .recapHeadline{font-size:33px}.posterEvidence .chartControls,.posterEvidence .raceSliderLabel{display:none}.recapChapter[data-poster] .recapHeadline{font-size:40px}}
 @media(min-width:901px){.numbersRecap .headlineMetrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:0 22px}.numbersRecap .headlineMetrics dd{font-size:46px}}
 .recapChapter .giantMetric{line-height:1}.recapChapter{padding-bottom:10px}
+/* Fan Wrapped banner: near the top of the index, in F1 red so it never reads as another driver card. */
+.fanBanner{position:relative;display:grid;grid-template-columns:1.15fr 1fr;gap:36px;align-items:center;margin:0 0 56px;padding:38px 40px;background:#e10600;color:#15151e;overflow:hidden;text-decoration:none;isolation:isolate}
+.fanBanner::after{content:'';position:absolute;inset:auto -60px -120px auto;width:340px;height:340px;border:28px solid #15151e1a;border-radius:50%;z-index:-1}
+.fanBannerCopy h2{font:400 clamp(44px,5.4vw,78px)/.9 var(--font-bebas);margin:14px 0 16px;letter-spacing:-.01em}
+.fanBannerCopy>p:not(.eyebrow){font-size:13px;line-height:1.6;max-width:470px;margin:0 0 22px}
+.fanBannerCta{display:inline-flex;align-items:center;gap:10px;background:#15151e;color:#f4f3ef;padding:13px 18px;font-size:12px;letter-spacing:.04em;transition:transform .2s}
+.fanBanner:hover .fanBannerCta{transform:translateX(4px)}
+.fanTypes{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-content:center}
+.fanTypes li{font:400 clamp(20px,2vw,28px)/1 var(--font-bebas);padding:10px 14px 8px;background:#f4f3ef;color:#15151e;transform:rotate(-2deg)}
+.fanTypes li:nth-child(even){transform:rotate(2deg);background:#15151e;color:#f4f3ef}
+.fanTypes li:nth-child(3n){transform:rotate(-1deg)}
+@media(max-width:760px){.fanBanner{grid-template-columns:1fr;gap:22px;padding:28px 22px;margin-bottom:40px}.fanTypes{justify-content:flex-start}.fanTypes li{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.fanBanner:hover .fanBannerCta{transform:none}}

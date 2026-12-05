@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { pageMetadata } from '@/lib/site-metadata'
-import { buildCards, teaser, TEAM_COLORS } from '@/lib/wrapped'
+import { buildCards, teaser, TEAM_COLORS, titleDecided } from '@/lib/wrapped'
 import { getFanCalendar, getWrappedSeason, WRAPPED_PUBLIC } from '@/lib/wrapped-data'
 import { approvedOnly, lostPoints, shocksFor, type FanProps } from '@/lib/fan-wrapped'
 import shortlists from '@/data/wrapped/fan-shortlists-2026.json'
@@ -11,7 +11,7 @@ import styles from './fan.module.css'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  ...pageMetadata('Fan Wrapped 2026', 'Your 2026, according to you. Build your podiums, guess the odds, grade every team, and find out what kind of F1 fan you are.', '/wrapped/fans'),
+  ...pageMetadata('Fan Wrapped 2026', 'Your 2026, according to you. Build your podiums, guess the odds, grade every team, and find out what kind of F1 fan you are.', '/wrapped/fans', true),
   robots: { index: WRAPPED_PUBLIC, follow: true },
 }
 
@@ -27,7 +27,7 @@ export default async function FanWrappedPage() {
       const mate = [...d.garage].sort((a, b) => b.shared - a.shared)[0]
       return {
         code: d.code, slug: d.slug, name: d.name, team: d.team, teams: d.teams, position: d.summary.position, points: d.summary.points,
-        hook: teaser(buildCards(d, data.season, names)).hook,
+        hook: teaser(buildCards(d, data.season, names, {}, { champion: titleDecided(data.season, calendar) })).hook,
         mate: mate ? { code: mate.teammate, quali: mate.quali, races: mate.race_both_classified } : null,
         lost_points: lostPoints(d.what_if), shocks: shocksFor(d),
       }

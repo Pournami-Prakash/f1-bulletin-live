@@ -10,7 +10,7 @@ type Driver = { code: string; slug: string; name: string; team: string; number: 
 
 const subscribe = () => () => {}
 
-export default function DriverSelector({ drivers, rounds, total = 0 }: { drivers: Driver[]; rounds: number; total?: number }) {
+export default function DriverSelector({ drivers, rounds, total = 0, champion = null }: { drivers: Driver[]; rounds: number; total?: number; champion?: string | null }) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -28,12 +28,21 @@ export default function DriverSelector({ drivers, rounds, total = 0 }: { drivers
         <p className={styles.coverage}>{drivers.filter(d=>d.story==='full').length} full seasons · {drivers.filter(d=>d.story==='super_sub').length} guest stories · {total > rounds ? `${rounds} of ${total} GPs · the finale lands after the race` : `${rounds} GPs`}</p>
       </div>
       {leader&&<Link className={styles.indexFeature} href={`/wrapped/${leader.slug}`} style={{'--team':teamColor(leader.team)} as React.CSSProperties}>
-        <div><span>2026 / THE DRIVER EDITION</span><span>{leader.code}</span></div>
+        <div><span>{leader.code === champion ? '2026 WORLD CHAMPION' : '2026 / THE DRIVER EDITION'}</span><span>{leader.code}</span></div>
         <p>{leader.name}</p><strong>{leader.big}</strong><h2>{leader.hook}</h2>
         <span className={styles.indexFeatureEnd}>Start their story <ArrowUpRight size={20}/></span>
       </Link>}
     </section>
     <div className={styles.ticker} aria-hidden="true"><span>THE NUMBERS</span>↗<span>THE NOISE</span>↗<span>THE WHAT-IFS</span>↗<span>THE RECEIPTS</span>↗<span>YOUR DRIVER</span></div>
+    <Link href="/wrapped/fans" className={styles.fanBanner}>
+      <div className={styles.fanBannerCopy}>
+        <p className={styles.eyebrow}>New · Fan Wrapped · about four minutes</p>
+        <h2>What kind of F1 fan<br />are you?</h2>
+        <p>Build your podiums, crown the best radio message, guess the odds and grade every team. Then meet your fan type.</p>
+        <span className={styles.fanBannerCta}>Lights out <ArrowUpRight size={18} /></span>
+      </div>
+      <ul className={styles.fanTypes} aria-hidden="true">{['The Prophet', 'The Chaos Enjoyer', 'The Loyalist', 'The Night Owl', 'The Underdog Backer', 'The Big Heart'].map(t => <li key={t}>{t}</li>)}</ul>
+    </Link>
     <section id="drivers" className={styles.roster} aria-labelledby="drivers-title">
       <div className={styles.rosterHead}><div><p className={styles.eyebrow}>Pick a side. Press play.</p><h2 id="drivers-title">Your main character?</h2></div>
         {leader && <Link className={styles.featured} href={`/wrapped/${leader.slug}`}><Play size={14} fill="currentColor" /> Start with: {leader.name.split(' ').at(-1)} <ArrowUpRight size={15} /></Link>}
@@ -48,7 +57,7 @@ export default function DriverSelector({ drivers, rounds, total = 0 }: { drivers
       <ul className={styles.driverShelf}>
         {visible.map((d) => <li key={d.code}>
           <Link href={`/wrapped/${d.slug}`} className={styles.driverAlbum} style={{ '--team': teamColor(d.team) } as React.CSSProperties}>
-            <span className={styles.driverAlbumTop}><span>{d.story === 'super_sub' ? 'GUEST APPEARANCE' : '2026 / DRIVER EDITION'}</span><ArrowUpRight size={18} /></span>
+            <span className={styles.driverAlbumTop}><span>{d.code === champion ? '2026 WORLD CHAMPION' : d.story === 'super_sub' ? 'GUEST APPEARANCE' : '2026 / DRIVER EDITION'}</span><ArrowUpRight size={18} /></span>
             <span className={styles.driverCode} aria-hidden="true">{d.code}</span>
             <span className={styles.driverHook}>{d.hook}</span>
             <span className={styles.driverAlbumFoot}><strong>{d.name}</strong><span>{d.team}</span></span>
@@ -57,7 +66,6 @@ export default function DriverSelector({ drivers, rounds, total = 0 }: { drivers
       </ul>
       {!visible.length && <p className={styles.noResults}>No driver in that lane. <button type="button" onClick={() => { setSearch(''); setFilter('all') }}>Reset the grid</button></p>}
     </section>
-    <Link href="/wrapped/fans" className={styles.champTeaser}><div><p className={styles.eyebrow}>Fan Wrapped · about four minutes</p><h2>Your 2026, according to you.</h2><p>Build your podiums, crown the best radio message, guess the odds and find out what kind of fan you are.</p></div><ArrowUpRight size={40} /></Link>
     <Link href="/wrapped/championships" className={styles.champTeaser}><div><p className={styles.eyebrow}>An argument waiting to happen</p><h2>The titles the standings don’t show.</h2><p>Sunday Merchant. First-Lap Menace. Model Breaker. Meet the unofficial champions.</p></div><ArrowUpRight size={40} /></Link>
   </>
 }

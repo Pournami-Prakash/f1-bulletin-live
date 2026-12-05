@@ -215,7 +215,19 @@ export function pickStandoutWeekend(d: Pick<WrappedDriver, 'shape' | 'weekends' 
   })).sort((a,b)=>b.delta-a.delta || a.finish-b.finish)[0] ?? null
 }
 
-export function buildCards(d: WrappedDriver, season: WrappedSeason, names: Record<string, string>, editorial: Editorial = {}): Card[] {
+/**
+ * The champion, once the title can no longer change hands: the leader's margin beats every point still on offer
+ * (25 a Grand Prix, 8 a sprint). `calendar` lists every round of the season; without it the season counts as complete.
+ */
+export function titleDecided(season: WrappedSeason, calendar?: { round: number; sprint: boolean }[]): string | null {
+  const [first, second] = season.standings
+  if (!first) return null
+  const done = new Set(season.rounds.map(r => r.round))
+  const left = (calendar ?? []).filter(c => !done.has(c.round)).reduce((n, c) => n + 25 + (c.sprint ? 8 : 0), 0)
+  return !second || first.points - second.points > left ? first.driver : null
+}
+
+export function buildCards(d: WrappedDriver, season: WrappedSeason, names: Record<string, string>, editorial: Editorial = {}, opts: { champion?: string | null } = {}): Card[] {
   const cards: Card[] = []
   const rounds = season.rounds
   const s = d.summary
@@ -235,13 +247,15 @@ export function buildCards(d: WrappedDriver, season: WrappedSeason, names: Recor
   const oddity = full ? oddities.find(o => o.text === editorial.oddity) ?? oddities.find(o => !o.rounds.some(r => used.has(r))) : undefined
   oddity?.rounds.forEach(r => used.add(r))
 
+  const champ = opts.champion === d.code
   cards.push(editorial.title
-    ? { id: 'title', act: 1, claim: 'EDITORIAL', kicker: 'Your 2026, in one line', big: editorial.title,
+    ? { id: 'title', act: 1, claim: 'EDITORIAL', kicker: champ ? '2026 World Champion' : 'Your 2026, in one line', big: editorial.title,
         line: editorial.title_reason ?? `${d.name}'s season, beyond the standings.`, receipt: editorial.title_reason ?? 'Written by the F1 Bulletin desk.' }
-    : { id: 'title', act: 1, claim: 'DATA', kicker: `2026 / ${d.teams.join(' / ')}`, big: d.name,
-        line: full ? `${gps(s.starts)} with ${teams}. These are the moments that made your season.`
+    : { id: 'title', act: 1, claim: 'DATA', kicker: champ ? `2026 World Champion / ${d.teams.join(' / ')}` : `2026 / ${d.teams.join(' / ')}`, big: d.name,
+        line: champ ? `World Champion. ${gps(s.starts)} with ${teams}, and these are the moments that won it.`
+          : full ? `${gps(s.starts)} with ${teams}. These are the moments that made your season.`
           : `${gps(s.starts)} with ${teams}. A short stint, still worth a look back.`,
-        receipt: 'Every chapter is built from official 2026 results and timing data. Grand Prix and sprint results come from the FIA classification.' })
+        receipt: `Every chapter is built from official 2026 results and timing data. Grand Prix and sprint results come from the FIA classification.${champ ? ' The title was settled once the points lead was bigger than all the points left to race for.' : ''}` })
 
   if (hook) {
     const [big, line] = plainStat(hook)

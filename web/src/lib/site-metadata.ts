@@ -9,8 +9,10 @@ export function pageMetadata(
   title: string,
   description: string,
   path: string,
+  /** true when the route has its own opengraph-image: the page then leaves images unset so that file is used. */
+  ownImage = false,
 ): Metadata {
-  return {
+  const meta: Metadata = {
     title: { absolute: `${title} | ${siteName}` },
     description,
     alternates: { canonical: path },
@@ -36,4 +38,6 @@ export function pageMetadata(
       images: ['/social-card'],
     },
   }
+  if (ownImage) { delete meta.openGraph!.images; delete meta.twitter!.images }
+  return meta
 }

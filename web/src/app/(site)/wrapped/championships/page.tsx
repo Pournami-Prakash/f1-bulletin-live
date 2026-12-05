@@ -11,7 +11,7 @@ import styles from '../wrapped.module.css'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  ...pageMetadata('The Unofficial 2026 Championships', 'Who won the Sunday Merchant title? Not who you think. Five championships the points table never shows.', '/wrapped/championships'),
+  ...pageMetadata('The Unofficial 2026 Championships', 'Who won the Sunday Merchant title? Not who you think. Five championships the points table never shows.', '/wrapped/championships', true),
   robots: { index: WRAPPED_PUBLIC, follow: true },
 }
 

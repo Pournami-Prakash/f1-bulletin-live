@@ -38,10 +38,15 @@ export default function Header({ onReset }: { onReset?: () => void }) {
   return (
     <>
       <style>{`
-        .f1-nav { display: flex; gap: 0; margin-left: 8px; }
+        .f1-nav { display: flex; gap: 0; margin-left: 8px; min-width: 0; }
+        .f1-nav a { padding: 0 16px; letter-spacing: .12em; white-space: nowrap; }
         .f1-hamburger { display: none; }
         .f1-dropdown { display: none; }
-        @media (max-width: 1360px) {
+        @media (max-width: 1440px) {
+          .f1-nav { margin-left: 0; }
+          .f1-nav a { padding: 0 9px; letter-spacing: .07em; }
+        }
+        @media (max-width: 1140px) {
           .f1-nav { display: none !important; }
           .f1-hamburger { display: flex !important; }
           .f1-dropdown { display: block !important; }
@@ -86,10 +91,9 @@ export default function Header({ onReset }: { onReset?: () => void }) {
             const active = pathname === item.href
             return (
               <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined} style={{
-                padding: '0 16px',
                 height: 'var(--header-h)',
                 display: 'flex', alignItems: 'center',
-                fontSize: 11, letterSpacing: '.12em',
+                fontSize: 11,
                 color: active ? 'var(--t1)' : 'var(--t2)',
                 textDecoration: 'none',
                 borderBottom: active ? '1px solid var(--red)' : '1px solid transparent',

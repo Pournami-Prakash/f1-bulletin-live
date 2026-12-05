@@ -4,7 +4,7 @@ import { letter, type Answers, type FanTypeResult } from '@/lib/fan-wrapped'
 type PosterInput = { answers: Answers; main: FanTypeResult; dash: FanTypeResult; hours: number; names: (c: string) => string; race: (r: number) => string; color: string }
 
 /** 4:5 PNG drawn on a canvas in the fan's P1 team colour (spec §5). No photos. */
-export async function saveFanPoster({ answers: a, main, dash, hours, names, race, color }: PosterInput) {
+export async function drawFanPoster({ answers: a, main, dash, hours, names, race, color }: PosterInput) {
   await document.fonts.ready
   const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1350
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Poster rendering unavailable')
@@ -34,6 +34,11 @@ export async function saveFanPoster({ answers: a, main, dash, hours, names, race
   })
   text('What kind of F1 fan are you? f1bulletin.pournamiprakash.dev/wrapped/fans', 54, 1310, 22)
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Export failed')), 'image/png'))
-  const url = URL.createObjectURL(blob), link = document.createElement('a')
-  link.href = url; link.download = 'fan-wrapped-2026.png'; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 30000)
+  return URL.createObjectURL(blob)
+}
+
+/** Download a poster URL made by drawFanPoster. */
+export function savePoster(url: string) {
+  const link = document.createElement('a')
+  link.href = url; link.download = 'fan-wrapped-2026.png'; link.click()
 }

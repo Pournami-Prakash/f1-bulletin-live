@@ -1,19 +1,21 @@
 'use client'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import {
   alarms, biggestDisagreement, bracketDraw, duoFact, fanShare, fanTypes, hoursComparison, hoursWatched, letter, luckMarkers, luckVerdict,
   LIFE_DECK, MIN_VOTES, radioDraw, momentNumber, momentText, oddsVerdict, RELATIONSHIPS, SHORTLIST_MIN, SLOTS, standingsGrade,
-  type Answers, type FanProps, type FanResults, type Luck, type Sessions,
+  type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Luck, type Sessions,
 } from '@/lib/fan-wrapped'
 import { ordinal, percent, surname, teamColor } from '@/lib/wrapped'
 import { Bracket, Choice, Dial, PodiumPicker, Replay, Slope, Stepper, SwipeDeck, type Option } from './widgets'
-import { saveFanPoster } from './fanPoster'
+import { drawFanPoster, savePoster } from './fanPoster'
 import styles from './fan.module.css'
 
 const STORE = 'f1b-fan-wrapped-2026'
 type Saved = { id: string; answers: Answers; step: number; locked: string[] }
+const LAP_NAMES = ['', 'Your weekends', 'Your podiums', 'The racing', 'Off the track', 'The verdicts', 'The people']
+const TYPE_COLORS: Partial<Record<FanTypeKey, string>> = { prophet: '#c6b5f1', chaos: '#ff8000', owl: '#3671c6', heart: '#ff87bc', analyst: '#27f4d2', optimist: '#dfff58', tough: '#b6babd', neutral: '#f4f3ef', underdog: '#64c4ff' }
 type Screen = { id: string; lap: number; title: string; play: ReactNode; ready: boolean; reveal: () => ReactNode; skip?: boolean }
 
 function load(): Saved {
@@ -43,7 +45,8 @@ export default function FanWrapped(p: FanProps) {
   const tz = a.tz ?? (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC')
   const sessions: Sessions = a.sessions ?? { practice: false, qualifying: true, sprint: false, race: true }
   const weekends = a.weekends ?? p.calendar.length
-  const color = teamColor(driver.get(a.driverPodium?.[0] ?? '')?.team ?? '')
+  const p1Team = driver.get(a.driverPodium?.[0] ?? '')?.team
+  const color = p1Team ? teamColor(p1Team) : '#e10600'
   const open = results && results !== 'closed' && results.total >= MIN_VOTES ? results : null
   const early = results && results !== 'closed' ? `Early results: ${results.total.toLocaleString('en-GB')} ${results.total === 1 ? 'fan' : 'fans'} so far. Fan percentages appear at ${MIN_VOTES}.` : 'Fan results open soon. Your answers will count.'
   const share = (q: string, k: string) => open ? fanShare(open.counts[q]?.[k] ?? 0, Object.values(open.counts[q] ?? {}).reduce((x, y) => x + y, 0)) : null
@@ -174,9 +177,10 @@ export default function FanWrapped(p: FanProps) {
   const lock = (id: string) => setState(s => s && { ...s, locked: s.locked.includes(id) ? s.locked : [...s.locked, id] })
 
   let body: ReactNode
-  if (step === 0) body = <section className={styles.card}>
+  if (step === 0) body = <section className={`${styles.card} ${styles.intro}`}>
     <p className={styles.eyebrow}>F1 BULLETIN · FAN WRAPPED 2026</p>
     <h1 className={styles.title}>Your 2026,<br />according to you.</h1>
+    <ol className={styles.lapList} aria-label="The six laps">{LAP_NAMES.slice(1).map((n, i) => <li key={n}><b>{i + 1}</b>{n}</li>)}</ol>
     <p className={styles.lede}>Six laps of play. Build your podiums, guess the odds, grade every team. Every answer is met by what fans said and what the race data says. About four minutes.</p>
     <button type="button" className={styles.primary} onClick={() => go(1)}>Lights out <ArrowRight size={18} /></button>
     <p className={styles.small}>Your answers are anonymous and counted in the fan results. Nothing about you is stored except your picks. You can delete them at the end.</p>
@@ -184,7 +188,7 @@ export default function FanWrapped(p: FanProps) {
   else if (step <= screens.length) {
     const s = screens[step - 1], locked = state.locked.includes(s.id)
     body = <section className={styles.card} aria-labelledby={'q-' + s.id}>
-      <p className={styles.eyebrow}>LAP {s.lap}/6</p>
+      <p className={styles.lapBand}><b>{s.lap}</b><span>LAP {s.lap} OF 6<br /><strong>{LAP_NAMES[s.lap]}</strong></span></p>
       <h2 id={'q-' + s.id} className={styles.question}>{s.title}</h2>
       {!locked ? s.play : <div className={styles.revealBox} aria-live="polite">{s.reveal()}</div>}
       <div className={styles.transport}>
@@ -199,14 +203,9 @@ export default function FanWrapped(p: FanProps) {
     </section>
   } else {
     const [main, dash] = fanTypes(a, p), top = driver.get(a.driverPodium?.[0] ?? '')
-    body = <section className={styles.card} aria-labelledby="fan-type">
-      <p className={styles.eyebrow}>THE CHEQUERED FLAG · YOUR FAN TYPE</p>
-      <h2 id="fan-type" className={styles.title}>{main.title}</h2>
-      <p className={styles.lede}>{main.line}</p>
-      <p className={styles.small}>With a dash of <b>{dash.title}</b>.</p>
-      {main.reasons.length > 0 && <ul className={styles.plainList}>{main.reasons.slice(0, 3).map(r => <li key={r}>{r}</li>)}</ul>}
+    const typeColor = TYPE_COLORS[main.key] ?? color
+    body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} poster={() => drawFanPoster({ answers: a, main, dash, hours, names: name, race, color: typeColor })}>
       <div className={styles.endActions}>
-        <button type="button" className={styles.primary} onClick={async () => { try { await saveFanPoster({ answers: a, main, dash, hours, names: name, race, color }); setMessage('Your poster is saved.') } catch { setMessage('Couldn’t save the poster. Please try again.') } }}><Download size={16} /> Save my poster</button>
         <button type="button" className={styles.ghost} onClick={async () => { const text = `I’m ${main.title} with a dash of ${dash.title}. What kind of F1 fan are you?`; const url = location.origin + '/wrapped/fans'; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Copied. Paste it anywhere.') } } catch { /* share closed */ } }}><Share2 size={16} /> Share</button>
         {top && <Link className={styles.action} href={`/wrapped/${top.slug}`}>{surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link>}
       </div>
@@ -215,7 +214,7 @@ export default function FanWrapped(p: FanProps) {
         <button type="button" className={styles.ghost} onClick={() => go(1)}><RotateCcw size={15} /> Play again</button>
         <button type="button" className={styles.ghost} onClick={async () => { await fetch('/api/wrapped/fans', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: state.id }) }).catch(() => {}); localStorage.removeItem(STORE); setState({ id: crypto.randomUUID(), answers: {}, step: 0, locked: [] }); setMessage('') }}><Trash2 size={15} /> Delete my answers</button>
       </div>
-    </section>
+    </FanTypeReveal>
   }
 
   return <main id="main-content" className={styles.shell} style={{ '--team': color } as CSSProperties}>
@@ -270,4 +269,42 @@ function GradeReveal({ grades, fans, standings, line, highlight }: { grades: Rec
     <Slope grades={shown} standings={standings} highlight={view === 'you' ? highlight : undefined} />
     <p className={styles.small}>On average you graded {Math.abs(avg).toFixed(1)} {avg >= 0 ? 'above' : 'below'} what the standings would give.</p>
   </>
+}
+
+const noMotion = (cb: () => void) => { const m = window.matchMedia('(prefers-reduced-motion: reduce)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
+
+/** The chequered flag: a short build-up, then the fan type in its own colour, with the poster shown before it is saved. */
+function FanTypeReveal({ main, dash, typeColor, poster, children }: { main: FanTypeResult; dash: FanTypeResult; typeColor: string; poster: () => Promise<string>; children: ReactNode }) {
+  const reduced = useSyncExternalStore(noMotion, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false)
+  const [built, setBuilt] = useState(false)
+  const [url, setUrl] = useState<string | null>(null), [failed, setFailed] = useState(false)
+  const ready = built || reduced
+  useEffect(() => { const t = window.setTimeout(() => setBuilt(true), 1600); return () => window.clearTimeout(t) }, [])
+  const key = main.key + dash.key
+  useEffect(() => {
+    if (!ready) return
+    let live = true, made: string | null = null
+    poster().then(u => { made = u; if (live) setUrl(u); else URL.revokeObjectURL(u) }).catch(() => { if (live) setFailed(true) })
+    return () => { live = false; if (made) URL.revokeObjectURL(made) }
+  }, [ready, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ready) return <section className={`${styles.card} ${styles.building}`} aria-live="polite">
+    <p className={styles.eyebrow}>THE CHEQUERED FLAG</p>
+    <p className={styles.buildingText}>Calculating your fan type…</p>
+    <div className={styles.lights} aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} style={{ animationDelay: `${i * 0.25}s` }} />)}</div>
+  </section>
+  return <section className={`${styles.card} ${styles.finish}`} aria-labelledby="fan-type" style={{ '--type': typeColor } as CSSProperties}>
+    <div className={styles.typeBlock}>
+      <p className={styles.eyebrow}>THE CHEQUERED FLAG · YOUR FAN TYPE</p>
+      <h2 id="fan-type" className={styles.title}>{main.title}</h2>
+      <p className={styles.lede}>{main.line}</p>
+      <p className={styles.dash}>With a dash of <b>{dash.title}</b>.</p>
+    </div>
+    {main.reasons.length > 0 && <ul className={styles.plainList}>{main.reasons.slice(0, 3).map(r => <li key={r}>{r}</li>)}</ul>}
+    <figure className={styles.posterPreview}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL drawn in the browser */}
+      {url ? <img src={url} alt={`Your Fan Wrapped poster: ${main.title}`} width={1080} height={1350} /> : <span>{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</span>}
+      <figcaption><button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url)}><Download size={16} /> Save my poster</button></figcaption>
+    </figure>
+    {children}
+  </section>
 }
