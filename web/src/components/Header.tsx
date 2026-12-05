@@ -24,6 +24,7 @@ export default function Header({ onReset }: { onReset?: () => void }) {
 
   const navItems = [
     { href: '/',             label: 'HOME'         },
+    { href: '/wrapped',      label: 'WRAPPED ’26'  },
     { href: '/intelligence', label: 'INTELLIGENCE' },
     { href: '/analytics',    label: 'ANALYTICS'    },
     { href: '/predictions',  label: 'PREDICTION'   },

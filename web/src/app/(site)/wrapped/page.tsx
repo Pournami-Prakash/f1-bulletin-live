@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { pageMetadata } from '@/lib/site-metadata'
-import { getWrappedSeason, WRAPPED_PUBLIC } from '@/lib/wrapped-data'
+import { getFanCalendar, getWrappedSeason, WRAPPED_PUBLIC } from '@/lib/wrapped-data'
 import styles from './wrapped.module.css'
 import DriverSelector from './DriverSelector'
 import { buildCards, teaser } from '@/lib/wrapped'
@@ -16,12 +16,12 @@ export const metadata: Metadata = {
 }
 
 export default async function WrappedIndex() {
-  const data = await getWrappedSeason()
+  const [data, calendar] = await Promise.all([getWrappedSeason(), getFanCalendar().catch(() => [])])
   const names=Object.fromEntries((data?.drivers??[]).map(d=>[d.code,d.name]))
   return <>
     <Header />
     <main id="main-content" className={styles.landing}>
-      {!data ? <div className={styles.empty}><h1>The season is getting its encore.</h1><p>We’re putting the stories together. Check back soon.</p></div> : <DriverSelector rounds={data.season.rounds.length} drivers={data.drivers.map(d => ({ code: d.code, slug: d.slug, name: d.name, number: d.number, team: d.team, story: d.story, ...teaser(buildCards(d,data.season,names)) }))} />}
+      {!data ? <div className={styles.empty}><h1>The season is getting its encore.</h1><p>We’re putting the stories together. Check back soon.</p></div> : <DriverSelector rounds={data.season.rounds.length} total={calendar.length} drivers={data.drivers.map(d => ({ code: d.code, slug: d.slug, name: d.name, number: d.number, team: d.team, story: d.story, ...teaser(buildCards(d,data.season,names)) }))} />}
     </main>
     <Footer />
   </>

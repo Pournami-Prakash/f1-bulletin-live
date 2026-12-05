@@ -10,7 +10,7 @@ type Driver = { code: string; slug: string; name: string; team: string; number: 
 
 const subscribe = () => () => {}
 
-export default function DriverSelector({ drivers, rounds }: { drivers: Driver[]; rounds: number }) {
+export default function DriverSelector({ drivers, rounds, total = 0 }: { drivers: Driver[]; rounds: number; total?: number }) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -25,7 +25,7 @@ export default function DriverSelector({ drivers, rounds }: { drivers: Driver[];
         <h1 id="wrapped-title">THE GRID.<br /><span>HAD STORIES.</span></h1>
         <p className={styles.introDek}>The standings tell you where they finished. Discover the comebacks, unlikely results and signature moves that made each season theirs.</p>
         <a className={styles.primary} href="#drivers">Find your driver <ArrowDown size={17} /></a>
-        <p className={styles.coverage}>{drivers.filter(d=>d.story==='full').length} full seasons · {drivers.filter(d=>d.story==='super_sub').length} guest stories · {rounds} GPs</p>
+        <p className={styles.coverage}>{drivers.filter(d=>d.story==='full').length} full seasons · {drivers.filter(d=>d.story==='super_sub').length} guest stories · {total > rounds ? `${rounds} of ${total} GPs · the finale lands after the race` : `${rounds} GPs`}</p>
       </div>
       {leader&&<Link className={styles.indexFeature} href={`/wrapped/${leader.slug}`} style={{'--team':teamColor(leader.team)} as React.CSSProperties}>
         <div><span>2026 / THE DRIVER EDITION</span><span>{leader.code}</span></div>
@@ -57,6 +57,7 @@ export default function DriverSelector({ drivers, rounds }: { drivers: Driver[];
       </ul>
       {!visible.length && <p className={styles.noResults}>No driver in that lane. <button type="button" onClick={() => { setSearch(''); setFilter('all') }}>Reset the grid</button></p>}
     </section>
+    <Link href="/wrapped/fans" className={styles.champTeaser}><div><p className={styles.eyebrow}>Fan Wrapped · about four minutes</p><h2>Your 2026, according to you.</h2><p>Build your podiums, crown the best radio message, guess the odds and find out what kind of fan you are.</p></div><ArrowUpRight size={40} /></Link>
     <Link href="/wrapped/championships" className={styles.champTeaser}><div><p className={styles.eyebrow}>An argument waiting to happen</p><h2>The titles the standings don’t show.</h2><p>Sunday Merchant. First-Lap Menace. Model Breaker. Meet the unofficial champions.</p></div><ArrowUpRight size={40} /></Link>
   </>
 }
