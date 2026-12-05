@@ -44,7 +44,8 @@ def qualifying_rows(results, drivers, season):
         raise RuntimeError('OpenF1 qualifying driver roster is incomplete')
     if len(results) != expected or {r['driver_number'] for r in results} != set(roster):
         raise RuntimeError('OpenF1 qualifying results differ from driver roster')
-    if sorted(r['position'] for r in results) != list(range(1, expected + 1)):
+    positions = [r.get('position') for r in results]
+    if any(not isinstance(p, int) for p in positions) or sorted(positions) != list(range(1, expected + 1)):
         raise RuntimeError('OpenF1 qualifying positions are incomplete')
     rows = []
     for result in results:

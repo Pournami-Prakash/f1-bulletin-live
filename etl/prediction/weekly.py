@@ -17,6 +17,7 @@ import tempfile
 import fastf1
 from requests_compat import repair_requests_type_hints
 from openf1_weekend import qualifying_bundle, load_qualifying as load_openf1_qualifying
+import official_weekend
 import pandas as pd
 import psycopg2
 from dotenv import load_dotenv
@@ -69,7 +70,11 @@ def expected_roster(season, round_number, *, event_name=None, urls=None):
         return roster
     except Exception as error:
         print(f'R{round_number}: FastF1 roster unavailable ({error}); checking OpenF1', flush=True)
-        _, _, rows, _ = qualifying_bundle(season, round_number)
+        try:
+            _, _, rows, _ = qualifying_bundle(season, round_number)
+        except Exception as fallback_error:
+            print(f'OpenF1 roster unavailable ({fallback_error}); checking official F1', flush=True)
+            _, rows = official_weekend.qualifying_bundle(season, round_number)
         return {row[0] for row in rows}
 
 
@@ -148,6 +153,14 @@ def tyre_shadow(season, round_number, completed):
         print(f'R{round_number}: tyre shadow unavailable ({error})', flush=True)
 
 
+def score_versions(season, number):
+    # Preserve forecast values/timestamps; scoring updates only actuals and metrics.
+    from predict import query, score_prediction
+    versions = query("SELECT DISTINCT model_version FROM predictions WHERE season=%s AND round=%s", (season, number))
+    for version in versions['model_version']:
+        score_prediction(season, number, model_version=version)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--season", type=int, default=datetime.now(timezone.utc).year)
@@ -182,23 +195,38 @@ def main():
         field_size = len(expected)
         common = ("--seasons", args.season, "--round", number)
         if completed and actuals != field_size:
-            run("load_fastf1_v4.py", *common, "--no-replay")
+            try:
+                run("load_fastf1_v4.py", *common, "--no-replay")
+            except subprocess.CalledProcessError:
+                print(f"R{number}: timing ingestion failed; checking official classification", flush=True)
+            if state(args.season, number)[0] != field_size:
+                official_weekend.load_results(args.season, number)
             actuals, qualifying, predictions = state(args.season, number)
             if actuals != field_size:
                 raise RuntimeError(f"R{number}: actual results unavailable; refusing to skip ahead")
         if predictions == 0 or (args.refresh and not completed):
             if qualifying != field_size:
-                run("load_fastf1_v4.py", *common, "--quali-only")
+                try:
+                    run("load_fastf1_v4.py", *common, "--quali-only")
+                except subprocess.CalledProcessError:
+                    print(f"R{number}: qualifying timing ingestion failed; checking fallback sources", flush=True)
                 _, qualifying, _ = state(args.season, number)
                 if qualifying != field_size:
-                    load_openf1_qualifying(args.season, number)
+                    try:
+                        load_openf1_qualifying(args.season, number)
+                    except Exception as error:
+                        print(f"R{number}: OpenF1 qualifying unavailable ({error}); checking official F1", flush=True)
+                        official_weekend.load_qualifying(args.season, number)
                     _, qualifying, _ = state(args.season, number)
                     if qualifying != field_size:
                         raise RuntimeError(f"R{number}: qualifying unavailable; refusing to invent a grid")
             validate_qualifying(args.season, number, expected)
             # Practice is helpful but optional; missing practice must not block scoring.
-            run("load_fastf1_v4.py", *common, "--fp-only")
-            run("load_fastf1_v4.py", *common, "--sprint-only")
+            for option in ("--fp-only", "--sprint-only"):
+                try:
+                    run("load_fastf1_v4.py", *common, option)
+                except subprocess.CalledProcessError as error:
+                    print(f"R{number}: optional {option} ingestion failed ({error}); retaining missing data", flush=True)
             forecast(args.season, number, completed)
         validate_fields(args.season, number, expected)
         if completed:
@@ -207,7 +235,7 @@ def main():
             with psycopg2.connect(os.environ["NEON_DATABASE_URL"], connect_timeout=30) as connection:
                 reconcile(connection, args.season, number, event["EventName"], official_urls)
             validate_fields(args.season, number, expected, actuals=True)
-            run("prediction/predict.py", "--season", args.season, "--round", number, "--score")
+            score_versions(args.season, number)
             tyre_shadow(args.season, number, True)
         else:
             tyre_shadow(args.season, number, False)

@@ -30,6 +30,8 @@ class WeeklyTests(unittest.TestCase):
              patch.object(weekly, "validate_fields"), \
              patch.object(weekly, "validate_qualifying"), \
              patch.object(weekly, "tyre_shadow"), \
+             patch.object(weekly, "score_versions") as score, \
+             patch.object(weekly.official_weekend, "load_results"), \
              patch.object(weekly.sys, "argv", ["weekly.py", "--season", "2020", *args]), \
              patch.object(weekly, "result_urls", return_value={}), \
              patch.object(weekly, "reconcile") as reconcile, \
@@ -37,6 +39,7 @@ class WeeklyTests(unittest.TestCase):
              patch.object(weekly, "run") as run:
             weekly.main()
             self.reconciled = reconcile.call_count
+            self.scored = score.call_count
             return run.call_args_list
 
     def test_manual_refresh_regenerates_existing_pre_race_forecast(self):
@@ -55,8 +58,8 @@ class WeeklyTests(unittest.TestCase):
 
     def test_existing_forecast_scored_without_practice(self):
         calls = self.execute([event()], [(22, 0, 22)])
-        self.assertEqual(len(calls), 1)
-        self.assertIn("--score", calls[0].args)
+        self.assertEqual(calls, [])
+        self.assertEqual(self.scored, 1)
         self.assertEqual(self.reconciled, 1)
 
     def test_off_week_waits_without_loading_future_sessions(self):
@@ -64,7 +67,7 @@ class WeeklyTests(unittest.TestCase):
 
     def test_missing_actuals_stops_before_next_round(self):
         with self.assertRaisesRegex(RuntimeError, "refusing to skip ahead"):
-            self.execute([event(), event(2)], [(0, 22, 22), (0, 22, 22)])
+            self.execute([event(), event(2)], [(0, 22, 22), (0, 22, 22), (0, 22, 22)])
 
     def test_completed_roster_uses_official_classification_without_timing_feed(self):
         with patch.object(weekly, 'classification', return_value=[('AAA', 1, 25, 'Finished'), ('BBB', 2, 18, 'Finished')]), \
@@ -78,7 +81,8 @@ class WeeklyTests(unittest.TestCase):
         session = MagicMock()
         session.results = pd.DataFrame({'Abbreviation': [f'A{chr(65+i//26)}{chr(65+i%26)}' for i in range(19)]})
         with patch.object(weekly.fastf1, 'get_session', return_value=session), \
-             patch.object(weekly, 'qualifying_bundle', side_effect=RuntimeError('complete qualifying entry list unavailable')):
+             patch.object(weekly, 'qualifying_bundle', side_effect=RuntimeError('complete qualifying entry list unavailable')), \
+             patch.object(weekly.official_weekend, 'qualifying_bundle', side_effect=RuntimeError('complete qualifying entry list unavailable')):
             with self.assertRaisesRegex(RuntimeError, 'complete qualifying entry list unavailable'):
                 weekly.expected_roster(2026, 1)
 
