@@ -90,6 +90,8 @@ def classification(url):
             raise RuntimeError(f"Cannot identify driver in official classification: {cells[2]}")
         position = int(cells[0]) if cells[0].isdigit() else len(rows) + 1
         status = "Retired" if cells[5] == "DNF" else "Lapped" if "lap" in cells[5].lower() else "Finished"
+        if cells[5] == "DNS":
+            status = "Did not start"
         if cells[0] in {"DQ", "DSQ"}:
             status = "Disqualified"
         rows.append((driver[1], position, float(cells[6]), status))
