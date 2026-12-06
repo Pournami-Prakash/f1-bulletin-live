@@ -87,13 +87,29 @@ export function hoursWatched(s: Sessions, weekends: number, calendar: CalendarRo
   return Math.round(sessionBreakdown(s, weekends, calendar, races).reduce((n, row) => n + row.minutes, 0) / 60)
 }
 
-/** A friendly yardstick that swaps as the total grows. */
-export function hoursComparison(hours: number) {
-  if (hours < 3) return 'A couple of films’ worth. Easing in.'
-  const flights = hours / 22
-  if (flights < 1) return `${Math.round(hours / 1.5)} trips around the Earth on the International Space Station.`
-  if (flights < 1.5) return 'That’s a London to Sydney flight.'
-  return `That’s ${Math.round(flights)} London to Sydney flights.`
+const PIT_STOP_SECONDS = 2.5
+const fmt = (n: number, digits = 0) => n.toLocaleString('en-GB', { maximumFractionDigits: digits })
+
+/** Every Grand Prix run so far, back to back, in hours (real race lengths where known). */
+export function seasonRaceHours(calendar: CalendarRound[], races: Record<string, FanRace>) {
+  return calendar.reduce((n, c) => n + (races[c.round]?.minutes ?? 0), 0) / 60
+}
+
+/** One racing yardstick for the headline, chosen by how big the total is. */
+export function hoursComparison(hours: number, raceHours = 0) {
+  if (hours < 3) return 'About one Grand Prix and the build-up. Easing in.'
+  if (raceHours > 0 && hours >= raceHours * 1.2) return `More F1 than the drivers actually raced: every Grand Prix of the season, back to back, is ${fmt(raceHours)} hours.`
+  if (hours >= 24) return `That’s ${fmt(hours / 24, 1)} Le Mans 24 Hours, back to back. Without a co-driver.`
+  return `Long enough for ${fmt(Math.round(hours * 3600 / PIT_STOP_SECONDS / 100) * 100)} pit stops. At ${PIT_STOP_SECONDS} seconds each.`
+}
+
+/** Three quick yardsticks for the hours card. */
+export function hoursYardsticks(hours: number, raceHours = 0) {
+  return [
+    { value: fmt(Math.round(hours * 3600 / PIT_STOP_SECONDS / 100) * 100), label: `pit stops at ${PIT_STOP_SECONDS} s` },
+    { value: `${fmt(hours / 24, 1)}×`, label: 'Le Mans 24 Hours' },
+    ...(raceHours > 0 ? [{ value: `${fmt(hours / raceHours, 1)}×`, label: 'every 2026 GP back to back' }] : []),
+  ]
 }
 
 /** Local hour (0–23, fractional) of a UTC start in an IANA time zone. */

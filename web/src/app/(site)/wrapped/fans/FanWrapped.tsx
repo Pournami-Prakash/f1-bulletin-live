@@ -2,9 +2,9 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { shareSiteUrl } from '@/lib/site-metadata'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
+import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Heart, HeartCrack, HeartHandshake, Mic, Popcorn, Puzzle, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Timer, Trash2, Trophy, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, sessionBreakdown, letter,
+  alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
   type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Sessions,
 } from '@/lib/fan-wrapped'
@@ -20,6 +20,9 @@ type SaveStatus = 'idle' | 'saving' | 'saved' | 'off' | 'error'
 const LAP_NAMES = ['', 'Your weekends', 'Your podiums', 'The racing', 'Off the track', 'The verdicts', 'The people']
 const TYPE_COLORS: Partial<Record<FanTypeKey, string>> = { prophet: '#c6b5f1', chaos: '#ff8000', owl: '#3671c6', heart: '#ff87bc', analyst: '#27f4d2', optimist: '#dfff58', tough: '#b6babd', neutral: '#f4f3ef', underdog: '#64c4ff' }
 type Question = { id: string; lap: number; title: string; hint?: string; play: ReactNode; ready: boolean; skip?: boolean; onNext?: () => void }
+// Each chapter's background illustration: decoration only, hidden from screen readers.
+const ART: Record<string, LucideIcon> = { hours: Timer, alarms: AlarmIcon, drivers: Trophy, tip: Sparkles, teams: Flag, race: Gauge, moment: Star,
+  shock: Zap, radio: Radio, life: Eye, social: Smartphone, circumstances: Wrench, grades: ClipboardCheck, slots: Mic, duo: Users }
 type Result = { id: string; tone: string; eyebrow: string; big: ReactNode; line?: ReactNode; body?: ReactNode }
 
 function load(): Saved {
@@ -159,6 +162,7 @@ export default function FanWrapped(p: FanProps) {
   // ---------------------------------------------------------------- the results, as a story
   const top = driver.get(a.driverPodium?.[0] ?? '')
   const night = alarms(raced, tz)
+  const raceHours = seasonRaceHours(raced, p.season.races)
   const pctLine = (pct: number | null, text: (n: number) => string) => pct !== null ? text(pct) : null
   const fanNote = (text: string | null) => text ? <p className={styles.storyNote}>{text}</p> : undefined
   const moment = moments.find(m => m.id === a.moment), shock = shocks.find(s => s.id === a.shock?.id), radioPick = radio.find(r => r.id === a.radio)
@@ -176,12 +180,12 @@ export default function FanWrapped(p: FanProps) {
   const fanDuo = open && fanQuestionReady(open, 'duo') ? Object.entries(open.counts.duo ?? {}).sort((m, n) => n[1] - m[1])[0]?.[0] : undefined
 
   const cards: Result[] = ([
-    a.weekends !== undefined && a.sessions && { id: 'hours', tone: 'red', eyebrow: 'Your 2026 so far, in hours', big: <>{hours}<small>hours, roughly</small></>, line: hoursComparison(hours),
-      body: <><dl className={styles.sessionBreakdown} aria-label="Estimated hours by session">{sessionRows.map(row => <div key={row.key}>
+    a.weekends !== undefined && a.sessions && { id: 'hours', tone: 'red', eyebrow: 'Your 2026 so far, in hours', big: <><CountUp to={hours} /><small>hours, roughly</small></>, line: hoursComparison(hours, raceHours),
+      body: <><ul className={styles.yardsticks} aria-label="Your hours, measured in racing">{hoursYardsticks(hours, raceHours).map(y => <li key={y.label}><b>{y.value}</b><span>{y.label}</span></li>)}</ul><dl className={styles.sessionBreakdown} aria-label="Estimated hours by session">{sessionRows.map(row => <div key={row.key}>
         <dt>{row.label}</dt><dd>{(row.minutes / 60).toLocaleString('en-GB', { maximumFractionDigits: 1 })} h</dd>
         <span aria-hidden="true"><i style={{ width: `${estimatedMinutes ? row.minutes / estimatedMinutes * 100 : 0}%` }} /></span>
       </div>)}</dl><p className={styles.storyNote}>Estimated from {weekends} of {raced.length} weekends so far, mostly {a.live === false ? 'on catch-up' : 'live'}. Session totals are rounded; partial seasons use your share of weekends, not individual races.</p></> },
-    a.tz && { id: 'alarms', tone: 'ink', eyebrow: `Race starts so far, in ${tz.replace(/_/g, ' ')}`, big: <>{night}<small>{night === 1 ? 'alarm' : 'alarms'}</small></>, line: night >= 5 ? 'Your alarm deserves a podium.' : night ? 'Your sleep mostly survived.' : 'Every race at a civilised hour. Lucky you.',
+    a.tz && { id: 'alarms', tone: 'ink', eyebrow: `Race starts so far, in ${tz.replace(/_/g, ' ')}`, big: <><CountUp to={night} /><small>{night === 1 ? 'alarm' : 'alarms'}</small></>, line: night >= 5 ? 'Your alarm deserves a podium.' : night ? 'Your sleep mostly survived.' : 'Every race at a civilised hour. Lucky you.',
       body: <AlarmClock calendar={raced} tz={tz} quiet /> },
     top && { id: 'drivers', tone: 'team', eyebrow: 'Your driver of the year', big: surname(top.name), line: <>{top.position === 1 ? 'The champion too. ' : `Finished ${ordinal(top.position)} in the championship. `}Their season in one line: {top.hook}.</>,
       body: <><PodiumComparison picks={a.driverPodium!} fans={open?.tables.drivers} votes={open?.podiumCounts?.drivers} actual={[...p.drivers].sort((x, y) => x.position - y.position).slice(0, 3).map(d => ({ id: d.code, points: d.points }))} label={c => surname(name(c))} />
@@ -199,7 +203,7 @@ export default function FanWrapped(p: FanProps) {
       body: <OddsLadder shocks={shocks} picked={shock.id} label={(x: { driver: string; round: number }) => `${surname(name(x.driver))}, ${short(x.round)}`} /> },
     radioPick && { id: 'radio', tone: 'ink', eyebrow: 'Your radio message of the year', big: <span className={styles.storyQuote}>“{radioPick.label}”</span>, line: radioPick.sub,
       body: fanNote(pctLine(share('radio', radioPick.id), n => `${n}% of fans picked the same message.`)) },
-    seen.length > 0 && { id: 'life', tone: 'lilac', eyebrow: 'Off the track', big: <>{saw}<small>of {seen.length} seen coming</small></>, line: saw >= seen.length * 0.6 ? 'Nothing surprises you any more.' : saw <= seen.length * 0.3 ? 'F1 still surprises you. Lucky.' : 'Half psychic, half shocked.' },
+    seen.length > 0 && { id: 'life', tone: 'lilac', eyebrow: 'Off the track', big: <><CountUp to={saw} /><small>of {seen.length} seen coming</small></>, line: saw >= seen.length * 0.6 ? 'Nothing surprises you any more.' : saw <= seen.length * 0.3 ? 'F1 still surprises you. Lucky.' : 'Half psychic, half shocked.' },
     a.social && { id: 'social', tone: 'red', eyebrow: 'Best social media team', big: a.social, line: 'No data can settle this one. Only fans can.',
       body: open && fanQuestionReady(open, 'social') ? <Bars rows={Object.entries(open.counts.social ?? {}).sort((x, y) => y[1] - x[1]).map(([k, n]) => ({ label: k, value: n, mine: k === a.social }))} /> : undefined },
     setback && top && { id: 'circumstances', tone: 'paper', eyebrow: `${surname(top.name)}’s hardest Sunday · ${race(setback.round)}`, big: setback.position ? `Out from P${setback.position}` : 'Out of the race',
@@ -208,13 +212,14 @@ export default function FanWrapped(p: FanProps) {
     !setback && top?.setbacks && top.setbacks.results.every(r => ['Finished', 'Lapped', 'Did not start'].includes(r.status)) && { id: 'circumstances', tone: 'paper', eyebrow: `${surname(top.name)}’s reliability`, big: 'Never out', line: `${surname(top.name)} finished every Grand Prix they started this season.` },
     a.grades && Object.keys(a.grades).length > 0 && { id: 'grades', tone: 'mint', eyebrow: 'Your team grades', big: worst ? worst.team : 'Fair judge', line: worst?.line ?? 'Your grades line up with the standings.',
       body: <GradeReveal grades={a.grades} fans={open ? fanGradeAverages(open) : undefined} standings={standings} highlight={worst?.team} /> },
-    (a.weekends !== undefined || rel.team) && { id: 'status', tone: 'ink', eyebrow: 'Your relationship status', big: rel.f1, line: 'You and F1.',
-      body: <div className={styles.relationshipReasons}><div><small>What your answers say</small><p>{rel.f1Why}</p></div>{rel.team && <div style={{ '--status': teamColor(rel.team) } as CSSProperties}><small>You and {rel.team}</small><b>{rel.status}</b><p>{rel.why}</p></div>}</div> },
+    (a.weekends !== undefined || rel.team) && { id: 'status', tone: 'night', eyebrow: 'Your F1 status', big: rel.f1,
+      body: <><StatusArt status={rel.f1} /><p className={styles.statusWhy}>{emphasise(rel.f1Why)}</p>
+        {rel.team && <p className={styles.statusTeam} style={{ '--status': teamColor(rel.team) } as CSSProperties}><small>You and {rel.team}</small><b>{rel.status}</b><span>{emphasise(rel.why)}</span></p>}</> },
     SLOTS.some(([k]) => a.slots?.[k]) && { id: 'slots', tone: 'yellow', eyebrow: 'Who you’d take', big: surname(name(a.slots![SLOTS.find(([k]) => a.slots?.[k])![0]])),
       body: <ul className={styles.storyList}>{SLOTS.filter(([k]) => a.slots?.[k]).map(([k, label]) => { const fav = open && fanQuestionReady(open, 'slot:' + k) ? Object.entries(open.counts['slot:' + k] ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] : undefined; return <li key={k}><span>{label}</span><b>{surname(name(a.slots![k]))}</b>{fav && <small>Fans: {surname(name(fav))}</small>}</li> })}</ul> },
     duo && { id: 'duo', tone: 'team', eyebrow: 'Your top duo', big: `${duo[0].code} + ${duo[1].code}`, line: duoFact(duo[0], duo[1], p.season.pair_laps),
       body: fanDuo ? <p className={styles.storyNote}>The fans’ #1 duo: {fanDuo.split('|').map(c => surname(name(c))).join(' and ')}.</p> : undefined },
-  ].filter(Boolean) as Result[]).map((c, i) => ({ ...c, tone: TONE_CYCLE[i % TONE_CYCLE.length] }))
+  ].filter(Boolean) as Result[]).map((c, i) => ({ ...c, tone: c.tone === 'night' ? c.tone : TONE_CYCLE[i % TONE_CYCLE.length] }))
 
   if (!state) return <main id="main-content" className={styles.shell} />
   const Q = questions.length
@@ -261,7 +266,8 @@ export default function FanWrapped(p: FanProps) {
     body = <section className={styles.story} aria-roledescription="story" aria-label="Your Fan Wrapped">
       <article key={c.id} className={styles.storySlide} data-chapter={c.id} data-tone={tone ?? 'team'} aria-live="polite"
         onKeyDown={e => { if ((e.target as HTMLElement).closest('input,select,textarea,button,a,[role=slider]')) return; if (e.key === 'ArrowRight') toCard(card + 1); if (e.key === 'ArrowLeft') toCard(card - 1) }} tabIndex={0}>
-        <p className={styles.storyEyebrow}>{String(card + 1).padStart(2, '0')} / {cards.length + 1} · {c.eyebrow}</p>
+        {(() => { const Art = ART[c.id]; return Art ? <Art className={styles.storyArt} strokeWidth={1.1} aria-hidden="true" /> : null })()}
+        <p className={styles.storyEyebrow}>{c.eyebrow}</p>
         <h2 className={styles.storyBig}>{c.big}</h2>
         {c.line && <p className={styles.storyLine}>{c.line}</p>}
         {c.body && <div className={styles.storyBody}>{c.body}</div>}
@@ -356,13 +362,49 @@ function GradeReveal({ grades, fans, standings, line, highlight }: { grades: Rec
   </>
 }
 
+/** Numbers in a sentence, highlighted the way a status screen calls out its one stat. */
+function emphasise(text: string) {
+  return text.split(/(\d+(?: of \d+)?(?:st|nd|rd|th)?)/).map((part, i) => i % 2 ? <b key={i}>{part}</b> : part)
+}
+
+const STATUS_ART: Record<string, { Icon: LucideIcon; from: string; to: string }> = {
+  'In love': { Icon: Heart, from: '#ff5a7a', to: '#e10600' },
+  'It’s complicated': { Icon: Puzzle, from: '#c6b5f1', to: '#3671c6' },
+  'Thinking of leaving': { Icon: HeartCrack, from: '#ffb35a', to: '#ff5a7a' },
+  'Here for the drama': { Icon: Popcorn, from: '#dfff58', to: '#ff8000' },
+  'Just met': { Icon: HeartHandshake, from: '#27f4d2', to: '#64c4ff' },
+}
+
+/** The status screen's centrepiece: one glossy object per relationship status. */
+function StatusArt({ status }: { status: string }) {
+  const art = STATUS_ART[status] ?? STATUS_ART['It’s complicated'], id = 'status-' + status.replace(/\W+/g, '')
+  return <div className={styles.statusArt} aria-hidden="true" style={{ '--from': art.from, '--to': art.to } as CSSProperties}>
+    <svg width="0" height="0" style={{ position: 'absolute' }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={art.from} /><stop offset="1" stopColor={art.to} /></linearGradient></defs></svg>
+    <art.Icon fill={`url(#${id})`} stroke="#ffffffcc" strokeWidth={0.9} />
+  </div>
+}
+
+/** A headline number that counts up as its card arrives; static for reduced motion. */
+function CountUp({ to }: { to: number }) {
+  const reduced = useSyncExternalStore(noMotion, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false)
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (reduced || to <= 0) return
+    let frame = 0
+    const start = performance.now(), ms = Math.min(1100, 400 + to * 12)
+    const tick = (t: number) => { const k = Math.min(1, (t - start) / ms); setN(Math.round(to * (1 - (1 - k) ** 3))); if (k < 1) frame = requestAnimationFrame(tick) }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [to, reduced])
+  return <span aria-label={String(to)}><span aria-hidden="true">{reduced || to <= 0 ? to : n}</span></span>
+}
+
 const noMotion = (cb: () => void) => { const m = window.matchMedia('(prefers-reduced-motion: reduce)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
 
 /** The chequered flag: a short build-up, then the fan type in its own colour, with the poster shown before it is saved. */
 function FanTypeReveal({ main, dash, typeColor, poster, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; children: ReactNode }) {
   const reduced = useSyncExternalStore(noMotion, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false)
   const [built, setBuilt] = useState(false)
-  const reasons = [...new Set([...main.reasons, ...(dash?.reasons ?? [])])].slice(0, 3)
   const [url, setUrl] = useState<string | null>(null), [failed, setFailed] = useState(false)
   const ready = built || reduced
   useEffect(() => { const t = window.setTimeout(() => setBuilt(true), 1600); return () => window.clearTimeout(t) }, [])
@@ -385,9 +427,6 @@ function FanTypeReveal({ main, dash, typeColor, poster, children }: { main: FanT
       <p className={styles.lede}>{main.line}</p>
       {dash && <p className={styles.dash}>With a dash of <b>{dash.title}</b>.</p>}
     </div>
-    <section className={styles.typeReasons} aria-labelledby="why-this-type"><h3 id="why-this-type">{reasons.length ? 'The answers behind your type' : 'A little more mystery'}</h3>
-      {reasons.length ? <ol>{reasons.map((r, i) => <li key={r}><b>{String(i + 1).padStart(2, '0')}</b><span>{r}</span></li>)}</ol> : <p>Your answers don’t point strongly to one type yet. Play again and add a few more picks to uncover yours.</p>}
-    </section>
     <figure className={styles.posterPreview}>
       {url ? <details className={styles.posterDisclosure}><summary>
         {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL drawn in the browser */}

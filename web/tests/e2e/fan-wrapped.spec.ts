@@ -97,7 +97,7 @@ test('skipping the whole quiz invents no viewing or relationship answers', async
   await freshFan(page)
   await skipToResults(page)
   // With nothing answered there is no story to tell: straight to the evidence-free fan type.
-  await expect(page.getByText(/hours, roughly|Your sleep|Your relationship status/)).toHaveCount(0)
+  await expect(page.getByText(/hours, roughly|Your sleep|Your relationship status|Your F1 status/)).toHaveCount(0)
   if (await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()) await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'The Mystery Fan', exact: true })).toBeVisible()
   const answers = await page.evaluate(() => JSON.parse(localStorage.getItem('f1b-fan-wrapped-2026')!).answers)
@@ -157,7 +157,7 @@ test('podium comparisons distinguish fan votes, season evidence includes missing
   await expect(page.getByLabel('Explore a driver')).toHaveCount(0)
   for (let i = 0; i < 15 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'The answers behind your type', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'The answers behind your type' })).toHaveCount(0)
   const poster = page.getByRole('img', { name: /Your Fan Wrapped poster/ })
   await expect(page.getByRole('button', { name: 'Save my poster' })).toBeEnabled()
   await expect(poster).not.toBeVisible()

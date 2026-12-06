@@ -28,9 +28,15 @@ test('hours count the sessions each weekend really had, with untimed races at th
 })
 
 test('hour comparisons swap as the total grows', () => {
-  assert.match(f.hoursComparison(9), /International Space Station/)
-  assert.match(f.hoursComparison(24), /a London to Sydney flight/)
-  assert.match(f.hoursComparison(70), /3 London to Sydney flights/)
+  assert.match(f.hoursComparison(2), /Easing in/)
+  assert.match(f.hoursComparison(9), /^Long enough for 13,000 pit stops\. At 2\.5 seconds each\.$/)
+  assert.match(f.hoursComparison(36), /1\.5 Le Mans 24 Hours/)
+  assert.match(f.hoursComparison(36, 40), /Le Mans/)
+  assert.match(f.hoursComparison(60, 40), /^More F1 than the drivers actually raced: .* is 40 hours\.$/)
+  assert.doesNotMatch(f.hoursComparison(70), /London|Sydney|flight/)
+  assert.deepEqual(f.hoursYardsticks(60, 40).map(y => y.value), ['86,400', '2.5×', '1.5×'])
+  assert.equal(f.hoursYardsticks(60).length, 2)
+  assert.equal(f.seasonRaceHours([{ round: 1 }, { round: 2 }, { round: 3 }], { 1: { minutes: 90 }, 2: { minutes: 30 }, 3: { minutes: null } }), 2)
 })
 
 test('night alarms use the fan’s own time zone', () => {

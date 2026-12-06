@@ -180,23 +180,19 @@
 .podiumSteps button:focus-visible{outline:3px solid #15151e;outline-offset:2px}
 .podiumSteps button:disabled{opacity:.5;cursor:default}
 /* The evidence sets the chapter height. Hours and relationships have their own compositions. */
-.storySlide[data-chapter=hours],.storySlide[data-chapter=status]{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px 32px;align-items:start}
-.storySlide[data-chapter=hours] .storyEyebrow,.storySlide[data-chapter=status] .storyEyebrow{grid-column:1/-1}
-.storySlide[data-chapter=hours] .storyBig,.storySlide[data-chapter=status] .storyBig{grid-column:1;grid-row:2;font-size:clamp(56px,8vw,100px);line-height:.95}
-.storySlide[data-chapter=hours] .storyLine,.storySlide[data-chapter=status] .storyLine{grid-column:1;grid-row:3}
-.storySlide[data-chapter=hours] .storyBody,.storySlide[data-chapter=status] .storyBody{grid-column:2;grid-row:2/span 2;margin:0}
+.storySlide[data-chapter=hours]{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px 32px;align-items:start}
+.storySlide[data-chapter=hours] .storyEyebrow .storyEyebrow{grid-column:1/-1}
+.storySlide[data-chapter=hours] .storyBig .storyBig{grid-column:1;grid-row:2;font-size:clamp(56px,8vw,100px);line-height:.95}
+.storySlide[data-chapter=hours] .storyLine .storyLine{grid-column:1;grid-row:3}
+.storySlide[data-chapter=hours] .storyBody .storyBody{grid-column:2;grid-row:2/span 2;margin:0}
 .sessionBreakdown{margin:0;display:flex;flex-direction:column;gap:18px}
 .sessionBreakdown>div{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:baseline}
 .sessionBreakdown dt{font-size:13px;line-height:1.4}.sessionBreakdown dd{margin:0;font:400 30px/1 var(--font-bebas);white-space:nowrap}
 .sessionBreakdown span{grid-column:1/-1;background:#ffffff30;height:10px}.sessionBreakdown i{display:block;height:100%;background:currentColor}
-.relationshipReasons{display:flex;flex-direction:column;gap:20px;border-left:3px solid #f4f3ef55;padding-left:18px}
-.relationshipReasons small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
-.relationshipReasons b{display:block;font:400 32px/1.1 var(--font-bebas);margin-top:6px;color:var(--status,currentColor)}
-.relationshipReasons p{font-size:15px;line-height:1.5;margin:6px 0 0}
 @media(max-width:600px){
-.storySlide[data-chapter=hours],.storySlide[data-chapter=status]{display:flex;gap:18px}
-.storySlide[data-chapter=hours] .storyBig,.storySlide[data-chapter=status] .storyBig{font-size:64px}
-.storySlide[data-chapter=hours] .storyBody,.storySlide[data-chapter=status] .storyBody{width:100%;margin-top:6px}
+.storySlide[data-chapter=hours]{display:flex;gap:18px}
+.storySlide[data-chapter=hours] .storyBig .storyBig{font-size:64px}
+.storySlide[data-chapter=hours] .storyBody .storyBody{width:100%;margin-top:6px}
 }
 /* Luck: select a score, then inspect the two inputs that produced it. */
 .storySlide[data-chapter=luck] .storyBig{font-size:clamp(44px,7vw,76px);line-height:.98}
@@ -228,9 +224,6 @@
 .standingsReceipt ol{padding:0;margin:0;list-style:none;display:flex;flex-wrap:wrap;gap:10px 20px}
 .standingsReceipt li{display:flex;gap:6px;align-items:baseline;font-size:12px;flex-wrap:wrap}.standingsReceipt li>b{font:400 22px var(--font-bebas)}.standingsReceipt small{font-size:10px;opacity:.75}
 /* Finish: explain the fan type before asking the fan to keep it. */
-.typeReasons h3{font:400 26px/1.1 var(--font-bebas);margin:0 0 16px}
-.typeReasons ol{margin:0;padding:0;list-style:none;display:grid;gap:14px}.typeReasons li{display:flex;gap:14px;align-items:baseline;border-top:1px solid #15151e33;padding-top:12px}
-.typeReasons li>b{font:400 28px/1 var(--font-bebas);color:#6c6c73}.typeReasons li>span,.typeReasons>p{font-size:14px;line-height:1.6;margin:0}
 .finish .posterPreview{align-items:stretch;gap:16px;border-top:2px solid #15151e;padding-top:20px}
 .posterDisclosure summary{display:flex;align-items:center;gap:20px;cursor:pointer;list-style:none}
 .posterDisclosure summary::-webkit-details-marker{display:none}
@@ -271,8 +264,7 @@
 /* ---------- design pass: readable body type, pinned nav, quiet secondary actions ---------- */
 .storySlide{--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif}
 .storyLine{font:400 clamp(17px,2vw,20px)/1.45 var(--sans);max-width:52ch}
-.storyNote,.podiumComparison .storyNote,.relationshipReasons p,.sessionBreakdown+.storyNote{font:400 15px/1.5 var(--sans);opacity:.9}
-.storySlide[data-chapter=circumstances] .storyLine,.storySlide[data-chapter=luck] .storyLine{font-size:clamp(16px,1.8vw,19px)}
+.storyNote,.podiumComparison .storyNote,.storySlide[data-chapter=circumstances] .storyLine,.storySlide[data-chapter=luck] .storyLine{font-size:clamp(16px,1.8vw,19px)}
 .lede{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif}
 .story{padding-bottom:0}
 .storyNav{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#15151e 28%)}
@@ -286,7 +278,6 @@
 .quietLinks button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:8px 0;min-height:40px;font:12px var(--font-mono);color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.8}
 .quietLinks button:hover{opacity:1}.quietLinks button:disabled{opacity:.4}
 .posterDisclosure summary img{width:clamp(140px,30vw,200px)}
-.typeReasons li span{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.45}
 @media(max-width:600px){.podiumColumns[data-cols="3"]{grid-template-columns:1fr 1fr}.podiumColumns[data-cols="3"]>div:last-child{grid-column:1/-1}.storyNav{margin:0 -16px}}
 .posterPreview figcaption{width:100%}.posterPreview figcaption .primary{width:100%;justify-content:center}
 /* Plain sans for reading text inside visuals; mono stays for tiny axis labels only. */
@@ -294,3 +285,32 @@
 .alarmList,.podiumColumns h3,.podiumColumns li>small,.small,.setbackTotals dt,.coverageNote,.setbackEvidence p,.setbackEvidence small,.reportRace summary,.reportRace li,.contextList li,.coverageDetails{font-family:var(--sans,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif)}
 .podiumColumns h3{font-size:13px;letter-spacing:.02em;font-weight:600}
 .slope text{font-family:var(--sans,ui-sans-serif,system-ui,sans-serif);font-size:10.5px}.slope .axis{font-family:var(--font-mono);font-size:8px}
+
+/* ---------- story cards: art, texture and a racing strip so each chapter has something to look at ---------- */
+.storySlide{isolation:isolate;padding-top:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,#fff 22%,transparent),transparent 60%)}
+.storySlide::before{content:'';position:absolute;inset:0 0 auto;height:12px;z-index:-1;opacity:.9;background:repeating-conic-gradient(var(--fg) 0 25%,transparent 0 50%) 0 0/12px 12px}
+.storyArt{position:absolute;right:-34px;top:26px;width:clamp(170px,30vw,270px);height:auto;z-index:-1;color:var(--fg);opacity:.16;transform:rotate(-12deg);animation:artFloat 7s ease-in-out infinite;pointer-events:none}
+@keyframes artFloat{0%,100%{transform:rotate(-12deg) translateY(0)}50%{transform:rotate(-7deg) translateY(-10px)}}
+.storyEyebrow{align-self:flex-start;justify-self:start;width:fit-content;display:inline-flex;align-items:center;gap:10px;opacity:1;background:var(--fg);color:var(--bg);padding:7px 12px 6px;border-radius:999px;max-width:100%}
+.yardsticks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.yardsticks li{display:flex;flex-direction:column;gap:4px;padding:12px 12px 10px;background:color-mix(in srgb,var(--fg) 12%,transparent);border-radius:10px;transform:rotate(-1.2deg);animation:fadeUp .5s both}
+.yardsticks li:nth-child(2){transform:rotate(1deg);animation-delay:.12s}.yardsticks li:nth-child(3){transform:rotate(-.6deg);animation-delay:.24s}
+.yardsticks b{font:400 34px/1 var(--font-bebas)}.yardsticks span{font:400 12px/1.3 var(--sans);opacity:.85}
+@media(prefers-reduced-motion:reduce){.storyArt,.yardsticks li{animation:none}}
+
+/* ---------- the status screen: label, one big status, a glowing object, one sentence ---------- */
+.storySlide[data-tone=night]{--bg:#15122a;--fg:#f4f3ef;background-image:radial-gradient(70% 55% at 50% 42%,color-mix(in srgb,#7c5cff 45%,transparent),transparent 70%),radial-gradient(60% 40% at 50% 100%,color-mix(in srgb,#e10600 30%,transparent),transparent 70%)}
+.storySlide[data-chapter=status]{align-items:center;text-align:center;padding-bottom:40px}
+.storySlide[data-chapter=status] .storyEyebrow{align-self:center;background:transparent;color:var(--fg);padding:0;font:600 13px/1 var(--sans);letter-spacing:.02em;text-transform:none;opacity:.8}
+.storySlide[data-chapter=status] .storyBig{font-size:clamp(52px,10vw,96px);background:linear-gradient(180deg,#fff,#c6b5f1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.storySlide[data-chapter=status] .storyBody{align-items:center;margin-top:0}
+.statusArt{width:clamp(170px,34vw,240px);aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 18px 30px color-mix(in srgb,var(--to) 55%,transparent)) drop-shadow(0 0 2px #fff8);animation:statusBeat 2.4s ease-in-out infinite}
+.statusArt svg:not([width="0"]){width:100%;height:100%;transform:rotate(-8deg)}
+@keyframes statusBeat{0%,100%{transform:scale(1)}12%{transform:scale(1.06)}24%{transform:scale(.99)}36%{transform:scale(1.03)}}
+.statusWhy{margin:0;max-width:34ch;font:400 clamp(17px,2vw,20px)/1.45 var(--sans)}
+.statusWhy b,.statusTeam b,.statusTeam span b{color:#c6b5f1;font-weight:700}
+.statusTeam{margin:8px 0 0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 22px;border-radius:16px;background:#ffffff12;border:1px solid #ffffff22}
+.statusTeam small{font:600 12px/1 var(--sans);opacity:.75}
+.statusTeam>b{font:400 30px/1 var(--font-bebas);color:var(--status,#c6b5f1)}
+.statusTeam span{font:400 14px/1.4 var(--sans);opacity:.9}
+@media(prefers-reduced-motion:reduce){.statusArt{animation:none}}
