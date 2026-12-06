@@ -48,5 +48,60 @@ class PublishingReadiness(unittest.TestCase):
         self.assertNotIn('R23: winner has no lap data; race telemetry is not ready', problems)
 
 
+class OfficialTiebreaker(unittest.TestCase):
+    """Abu Dhabi 2026: Jolpica missed Norris's 5 s penalty, formula1.com and Neon have it."""
+    def setUp(self):
+        self.results = [
+            dict(round=23, kind='R', driver='RUS', grid=3, finish=4, points=12.0, status='Finished'),
+            dict(round=23, kind='R', driver='NOR', grid=7, finish=5, points=10.0, status='Finished'),
+        ]
+        self.jolpica = {'RaceTable': {'Races': [{'Results': [
+            dict(Driver=dict(code='NOR'), grid='7', position='4', points='12', status='Finished'),
+            dict(Driver=dict(code='RUS'), grid='3', position='5', points='10', status='Finished'),
+        ]}]}}
+
+    def check(self, official):
+        with patch.object(builder, 'jolpica', return_value=self.jolpica):
+            return builder.cross_check(2026, self.results, [23], official)
+
+    def test_jolpica_lag_does_not_block_when_neon_matches_official(self):
+        calls = []
+        def official(round_):
+            calls.append(round_)
+            return {'RUS': (4, 12.0, 'Finished'), 'NOR': (5, 10.0, 'Finished')}
+        mismatches, pending, lagging = self.check(official)
+        self.assertEqual(mismatches, [])
+        self.assertEqual(pending, [])
+        self.assertEqual(len(lagging), 2)
+        self.assertEqual(calls, [23])
+
+    def test_neon_differing_from_official_still_blocks(self):
+        mismatches, _, lagging = self.check(lambda r: {'RUS': (5, 10.0, 'Finished'), 'NOR': (4, 12.0, 'Finished')})
+        self.assertEqual(len(mismatches), 2)
+        self.assertEqual(lagging, [])
+
+    def test_unreadable_official_page_still_blocks(self):
+        mismatches, _, lagging = self.check(lambda r: None)
+        self.assertEqual(len(mismatches), 2)
+        self.assertEqual(lagging, [])
+        self.assertEqual(len(self.check(None)[0]), 2)
+
+    def test_grid_difference_still_blocks(self):
+        self.results[0]['grid'] = 2
+        mismatches, _, lagging = self.check(lambda r: {'RUS': (4, 12.0, 'Finished'), 'NOR': (5, 10.0, 'Finished')})
+        self.assertEqual([m.split(':')[0] for m in mismatches], ['R23R RUS'])
+        self.assertEqual(len(lagging), 1)
+
+    def test_sprint_mismatch_still_blocks(self):
+        for r in self.results:
+            r['kind'] = 'S'
+        sprint = {'RaceTable': {'Races': [{'SprintResults': self.jolpica['RaceTable']['Races'][0]['Results']}]}}
+        empty = {'RaceTable': {'Races': []}}
+        with patch.object(builder, 'jolpica', side_effect=[empty, sprint]):
+            mismatches, _, lagging = builder.cross_check(2026, self.results, [23], lambda r: {'RUS': (4, 12.0, 'Finished')})
+        self.assertEqual(len(mismatches), 2)
+        self.assertEqual(lagging, [])
+
+
 if __name__=='__main__':
     unittest.main()

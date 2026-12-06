@@ -5,7 +5,8 @@ Reads Neon (results, qualifying, laps, track status, race control, forecasts,
 news), cross-checks results against Jolpica, runs sanity checks, and writes
 one payload per driver plus season tables to wrapped_driver_seasons /
 wrapped_seasons. A mismatch with Jolpica or a failed sanity check blocks the
-write. Safe to re-run: each run replaces the season.
+write, except where Neon matches the official formula1.com race classification
+and Jolpica has simply not caught up (for example a post-race time penalty). Safe to re-run: each run replaces the season.
 
 Usage (from the repo root):
     python etl/wrapped/build_wrapped.py --season 2026 --out /tmp/wrapped.json   # dry run
@@ -32,6 +33,9 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fan as fan_data  # noqa: E402
 import metrics as m  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "prediction"))
+import official_results  # noqa: E402
 
 try:
     from dotenv import load_dotenv
@@ -137,10 +141,19 @@ def news_causes(cur, round_start, surname: str) -> list[str]:
 
 # ---------------------------------------------------------------- cross-check
 
-def cross_check(season: int, results: list[dict], rounds: list[int]) -> tuple[list[str], list[int]]:
-    """Grid, position, points and status against Jolpica. Returns (mismatches, rounds Jolpica lacks)."""
+def cross_check(season: int, results: list[dict], rounds: list[int],
+                official=None) -> tuple[list[str], list[int], list[str]]:
+    """Grid, position, points and status against Jolpica.
+
+    Returns (mismatches, rounds Jolpica lacks, Jolpica lags). `official(round_)` gives the
+    formula1.com race classification as {code: (finish, points, status)}, or None when it
+    cannot be read. A race mismatch is only Jolpica lagging when the grid agrees and Neon
+    equals the official finish, points and status; anything else still blocks.
+    """
     mismatches: list[str] = []
+    lagging: list[str] = []
     pending: list[int] = []
+    official_rows: dict[int, dict | None] = {}
     db = {(r["round"], r["kind"], r["driver"]): r for r in results}
     sprint_rounds = {r["round"] for r in results if r["kind"] == "S"}
     for round_ in rounds:
@@ -161,11 +174,40 @@ def cross_check(season: int, results: list[dict], rounds: list[int]) -> tuple[li
                     continue
                 expected = (int(row["grid"]), int(row["position"]), float(row["points"]), row["status"])
                 actual = (mine["grid"], mine["finish"], float(mine["points"] or 0), mine["status"])
-                if expected != actual:
-                    mismatches.append(f"R{round_}{kind} {code}: Neon {actual} vs Jolpica {expected}")
+                if expected == actual:
+                    continue
+                line = f"R{round_}{kind} {code}: Neon {actual} vs Jolpica {expected}"
+                if kind == "R" and official and actual[0] == expected[0]:
+                    if round_ not in official_rows:
+                        official_rows[round_] = official(round_)
+                    confirmed = (official_rows[round_] or {}).get(code)
+                    if confirmed and (confirmed[0], float(confirmed[1]), confirmed[2]) == actual[1:]:
+                        lagging.append(f"{line}; Neon matches formula1.com")
+                        continue
+                mismatches.append(line)
             extra = {d for (r, k, d) in db if r == round_ and k == kind} - seen
             mismatches += [f"R{round_}{kind} {d}: not in Jolpica" for d in sorted(extra)]
-    return mismatches, sorted(set(pending))
+    return mismatches, sorted(set(pending)), lagging
+
+
+def official_classifier(season: int, races: list[dict]):
+    """Look up formula1.com race classifications by round, reading the results index once."""
+    names = {r["round"]: r["race_name"] for r in races}
+    urls: dict | None = None
+
+    def classify(round_: int) -> dict | None:
+        nonlocal urls
+        try:
+            if urls is None:
+                urls = official_results.result_urls(season)
+            slug = official_results.SLUGS.get(names[round_].removesuffix(" Grand Prix"))
+            rows = official_results.classification(urls[slug])
+        except Exception as error:  # unreadable page: Jolpica mismatches keep blocking
+            print(f"Official classification unavailable for R{round_}: {error}", flush=True)
+            return None
+        return {code: (finish, points, status) for code, finish, points, status in rows}
+
+    return classify
 
 
 # ---------------------------------------------------------------- building
@@ -782,15 +824,17 @@ def main() -> int:
             print(f"{args.season}: Wrapped inputs unchanged; nothing to do")
             return 0
         print(f"{args.season}: {len(rounds)} races with results (R{rounds[0]}–R{rounds[-1]})", flush=True)
-        mismatches, pending = ([], []) if args.skip_jolpica else cross_check(args.season, data["results"], rounds)
+        mismatches, pending, lagging = ([], [], []) if args.skip_jolpica else cross_check(
+            args.season, data["results"], rounds, official_classifier(args.season, data["races"]))
         payload = build(data, drivers_from_jolpica(args.season), args.season)
         problems, warnings = sanity(payload, data)
         payload["checks"] = {
             "computed_at": datetime.now(timezone.utc).isoformat(),
             "fingerprint": stamp,
-            "jolpica": "skipped" if args.skip_jolpica else ("ok" if not mismatches else "mismatch"),
+            "jolpica": "skipped" if args.skip_jolpica else ("mismatch" if mismatches else "lagging" if lagging else "ok"),
             "jolpica_pending_rounds": pending,
             "jolpica_mismatches": mismatches,
+            "jolpica_lagging": lagging,
             "sanity_problems": problems,
             "sanity_warnings": warnings,
         }
@@ -799,6 +843,8 @@ def main() -> int:
             print(f"Wrote {args.out}")
         for line in mismatches:
             print("JOLPICA", line)
+        for line in lagging:
+            print("JOLPICA LAG", line)
         for line in problems:
             print("SANITY", line)
         for line in warnings:
