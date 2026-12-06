@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Minus, Plus } from 'lucide-react'
 import { isNight, localHour, letter, type FanDriver, type CalendarRound, type FanRace } from '@/lib/fan-wrapped'
@@ -133,9 +133,11 @@ export function OddsLadder({ shocks, picked, label }: { shocks: { id: string; pr
 export function Replay({ race, names }: { race: FanRace; names: (c: string) => string }) {
   const reduced = useReducedMotion(), total = race.replay.length
   const [lap, setLap] = useState(reduced ? total : 1)
+  const timer = useRef<number | undefined>(undefined)
   useEffect(() => {
     if (reduced || total < 2) return
     const t = window.setInterval(() => setLap(l => { if (l >= total) { window.clearInterval(t); return l } return l + 1 }), Math.max(25, 2400 / total))
+    timer.current = t
     return () => window.clearInterval(t)
   }, [reduced, total])
   const id = useId(), row = race.replay[Math.max(lap, 1) - 1] ?? [], sc = new Set(race.safety_car_laps)
@@ -143,17 +145,17 @@ export function Replay({ race, names }: { race: FanRace; names: (c: string) => s
     <ol aria-live="off">{row.map((code, i) => <li key={code} style={{ transform: `translateY(${i * 100}%)` }}><b>P{i + 1}</b>{surname(names(code))}</li>)}</ol>
     <div className={styles.replayTrack} aria-hidden="true">{race.replay.map((_, i) => <i key={i} data-sc={sc.has(i + 1)} data-lead={race.lead_changes.includes(i + 1)} data-past={i < lap} />)}</div>
     <label htmlFor={id} className={styles.replayLabel}>Lap {lap} of {total}{sc.has(lap) ? ' · Safety Car' : ''}</label>
-    <input id={id} type="range" min={1} max={total} value={lap} onChange={e => setLap(Number(e.target.value))} aria-label="Replay lap" />
+    <input id={id} type="range" min={1} max={total} value={lap} onChange={e => { window.clearInterval(timer.current); setLap(Number(e.target.value)) }} aria-label="Replay lap" />
     <p className={styles.small}>{race.lead_changes.length} lead {race.lead_changes.length === 1 ? 'change' : 'changes'}{race.safety_car_laps.length ? ` · Safety Car or VSC on ${race.safety_car_laps.length} laps` : ' · no Safety Car'}. Marks on the bar: lead changes (tall) and Safety Car laps (shaded).</p>
   </div>
 }
 
 /** Fan's ranking (by grade) on the left, the real standings on the right. */
-export function Slope({ grades, standings, highlight }: { grades: Record<string, number>; standings: { team: string; position: number }[]; highlight?: string }) {
-  const teams = standings.map(s => s.team), ranked = [...teams].sort((a, b) => (grades[b] ?? 0) - (grades[a] ?? 0) || a.localeCompare(b))
-  const y = (i: number) => 18 + i * 26, h = y(teams.length - 1) + 14
-  return <svg className={styles.slope} viewBox={`0 0 320 ${h}`} role="img" aria-label="Your team ranking by grade beside the real constructors’ standings">
-    <text x="6" y="10" className={styles.axis}>YOU</text><text x="314" y="10" textAnchor="end" className={styles.axis}>STANDINGS</text>
+export function Slope({ grades, standings, highlight, fans = false }: { grades: Record<string, number>; standings: { team: string; position: number }[]; highlight?: string; fans?: boolean }) {
+  const teams = standings.filter(s => grades[s.team] !== undefined).map(s => s.team), ranked = [...teams].sort((a, b) => grades[b] - grades[a] || a.localeCompare(b))
+  const y = (i: number) => 18 + i * 26, h = y(Math.max(standings.length - 1, 0)) + 14
+  return <svg className={styles.slope} viewBox={`0 0 320 ${h}`} role="img" aria-label={`${fans ? 'Fans’' : 'Your'} team ranking by grade beside the real constructors’ standings`}>
+    <text x="6" y="10" className={styles.axis}>{fans ? 'FANS' : 'YOU'}</text><text x="314" y="10" textAnchor="end" className={styles.axis}>STANDINGS</text>
     {ranked.map((t, i) => { const j = standings.find(s => s.team === t)!.position - 1, on = t === highlight; return <g key={t} data-on={on}>
       <line x1="112" y1={y(i) + 4} x2="208" y2={y(j) + 4} />
       <text x="106" y={y(i) + 8} textAnchor="end">{t} {letter(grades[t] ?? 0)}</text>

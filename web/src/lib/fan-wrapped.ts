@@ -408,15 +408,30 @@ export function cleanAnswers(raw: unknown, known?: KnownAnswers): Answers | null
 export type FanResults = {
   total: number
   counts: Record<string, Record<string, number>>
+  podiumCounts: Record<'drivers' | 'teams' | 'races', number>
+  gradeCounts: Record<string, number>
   tables: { drivers: { id: string; points: number }[]; teams: { id: string; points: number }[]; races: { id: string; points: number }[] }
   grades: Record<string, number>
+}
+/** A separate sample for each single-choice question, never the submission total. */
+export function fanQuestionReady(results: FanResults, question: string): boolean {
+  return Object.values(results.counts[question] ?? {}).reduce((sum, n) => sum + n, 0) >= MIN_VOTES
+}
+
+/** A team's average becomes comparable only after ten fans graded that team. */
+export function fanGradeAverages(results: FanResults): Record<string, number> {
+  return Object.fromEntries(Object.entries(results.grades).filter(([team]) => (results.gradeCounts?.[team] ?? 0) >= MIN_VOTES))
 }
 /** Per-question counts from every answer set; the page shows shares only past MIN_VOTES. */
 export function aggregate(sets: Answers[]): FanResults {
   const counts: Record<string, Record<string, number>> = {}
   const add = (q: string, k: string | undefined) => { if (!k) return; (counts[q] ??= {})[k] = (counts[q][k] ?? 0) + 1 }
   const gradeSum: Record<string, [number, number]> = {}
+  const podiumCounts = { drivers: 0, teams: 0, races: 0 }
   for (const a of sets) {
+    if (a.driverPodium?.length) podiumCounts.drivers++
+    if (a.teamPodium?.length) podiumCounts.teams++
+    if (a.racePodium?.length) podiumCounts.races++
     add('driverP1', a.driverPodium?.[0]); add('moment', a.moment); add('social', a.social); add('relF1', a.relF1)
     if (a.relTeam) add('relTeam:' + a.relTeam.team, a.relTeam.status)
     add('radio', a.radio); add('shock', a.shock?.id)
@@ -429,7 +444,8 @@ export function aggregate(sets: Answers[]): FanResults {
     if (a.driverPodium || a.teamPodium || a.racePodium) add('answered', 'podiums')
   }
   return {
-    total: sets.length, counts,
+    total: sets.length, counts, podiumCounts,
+    gradeCounts: Object.fromEntries(Object.entries(gradeSum).map(([team, [, n]]) => [team, n])),
     tables: {
       drivers: podiumTable(sets.map(a => a.driverPodium ?? [])), teams: podiumTable(sets.map(a => a.teamPodium ?? [])),
       races: podiumTable(sets.map(a => (a.racePodium ?? []).map(String))),

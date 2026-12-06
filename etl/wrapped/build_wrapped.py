@@ -691,6 +691,8 @@ def sanity(payload: dict, data: dict) -> tuple[list[str], list[str]]:
             problems.append(f"R{round_}: non-starters have laps {sorted(dns & {l['driver'] for l in laps})}")
         winner = next(r["driver"] for r in data["results"] if r["round"] == round_ and r["kind"] == "R" and r["finish"] == 1)
         winner_laps = sum(1 for l in laps if l["driver"] == winner)
+        if winner_laps == 0:
+            problems.append(f"R{round_}: winner has no lap data; race telemetry is not ready")
         if winner_laps != races[round_]["race_laps"]:
             warnings.append(f"R{round_}: race ran {winner_laps} of {races[round_]['race_laps']} scheduled laps")
         for r in data["results"]:

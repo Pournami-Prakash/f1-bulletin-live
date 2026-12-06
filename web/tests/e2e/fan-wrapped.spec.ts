@@ -3,6 +3,24 @@ import nextEnv from '@next/env'
 nextEnv.loadEnvConfig(process.cwd())
 test.skip(!Boolean(process.env.NEON_READ_DATABASE_URL || process.env.NEON_DATABASE_URL), 'Fan Wrapped needs a read-only database connection')
 
+test('fan grades require ten answers for each team and never invent missing grades', async ({ page }) => {
+  await page.route('**/api/wrapped/fans', r => r.fulfill({ json: { ok: true, available: true, data: {
+    total: 100, counts: {}, tables: { drivers: [], teams: [], races: [] },
+    podiumCounts: { drivers: 0, teams: 0, races: 0 },
+    grades: { Ferrari: 8, Williams: 7, Mercedes: 6 }, gradeCounts: { Ferrari: 9, Williams: 10, Mercedes: 1 },
+  } } }))
+  await page.addInitScript(() => localStorage.setItem('f1b-fan-wrapped-2026', JSON.stringify({
+    id: crypto.randomUUID(), step: 999, card: 0, locked: [], answers: { grades: { Ferrari: 9, Williams: 8, Mercedes: 7 } },
+  })))
+  await page.goto('/wrapped/fans')
+  await page.getByRole('radio', { name: 'Fans’ average', exact: true }).click()
+  const chart = page.getByRole('img', { name: 'Fans’ team ranking by grade beside the real constructors’ standings' })
+  await expect(chart).toContainText('Williams')
+  await expect(chart).not.toContainText('Ferrari')
+  await expect(chart).not.toContainText('Mercedes')
+  await expect(page.getByText('Only teams graded by at least 10 fans appear.')).toBeVisible()
+})
+
 test('a fan answers the quiz first, then taps through their results story to the fan type', async ({ page }) => {
   // Never add test answers to the real fan results: saves and deletes are answered here.
   await page.route('**/api/wrapped/fans', r => r.request().method() === 'GET' ? r.continue() : r.fulfill({ json: { ok: true, saved: true, deleted: true } }))
@@ -116,7 +134,7 @@ test('hours have a session breakdown and replay arrow keys stay on the race', as
 test('podium comparisons distinguish fan votes, season evidence includes missing data, and the poster expands', async ({ page }) => {
   // Isolated answers and fan totals: this exercise never writes real votes.
   await page.route('**/api/wrapped/fans', r => r.fulfill({ json: { ok: true, available: true, data: {
-    total: 100, counts: { driverP1: { ANT: 60, VER: 40 } }, grades: {},
+    total: 100, counts: { driverP1: { ANT: 60, VER: 40 } }, grades: {}, gradeCounts: {}, podiumCounts: { drivers: 100, teams: 100, races: 0 },
     tables: { drivers: [{ id: 'ANT', points: 2500 }, { id: 'VER', points: 1800 }, { id: 'RUS', points: 1500 }], teams: [{ id: 'Mercedes', points: 2500 }, { id: 'McLaren', points: 1800 }, { id: 'Ferrari', points: 1500 }], races: [] },
   } } }))
   await page.addInitScript(() => localStorage.setItem('f1b-fan-wrapped-2026', JSON.stringify({ id: crypto.randomUUID(), step: 999, card: 0, locked: [], answers: {
