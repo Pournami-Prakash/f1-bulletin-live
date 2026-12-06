@@ -804,6 +804,23 @@ def write(conn, payload: dict) -> None:
     conn.commit()
 
 
+def refresh_site() -> bool:
+    """Ask the site to drop its cached Wrapped data. Optional: the cache also expires hourly."""
+    url, key = os.environ.get("WRAPPED_REFRESH_URL"), os.environ.get("INGEST_KEY")
+    if not url or not key:
+        print("Site cache not refreshed (WRAPPED_REFRESH_URL or INGEST_KEY unset); it expires within an hour")
+        return False
+    try:
+        response = requests.post(url, headers={"Authorization": f"Bearer {key}"}, timeout=20)
+        response.raise_for_status()
+    except requests.RequestException as error:
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        print(f"Site cache not refreshed ({status or type(error).__name__}); it expires within an hour")
+        return False
+    print("Site cache refreshed")
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--season", type=int, default=datetime.now(timezone.utc).year)
@@ -857,6 +874,7 @@ def main() -> int:
                 return 1
             write(conn, payload)
             print(f"Wrote {len(payload['drivers'])} drivers to wrapped_driver_seasons")
+            refresh_site()
     finally:
         conn.close()
     return 0

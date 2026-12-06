@@ -164,3 +164,21 @@ test('job leases exclude concurrent runs and record failures before release', as
   assert.equal(active, false)
   assert.deepEqual(outcomes, ['started', 'busy', 'succeeded', 'started', 'failed'])
 })
+test('Wrapped cache refresh needs the ingest key and expires only the wrapped tag', async () => {
+  const previous = process.env.INGEST_KEY
+  const calls = []
+  const route = load('../src/app/(api)/api/wrapped/refresh/route.ts', {
+    'next/cache': { revalidateTag: (...args) => calls.push(args) },
+    '@/lib/api': api,
+  })
+  const req = (token) => new Request('https://example.com/api/wrapped/refresh', { method: 'POST', headers: token ? { authorization: token } : {} })
+  try {
+    process.env.INGEST_KEY = 'test-secret'
+    assert.equal((await route.POST(req())).status, 401)
+    assert.equal((await route.POST(req('Bearer wrong'))).status, 401)
+    assert.deepEqual(calls, [])
+    assert.equal((await route.POST(req('Bearer test-secret'))).status, 200)
+    assert.deepEqual(calls, [['wrapped', { expire: 0 }]])
+    assert.equal(route.GET, undefined)
+  } finally { if (previous === undefined) delete process.env.INGEST_KEY; else process.env.INGEST_KEY = previous }
+})

@@ -65,6 +65,9 @@ jobs:
           FROM_ROUND: ${{ inputs.from_round }}
           PLAN: ${{ inputs.plan }}
           REFRESH: ${{ inputs.refresh }}
+          # After a Wrapped write, expire the site's cached copy so the new season shows at once.
+          INGEST_KEY: ${{ secrets.INGEST_KEY }}
+          WRAPPED_REFRESH_URL: https://f1bulletin.vercel.app/api/wrapped/refresh
         shell: bash
         run: |
           args=()
