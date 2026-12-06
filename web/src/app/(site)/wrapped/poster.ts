@@ -31,7 +31,7 @@ export async function savePoster(driver:WrappedStoryDriver,style:PosterStyle,tea
   text('Gaps = races not finished. Grand Prix results only.',54,1064,19)
   if(flex){text(flex.big,54,1145,70,display);wrap(flex.line+' · '+flex.kicker,1192)}else wrap(driver.summary.classified+' classified finishes from '+driver.summary.starts+' starts.',1150)
   text('R1–'+last+' SNAPSHOT / Points include sprints.',54,1280,18)
-  text('f1bulletin.pournamiprakash.dev/wrapped',54,1320,21)
+  text('f1bulletin.vercel.app/wrapped',54,1320,21)
   const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Export failed')),'image/png'))
   const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=driver.slug+'-wrapped-2026.png';link.click();window.setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
