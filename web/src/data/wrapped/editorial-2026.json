@@ -1,11 +1,179 @@
 {
-  "_readme": "Per-driver editorial for Driver Wrapped (spec §9.3). Lines show on the site only when status is 'approved'; add ?preview=1 to a Wrapped page to see drafts. Every claim must be checkable against the computed data or a linked source.",
+  "_readme": "Per-driver editorial for Driver Wrapped (spec §9.3). All 22 entries are enabled following the owner's instruction on 2026-12-06. Titles and awards interpret the supporting results stated alongside them. Evidence: docs/wrapped-editorial-review-2026.md. Checked against the 2026-12-05 snapshot through Qatar; refresh mutable totals, streaks and rankings when the season data updates.",
   "ANT": {
-    "status": "draft",
+    "status": "approved",
     "title": "Never count him out",
-    "title_reason": "Ten wins, including Monza from 19th on the grid, a race our model gave him a 2% chance of winning.",
-    "number_one": "model_breaker",
-    "award": "Most likely to make our model apologise",
-    "award_reason": "138.8 points more than our model expected across 22 races, the biggest gap on the grid."
+    "title_reason": "Ten Grand Prix wins, including Monza from 19th on the grid.",
+    "number_one": "points_from_outside_top10",
+    "award": "The grid is only the opening scene",
+    "award_reason": "35 Grand Prix points came from starts outside the top ten, more than any other driver."
+  },
+  "VER": {
+    "status": "approved",
+    "title": "Sunday had other plans",
+    "title_reason": "From 21st to second in São Paulo. Nineteen places between the grid and the podium.",
+    "number_one": "best_recovery",
+    "award": "Back-row booking, podium delivery",
+    "award_reason": "That São Paulo climb was the biggest grid-to-finish recovery on the grid."
+  },
+  "RUS": {
+    "status": "approved",
+    "title": "The sprint specialist",
+    "title_reason": "Three sprint wins and 34 sprint points, joint-most on the grid.",
+    "number_one": "sprint_points",
+    "award": "Pole, then the whole thing",
+    "award_reason": "All three Grand Prix wins came from pole: Australia, Austria and Azerbaijan."
+  },
+  "HAM": {
+    "status": "approved",
+    "title": "Every classified finish paid",
+    "title_reason": "All 21 classified Grand Prix results brought points, including a win in Barcelona.",
+    "number_one": "longest_points_streak",
+    "award": "Points card, always stamped",
+    "award_reason": "A run of 13 consecutive points finishes matched the longest on the grid."
+  },
+  "NOR": {
+    "status": "approved",
+    "title": "Q3 had a standing reservation",
+    "title_reason": "Every Grand Prix qualifying session ended in Q3. Four ended on pole.",
+    "number_one": "q3_rate",
+    "award": "Summer double feature",
+    "award_reason": "Hungary and Zandvoort brought back-to-back Grand Prix wins, both from pole."
+  },
+  "LEC": {
+    "status": "approved",
+    "title": "Silverstone was his Sunday",
+    "title_reason": "Second on the grid. First at the flag. The British Grand Prix was the win.",
+    "number_one": "sprint_points",
+    "award": "The short-format collector",
+    "award_reason": "34 sprint points matched the biggest sprint haul on the grid."
+  },
+  "PIA": {
+    "status": "approved",
+    "title": "The podium took the scenic route",
+    "title_reason": "Four podiums, including third in Las Vegas from 17th on the grid.",
+    "number_one": "best_recovery",
+    "award": "Fourteen places, one trophy",
+    "award_reason": "Las Vegas turned a P17 start into a P3 finish, his biggest recovery of the year."
+  },
+  "HAD": {
+    "status": "approved",
+    "title": "Thirteen Sundays in the points",
+    "title_reason": "Thirteen consecutive points finishes matched the longest run on the grid.",
+    "number_one": "longest_points_streak",
+    "award": "Three cities, same step",
+    "award_reason": "Third place in Monaco, Baku and São Paulo: three podiums, all on the same step."
+  },
+  "LAW": {
+    "status": "approved",
+    "title": "The longest run to the flag",
+    "title_reason": "An 18-race classified streak was the longest on the grid.",
+    "number_one": "longest_classified_streak",
+    "award": "The second-half-of-the-grid dividend",
+    "award_reason": "30 Grand Prix points came after starting outside the top ten, joint-second on the grid."
+  },
+  "GAS": {
+    "status": "approved",
+    "title": "Saturday made the case",
+    "title_reason": "A 17–5 qualifying head-to-head against Colapinto, plus a pole position.",
+    "number_one": "garage_quali_pct",
+    "award": "Vegas paid ten",
+    "award_reason": "Eighth on the Las Vegas grid became fifth at the flag and ten Grand Prix points."
+  },
+  "LIN": {
+    "status": "approved",
+    "title": "Monaco left an opening",
+    "title_reason": "Fifteenth on the grid became sixth in Monaco, his best Grand Prix result.",
+    "number_one": "points_from_outside_top10",
+    "award": "Points from the other side of tenth",
+    "award_reason": "17 Grand Prix points came from starts outside the top ten."
+  },
+  "COL": {
+    "status": "approved",
+    "title": "Sixth looked good twice",
+    "title_reason": "Canada and Las Vegas both ended in sixth, worth eight points apiece.",
+    "number_one": "lap1_gain",
+    "award": "The opening-lap advance",
+    "award_reason": "An average gain of 1.2 places on lap one ranked fourth on the grid."
+  },
+  "BEA": {
+    "status": "approved",
+    "title": "Ten points, made in Shanghai",
+    "title_reason": "Tenth to fifth in Shanghai brought ten points in a single Grand Prix.",
+    "number_one": "garage_quali_pct",
+    "award": "A Saturday edge in the garage",
+    "award_reason": "He led Ocon 13–4 in their comparable qualifying sessions."
+  },
+  "BOR": {
+    "status": "approved",
+    "title": "Eighth, on repeat",
+    "title_reason": "Silverstone, Spa and Mexico City all ended in eighth: four points each time.",
+    "number_one": "longest_classified_streak",
+    "award": "The fifteen-race thread",
+    "award_reason": "A run of 15 consecutive classified results put him joint-third for the longest streak."
+  },
+  "HUL": {
+    "status": "approved",
+    "title": "The long way to eighth",
+    "title_reason": "From 13th to eighth at Zandvoort, then another eighth in Singapore.",
+    "number_one": "garage_race_pct",
+    "award": "The garage Sunday edge",
+    "award_reason": "He finished ahead of Bortoleto in ten of the 16 Grands Prix where both were classified."
+  },
+  "SAI": {
+    "status": "approved",
+    "title": "Lights out. Places up.",
+    "title_reason": "An average gain of 1.9 places on the opening lap led the grid.",
+    "number_one": "lap1_gain",
+    "award": "Twelve places to make it count",
+    "award_reason": "Las Vegas became a points finish from 20th on the grid: eighth place and four points."
+  },
+  "OCO": {
+    "status": "approved",
+    "title": "Baku made room for points",
+    "title_reason": "Thirteenth to eighth in Azerbaijan brought four of his seven Grand Prix points.",
+    "number_one": "lap1_gain",
+    "award": "Quick off the mark",
+    "award_reason": "An average gain of 1.7 places on lap one ranked second on the grid."
+  },
+  "ALO": {
+    "status": "approved",
+    "title": "The garage had a benchmark",
+    "title_reason": "A 19–2 qualifying head-to-head against Stroll, winning 90.5% of comparable sessions.",
+    "number_one": "garage_quali_pct",
+    "award": "Nine places into the points",
+    "award_reason": "Zandvoort turned an 18th-place start into ninth and two Grand Prix points."
+  },
+  "ALB": {
+    "status": "approved",
+    "title": "Monaco made the difference",
+    "title_reason": "Eighth in Monaco supplied four of his five Grand Prix points.",
+    "number_one": "lap1_gain",
+    "award": "Miami kept one for the tally",
+    "award_reason": "Fifteenth to tenth in Miami earned the other Grand Prix point."
+  },
+  "STR": {
+    "status": "approved",
+    "title": "A climb without the points",
+    "title_reason": "Hungary brought a seven-place recovery, from 20th to 13th.",
+    "number_one": "best_recovery",
+    "award": "Two places from the points",
+    "award_reason": "His best classified Grand Prix result was 12th, two places outside the points."
+  },
+  "BOT": {
+    "status": "approved",
+    "title": "Shanghai brought his best",
+    "title_reason": "From 19th to 13th in Shanghai: his best Grand Prix result.",
+    "number_one": "best_recovery",
+    "award": "Another five places in Canada",
+    "award_reason": "A 21st-place start became 16th in Canada, a five-place grid-to-finish gain."
+  },
+  "PER": {
+    "status": "approved",
+    "title": "Forward before lap two",
+    "title_reason": "An average gain of 1.3 places on the opening lap ranked third on the grid.",
+    "number_one": "lap1_gain",
+    "award": "The classified garage duel",
+    "award_reason": "He finished ahead of Bottas in six of the seven Grands Prix where both were classified."
   }
 }
