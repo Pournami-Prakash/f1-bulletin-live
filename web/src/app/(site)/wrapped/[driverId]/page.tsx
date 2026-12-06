@@ -10,14 +10,14 @@ export const dynamic = 'force-dynamic'
 
 type Params = { params: Promise<{ driverId: string }>; searchParams: Promise<{ preview?: string }> }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { driverId } = await params
+export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
+  const [{ driverId }, { preview }] = await Promise.all([params, searchParams])
   const data = await getWrappedSeason()
   const d = data?.drivers.find(x => x.slug === driverId)
   if (!d) return {}
   return {
-    ...pageMetadata(`${d.name}: Wrapped 2026`, `${d.name}'s 2026 season, card by card: the stat nobody noticed, the rival, and the race our model got wrong.`, `/wrapped/${d.slug}`, true),
-    robots: { index: WRAPPED_PUBLIC, follow: true },
+    ...pageMetadata(`${d.name}: F1 Wrapped 2026`, `${d.name}'s Formula 1 season in review: 2026 race stats, standout results, teammate comparisons and an interactive Driver Wrapped recap.`, `/wrapped/${d.slug}`, true),
+    robots: { index: WRAPPED_PUBLIC && preview !== '1', follow: true },
   }
 }
 
