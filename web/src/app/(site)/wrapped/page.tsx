@@ -11,7 +11,7 @@ import { buildCards, teaser, titleDecided } from '@/lib/wrapped'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  ...pageMetadata('F1 Wrapped 2026', 'The highs. The heartbreaks. The season on repeat. Pick a driver and press play on their 2026.', '/wrapped', true),
+  ...pageMetadata('F1 Wrapped 2026: Drivers & Fan Quiz', 'Explore F1 Wrapped 2026: Formula 1 driver season recaps, race stats and comeback stories. Take the Fan Wrapped quiz and discover your F1 fan type.', '/wrapped', true),
   robots: { index: WRAPPED_PUBLIC, follow: true },
 }
 

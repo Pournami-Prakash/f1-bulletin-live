@@ -21,9 +21,9 @@ export default function DriverSelector({ drivers, rounds, total = 0, champion = 
   return <>
     <section className={styles.intro} aria-labelledby="wrapped-title">
       <div className={styles.introCopy}>
-        <p className={styles.eyebrow}>You watched it. Now relive it.</p>
+        <p className={styles.eyebrow}>F1 Wrapped 2026 · The season, replayed.</p>
         <h1 id="wrapped-title">THE GRID.<br /><span>HAD STORIES.</span></h1>
-        <p className={styles.introDek}>The standings tell you where they finished. Discover the comebacks, unlikely results and signature moves that made each season theirs.</p>
+        <p className={styles.introDek}>Your Formula 1 season in review. Explore driver stats, comebacks and signature moves, or take the Fan Wrapped quiz to discover your fan type.</p>
         <a className={styles.primary} href="#drivers">Find your driver <ArrowDown size={17} /></a>
         <p className={styles.coverage}>{drivers.filter(d=>d.story==='full').length} full seasons · {drivers.filter(d=>d.story==='super_sub').length} guest stories · {total > rounds ? `${rounds} of ${total} GPs · the finale lands after the race` : `${rounds} GPs`}</p>
       </div>
