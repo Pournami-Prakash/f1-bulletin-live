@@ -377,3 +377,5 @@
 .raceControls button{position:static;height:auto;min-height:44px;padding:10px 12px;border:1px solid currentColor;display:flex;justify-content:center;flex:0 1 auto;background:transparent;color:inherit;white-space:normal;text-align:center}
 .raceControls button:disabled{opacity:.35}.raceControls>span{white-space:nowrap;opacity:.7}
 .receiptSetbacks{margin:28px 0 8px;padding-top:18px;border-top:2px solid #15151e}.receiptSetbacks>h3{font:400 30px/1.05 var(--font-bebas);margin:0 0 14px;text-transform:uppercase}
+
+.copyReport{padding:0;border:0;background:transparent;cursor:pointer;font-family:inherit;text-align:left}
