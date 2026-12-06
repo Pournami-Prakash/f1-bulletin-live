@@ -15,8 +15,12 @@ def driver_code(value):
     return match[1]
 
 
+# Official tables write these in a time column when a driver set no time in that part.
+NO_TIME = {'', '-', 'DNF', 'DNS', 'DSQ', 'DQ', 'NC'}
+
+
 def milliseconds(value):
-    if not value or value == '-':
+    if not value or value.strip().upper() in NO_TIME:
         return None
     match = re.fullmatch(r'(\d+):(\d{2})\.(\d{3})', value)
     if not match:
@@ -36,7 +40,7 @@ def parse_qualifying(qualifying, grid, expected):
     pole_rows = [r for r in data if r[0] == '1']
     if len(pole_rows) != 1:
         raise RuntimeError('Official qualifying pole is unavailable')
-    pole = next((milliseconds(t) for t in reversed(pole_rows[0][4:7]) if t and t != '-'), None)
+    pole = next((milliseconds(t) for t in reversed(pole_rows[0][4:7]) if milliseconds(t) is not None), None)
     if pole is None:
         raise RuntimeError('Official pole time unavailable')
     rows = []

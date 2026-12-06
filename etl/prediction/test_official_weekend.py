@@ -23,6 +23,14 @@ class OfficialWeekendTests(unittest.TestCase):
         for grid in [self.grid[:-1],self.grid[:1]*2,[self.grid[0],['2','3','Driver CCC','Team','']]]:
             with self.assertRaises(RuntimeError): source.parse_qualifying(self.quali,grid,2)
 
+    def test_dnf_or_dns_in_a_time_column_means_no_time(self):
+        self.quali[1][4:7]=['DNF','DNS','']
+        rows = source.parse_qualifying(self.quali,self.grid,2)
+        self.assertEqual(rows[1][1:6],(None,None,None,None,None))
+        self.quali[0][6]='DNF'
+        rows = source.parse_qualifying(self.quali,self.grid,2)
+        self.assertEqual(rows[0][3:6],(None,89100,0))
+
     def test_invalid_time_is_not_silently_invented(self):
         self.quali[0][4]='bad'
         with self.assertRaises(RuntimeError): source.parse_qualifying(self.quali,self.grid,2)
