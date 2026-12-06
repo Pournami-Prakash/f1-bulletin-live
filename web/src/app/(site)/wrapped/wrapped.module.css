@@ -282,7 +282,7 @@
 .metricGroupLabel{font:12px/1.5 var(--font-mono);letter-spacing:.05em;text-transform:uppercase;margin:4px 0 -14px}
 .giantMetric{display:block;font:400 clamp(100px,16vw,200px)/.85 var(--font-bebas);letter-spacing:-.025em}.metricUnit{font-size:13px;line-height:1.5;margin:16px 0 22px}
 .contributingRaces{display:flex;flex-direction:column}.contributingRaces>div{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #15151e30;padding:12px 0;font-size:12px}.contributingRaces b{font-weight:500}.contributingRaces strong{font-size:17px}
-.raceBars{display:flex;gap:4px;align-items:end;min-height:152px;border-bottom:1px solid #15151e50;padding-top:15px;overflow-x:auto}.raceBars button{flex:1;min-width:16px;padding:0 0 8px;border:0;background:transparent;color:inherit;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px;font:8px/1.4 var(--font-mono)}.raceBars b{font-weight:400;font-size:8px}.raceBars i{display:block;width:90%;background:currentColor;min-height:0;opacity:.35}.raceBars i[data-negative='true']{background:#b4221b}.raceBars button[aria-pressed='true'] i{opacity:1}.raceBars button[aria-pressed='true']{font-weight:700;text-decoration:underline}.chartSubhead{font:12px/1.5 var(--font-mono);margin:22px 0 0}.selectedEvidence{font:12px/1.7 var(--font-mono);padding:12px 0;margin:0}
+.chartSubhead{font:12px/1.5 var(--font-mono);margin:22px 0 0}.selectedEvidence{font:12px/1.7 var(--font-mono);padding:12px 0;margin:0}
 .styleEvidence>.evidenceMetric>strong{font-size:110px}
 .matchupNames{display:flex;justify-content:space-between;font-size:16px;margin-bottom:20px}.evidenceDuel{border-top:1px solid currentColor;padding:16px 0}.evidenceDuel>span{font-size:12px;display:block;margin-bottom:8px}.evidenceDuel>strong{font:400 54px/1 var(--font-bebas);display:flex;justify-content:space-between;gap:18px}.evidenceDuel i{font-style:normal;opacity:.35}.comparisonBar{height:7px;background:#15151e22;margin-top:12px}.comparisonBar i{height:100%;display:block;background:#15151e;opacity:1}
 .mateSelect{font-size:12px;margin-top:6px}.mateSelect select{font-size:13px;min-height:42px}
@@ -345,8 +345,8 @@
 .raceBars{margin:0;display:flex;flex-direction:column;gap:8px}.raceBars figcaption{font:10px var(--font-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.7}
 .raceBars>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;height:150px;border-bottom:1px solid currentColor}
 .raceBars[data-neg=true]>div{border-bottom:0;background:linear-gradient(currentColor,currentColor) 0 50%/100% 1px no-repeat}
-.raceBars span{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.raceBars[data-neg=true] span{justify-content:center}
+.raceBars button{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;min-width:0}.raceBars button:disabled{cursor:default}.raceBars button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.raceBars[data-neg=true] button{justify-content:center}
 .raceBars i{position:relative;width:100%;background:#15151e;display:block}.storyCard[data-tone='ink'] .raceBars i{background:var(--team)}
 .raceBars[data-neg=true] i{position:absolute;bottom:50%}.raceBars[data-neg=true] i[data-neg=true]{bottom:auto;top:50%;opacity:.45}
 .raceBars i b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:400 12px/1.3 var(--font-bebas);white-space:nowrap}.raceBars i[data-neg=true] b{bottom:auto;top:100%}
@@ -360,3 +360,20 @@
 .raceBars figcaption em{font-style:normal;margin-left:12px;padding:1px 6px;background:#15151e;color:#f4f3ef}
 .vizEvidence .raceBars,.vizEvidence .seasonStrip{align-items:stretch;width:100%}.raceBars>div,.stripBars{width:100%}
 .raceBars figcaption{margin-bottom:14px}@media(max-width:760px){.raceBars i b{display:none}.raceBars figcaption{margin-bottom:0}}
+
+.raceBars button[aria-pressed=true] i{outline:2px solid currentColor;outline-offset:2px;opacity:1}.raceBars button[aria-pressed=true] small{opacity:1;font-weight:700}
+.barReadout{margin:6px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font:12px/1.4 var(--font-mono)}.barReadout b{font:400 22px/1 var(--font-bebas);letter-spacing:.02em}.barReadout span{font-weight:600}.barReadout em{font-style:normal;opacity:.6;font-size:10px;flex-basis:100%}
+/* the complete tally: every number, grouped */
+.metricGroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px 30px;align-items:start}
+.metricGroups section{min-width:0}.metricGroups h3{margin:0 0 6px;font:400 26px/1 var(--font-bebas);letter-spacing:.03em;padding-bottom:6px;border-bottom:3px solid currentColor}
+.metricGroups dl{margin:0;display:flex;flex-direction:column}
+.metricGroups dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.metricGroups dt{font:12px/1.35 var(--font-mono);opacity:.8}.metricGroups dd{margin:0;font:400 24px/1 var(--font-bebas);white-space:nowrap}
+@media(max-width:760px){.metricGroups{grid-template-columns:1fr 1fr;gap:16px 14px}.metricGroups h3{font-size:20px}.metricGroups dd{font-size:19px}.metricGroups dt{font-size:10px}}
+@media(max-width:420px){.metricGroups{grid-template-columns:1fr}}
+
+/* Race bars keep their overview; full-size controls make individual rounds reachable by touch. */
+.raceControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font:11px/1.4 var(--font-mono)}
+.raceControls button{position:static;height:auto;min-height:44px;padding:10px 12px;border:1px solid currentColor;display:flex;justify-content:center;flex:0 1 auto;background:transparent;color:inherit;white-space:normal;text-align:center}
+.raceControls button:disabled{opacity:.35}.raceControls>span{white-space:nowrap;opacity:.7}
+.receiptSetbacks{margin:28px 0 8px;padding-top:18px;border-top:2px solid #15151e}.receiptSetbacks>h3{font:400 30px/1.05 var(--font-bebas);margin:0 0 14px;text-transform:uppercase}

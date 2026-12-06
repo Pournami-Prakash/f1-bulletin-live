@@ -93,16 +93,43 @@ test('a duo gets their head-to-head as teammates, or their laps side by side', (
 })
 
 test('fan types: every move counts, and the reasons say why', () => {
-  const owl = f.fanTypes({ tz: 'America/Los_Angeles', live: true }, { ...props, calendar: [...calendar, ...calendar.map(c => ({ ...c, round: c.round + 3 })), { ...calendar[1], round: 9 }] })
+  const owl = f.fanTypes({ tz: 'America/Los_Angeles', live: true, weekends: 7 }, { ...props, calendar: [...calendar, ...calendar.map(c => ({ ...c, round: c.round + 3 })), { ...calendar[1], round: 9 }] })
   assert.equal(owl[0].key, 'owl')
-  assert.match(owl[0].reasons[0], /races started between 11 pm and 6 am/)
+  assert.match(owl[0].reasons[0], /races you watched started between 11 pm and 6 am/)
   const loyal = f.fanTypes({ driverPodium: ['AAA', 'DDD', 'CCC'], tip: { driver: 'AAA', guess: 4 }, teamPodium: ['Mercedes', 'Ferrari', 'McLaren'], relTeam: { team: 'Mercedes', status: 'In love' }, social: 'Mercedes' }, props)
   assert.equal(loyal[0].key, 'loyalist')
   const prophet = f.fanTypes({ tip: { driver: 'BBB', guess: 12 } }, props)
   assert.equal(prophet[0].key, 'prophet')
   const tough = f.fanTypes({ grades: { Mercedes: 3, Ferrari: 2, McLaren: 2, 'Red Bull Racing': 1, Williams: 1 } }, props)
   assert.equal(tough[0].key, 'tough')
-  assert.equal(new Set(f.FAN_TYPES.map(t => t[0])).size, 10)
+  assert.equal(new Set(f.FAN_TYPES.map(t => t[0])).size, 11)
+})
+
+test('a fan type needs evidence: no owl without watching, no prophet for a wild guess, no type from nothing', () => {
+  const night = { ...props, calendar: [...calendar, ...calendar.map(c => ({ ...c, round: c.round + 3 })), { ...calendar[1], round: 9 }] }
+  assert.notEqual(f.fanTypes({ tz: 'America/Los_Angeles', live: true, weekends: 0 }, night)[0].key, 'owl')
+  assert.notEqual(f.fanTypes({ tz: 'America/Los_Angeles', live: false, weekends: 7 }, night)[0].key, 'owl')
+  // The champion (AAA) tipped to finish last is not a prophecy.
+  const wild = f.fanTypes({ tip: { driver: 'AAA', guess: 20 } }, props)
+  assert.ok(!wild.some(t => t.key === 'prophet'))
+  const none = f.fanTypes({}, props)
+  assert.deepEqual(none.map(t => t.key), ['mystery'])
+  // Every type claimed comes with at least one reason from the answers.
+  for (const t of f.fanTypes({ driverPodium: ['AAA', 'DDD', 'CCC'], weekends: 2 }, props)) assert.ok(t.reasons.length > 0, t.key)
+})
+
+test('equal grades are ties, so no disagreement is invented', () => {
+  const all8 = Object.fromEntries(standings.map(s => [s.team, 8]))
+  assert.equal(f.biggestDisagreement(all8, standings), null)
+  // Two tied at the top, the rest in order: still no real disagreement.
+  assert.equal(f.biggestDisagreement({ Mercedes: 9, Ferrari: 9, McLaren: 7, 'Red Bull Racing': 6, Williams: 5 }, standings), null)
+})
+
+test('ballots name each driver once, and only things that exist this season', () => {
+  const known = { drivers: new Set(['ANT', 'VER', 'NOR']), teams: new Set(['Mercedes', 'Ferrari']), rounds: new Set([1, 2]), moments: new Set(['m01']), shocks: new Set(['ANT-1']), radio: new Set(['r1']), life: new Set(['l1']) }
+  assert.equal(f.cleanAnswers({ driverPodium: ['ANT', 'ANT', 'ANT'] }).driverPodium, undefined)
+  const c = f.cleanAnswers({ driverPodium: ['ANT', 'VER', 'XXX'], teamPodium: ['Mercedes', 'Mercedes'], racePodium: [1, 9], moment: 'm99', shock: { id: 'ANT-1' }, radio: 'r2', lifeKeep: ['l1'], grades: { Mercedes: 8, Narnia: 9 }, social: 'Ferrari' }, known)
+  assert.deepEqual(c, { shock: { id: 'ANT-1' }, lifeKeep: ['l1'], grades: { Mercedes: 8 }, social: 'Ferrari' })
 })
 
 test('only the shapes the game makes are stored', () => {
@@ -201,4 +228,16 @@ test('the radio bracket leads with widely covered quotes but keeps a few deeper 
   assert.deepEqual(f.radioDraw(items).map(x => x.id), ['a', 'c', 'e', 'f', 'h', 'b', 'd', 'g'])
   assert.deepEqual(f.radioDraw([q('a'), q('b', true)], 8).map(x => x.id), ['b', 'a'])
   assert.equal(f.radioDraw([...'abcdefgh'].map(id => q(id, true)).concat(q('z'))).filter(x => x.popular).length, 7)
+})
+
+test('session estimates explain partial viewing and use the same total as the hours headline', () => {
+  const sessions = { practice: true, qualifying: true, sprint: true, race: true }
+  const rounds = calendar.slice(0, 2)
+  const rows = f.sessionBreakdown(sessions, 1, rounds, races)
+  assert.equal(rows.find(r => r.key === 'practice').minutes, 120)
+  assert.equal(rows.find(r => r.key === 'qualifying').minutes, 82.5)
+  assert.equal(rows.find(r => r.key === 'sprint').minutes, 15)
+  assert.equal(rows.find(r => r.key === 'race').minutes, 110)
+  assert.equal(Math.round(rows.reduce((n, r) => n + r.minutes, 0) / 60), f.hoursWatched(sessions, 1, rounds, races))
+  assert.deepEqual(f.sessionBreakdown(sessions, 0, rounds, races), [])
 })

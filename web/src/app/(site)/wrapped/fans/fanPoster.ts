@@ -1,7 +1,7 @@
 import { ordinal, surname } from '@/lib/wrapped'
 import { letter, type Answers, type FanTypeResult } from '@/lib/fan-wrapped'
 
-type PosterInput = { answers: Answers; main: FanTypeResult; dash: FanTypeResult; hours: number; names: (c: string) => string; race: (r: number) => string; color: string }
+type PosterInput = { answers: Answers; main: FanTypeResult; dash?: FanTypeResult; hours: number; names: (c: string) => string; race: (r: number) => string; color: string }
 
 /** 4:5 PNG drawn on a canvas in the fan's P1 team colour (spec §5). No photos. */
 export async function drawFanPoster({ answers: a, main, dash, hours, names, race, color }: PosterInput) {
@@ -16,7 +16,7 @@ export async function drawFanPoster({ answers: a, main, dash, hours, names, race
   const text = (v: string, x: number, y: number, size: number, font = 'sans-serif', max = 970) => { ctx.font = `${size}px ${font}`; ctx.fillText(v, x, y, max) }
   text('F1 BULLETIN / FAN WRAPPED 2026', 54, 96, 22)
   text(main.title.toUpperCase(), 50, 250, 128, display)
-  text('WITH A DASH OF ' + dash.title.toUpperCase(), 54, 320, 44, display)
+  if (dash) text('WITH A DASH OF ' + dash.title.toUpperCase(), 54, 320, 44, display)
   text(main.line, 54, 380, 30)
   const rows: [string, string][] = []
   if (a.driverPodium?.length) rows.push(['MY DRIVER PODIUM', a.driverPodium.map((c, i) => `P${i + 1} ${surname(names(c))}`).join('   ')])

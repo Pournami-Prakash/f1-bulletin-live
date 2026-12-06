@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ListMusic, RotateCcw, X } f
 import { type Card, type WrappedStoryDriver, type WrappedRound } from '@/lib/wrapped'
 import { seasonMetrics } from '@/lib/wrapped-metrics'
 import { Chapter } from './WrappedChapters'
+import { SeasonCircumstances } from './fans/widgets'
+import type { FanDriver } from '@/lib/fan-wrapped'
 import styles from './wrapped.module.css'
 
 type Props = {
@@ -17,6 +19,7 @@ type Props = {
   rounds: WrappedRound[]
   rivalHref: string | null
   draft: boolean
+  setbacks?: FanDriver['setbacks']
 }
 
 const ACTS = ['THE OPENING LAP', 'THE DEEP CUTS', 'THE ENCORE']
@@ -49,6 +52,14 @@ export default function WrappedStory(props: Props) {
   const tracklistPanelRef = useRef<HTMLDivElement>(null)
   const tracklistControlRef = useRef<HTMLButtonElement>(null)
   const card = cards[index]
+  // Fan Wrapped links here with #setbacks: open the complete tally's receipts, where the evidence lives.
+  useEffect(() => {
+    if (window.location.hash !== '#setbacks') return
+    const at = cards.findIndex(c => c.id === 'numbers')
+    if (at < 0) return
+    const t = window.setTimeout(() => { setIndex(at); setReceipts(true) }, 0)
+    return () => window.clearTimeout(t)
+  }, [cards])
   useEffect(() => {
     if (receipts) receiptPanelRef.current?.focus()
     if (tracklist) tracklistPanelRef.current?.focus()
@@ -139,6 +150,7 @@ export default function WrappedStory(props: Props) {
             {card.id==='genre'&&<p className={styles.micro}>{driver.genre.map(g=>g.label+': '+(g.value??'unavailable')+' (raw measure)').join(' · ')}. Qualifying and finish comparisons use only classified cars.</p>}
             {card.id==='rival'&&driver.rival&&<p className={styles.micro}>Shared starts: {driver.rival.shared}. Finished ahead: {driver.rival.finished_ahead.join('–')}. Qualifying: {driver.rival.quali.join('–')}. Laps ahead: {driver.rival.laps_ahead.join('–')}. Adjacent positions do not establish physical proximity.</p>}
             {card.id==='model'&&<div className={styles.receiptRaceList}>{driver.model.series.map(p=><p key={p.round}>R{p.round}: model P{p.predicted??'—'}, result P{p.finish??'—'} ({p.status}). {p.live?'Pre-race record':'Historical replay'}.</p>)}</div>}
+            {(card.id==='numbers'||card.id==='what-if')&&props.setbacks&&<section className={styles.receiptSetbacks} id="setbacks" aria-labelledby="setbacks-title"><h3 id="setbacks-title">Setbacks and context, race by race</h3><SeasonCircumstances drivers={[{ code: driver.code, name: driver.name, setbacks: props.setbacks }]} race={r => props.rounds.find(x => x.round === r)?.name ?? `Round ${r}`} /></section>}
             {card.id==='numbers'&&<><dl className={styles.receiptStats}>{seasonMetrics(driver).map(m=><div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl>{mate&&<p className={styles.micro}>Main teammate qualifying head-to-head: {mate.quali.join('–')}. Median qualifying gap: {mate.median_quali_gap_ms===null?'unavailable':mate.median_quali_gap_ms+' ms'}.</p>}</>}
             <div className={styles.receiptSource}><span>THE COVERAGE</span><p>{props.rounds.length} Grands Prix · 2026. Championship points include sprints. Lap-based measures use Grands Prix.</p><a href="https://api.jolpi.ca/ergast/f1/" target="_blank" rel="noreferrer">Results source: Jolpica F1 API <ArrowUpRight size={15} /></a></div><p className={styles.micro}>Editorial is interpretation. Model cards can include historical replays. Neither is an official driver rating.</p><a className={styles.errorLink} href={`https://github.com/Pournami-Prakash/f1-bulletin-live/issues/new?title=${encodeURIComponent('Wrapped data: '+driver.code+' / '+card.id)}`} target="_blank" rel="noreferrer">Spot an error? Report this chapter <ArrowUpRight size={14}/></a></section>}
         </div>

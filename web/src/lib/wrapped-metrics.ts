@@ -35,3 +35,29 @@ export function headlineNumbers(driver:WrappedStoryDriver,names:Record<string,st
   return rows.filter((r):r is [string,string]=>r!==null).slice(0,10)
 }
 
+
+export type MetricGroup = { title: string; rows: SeasonMetric[] }
+const GROUPS: [string, string[]][] = [
+  ['Results', ['Championship', 'Total points', 'GP points', 'Sprint points', 'GP wins', 'Podiums', 'Poles', 'Sprint wins', 'Fastest laps', 'Avg qualifying', 'Avg finish¹']],
+  ['On track', ['GP laps', 'Kilometres', 'Laps led', 'Time in P1', 'Top-three laps', 'SC / VSC laps', 'SC / VSC time']],
+  ['Starts and finishes', ['GP entries', 'GP starts', 'Classified', 'Retirements', 'Did not start', 'Disqualified', 'Repeat finish']],
+]
+/** The complete tally, every number once, grouped for scanning; the main teammate's head-to-head closes it. */
+export function metricGroups(d: WrappedStoryDriver, names: Record<string, string>): MetricGroup[] {
+  const all = seasonMetrics(d), by = new Map(all.map(m => [m.label, m]))
+  const relabel = (m: SeasonMetric) => m.label === 'Avg finish¹' ? { ...m, label: 'Avg finish (classified)' } : m
+  const groups = GROUPS.map(([title, labels]) => ({ title, rows: labels.map(l => by.get(l)).filter((m): m is SeasonMetric => !!m).map(relabel) }))
+  const placed = new Set(GROUPS.flatMap(([, l]) => l)), rest = all.filter(m => !placed.has(m.label))
+  if (rest.length) groups[groups.length - 1].rows.push(...rest)
+  const mate = [...d.garage].sort((a, b) => b.shared - a.shared)[0]
+  if (mate) {
+    const who = surname(names[mate.teammate] ?? mate.teammate)
+    groups.push({ title: `Against ${who}`, rows: [
+      { label: 'Qualifying head-to-head', value: mate.quali.join('–') },
+      { label: 'Race head-to-head (both classified)', value: mate.race_both_classified.join('–') },
+      { label: 'Median qualifying gap', value: mate.median_quali_gap_ms === null ? '—' : `${(Math.abs(mate.median_quali_gap_ms) / 1000).toFixed(3)}s ${mate.median_quali_gap_ms <= 0 ? 'quicker' : 'slower'}` },
+      { label: 'Points', value: mate.points.map(p => n(p)).join('–') },
+    ] })
+  }
+  return groups
+}

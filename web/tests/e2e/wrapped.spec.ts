@@ -38,12 +38,12 @@ test('each chapter tells one idea in plain words and fits the card',async({page}
   for(let i=0;i<await tabs.count();i++){await tabs.nth(i).click();await test.step('fits: '+await tabs.nth(i).innerText(),()=>fits(page))}
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true)
 })
-test('the numbers chapter keeps to ten fan numbers',async({page})=>{
+test('the numbers chapter is the complete tally, grouped',async({page})=>{
   await page.goto('/wrapped/antonelli')
   const card=await chapter(page,'Your numbers')
-  const count=await card.getByRole('definition').count()
-  expect(count).toBeGreaterThanOrEqual(6);expect(count).toBeLessThanOrEqual(10)
-  for(const label of ['in the championship','points','km raced'])await expect(card.getByRole('term').filter({hasText:new RegExp('^'+label+'$')})).toBeVisible()
+  expect(await card.getByRole('definition').count()).toBeGreaterThanOrEqual(25)
+  for(const group of ['Results','On track','Starts and finishes'])await expect(card.getByRole('heading',{name:group,exact:true})).toBeVisible()
+  for(const label of ['Championship','Total points','GP laps','Kilometres','Laps led','Top-three laps'])await expect(card.getByRole('term').filter({hasText:new RegExp('^'+label+'$')})).toBeVisible()
 })
 test('a race told in one chapter is not retold in another',async({page})=>{
   await page.goto('/wrapped/antonelli')
@@ -54,7 +54,8 @@ test('a race told in one chapter is not retold in another',async({page})=>{
 test('a tough season leads with its best moments, not its retirements',async({page})=>{
   await page.goto('/wrapped/stroll')
   const tabs=page.getByRole('navigation',{name:'Jump to a chapter'}).getByRole('button')
-  for(let i=0;i<await tabs.count();i++){await tabs.nth(i).click();await expect(page.getByRole('article')).not.toContainText(/retirements/i)}
+  // The story chapters never lead with retirements; the complete tally lists them as one neutral row.
+  for(let i=0;i<await tabs.count();i++){await tabs.nth(i).click();if(/Your numbers/.test(await tabs.nth(i).innerText()))continue;await expect(page.getByRole('article')).not.toContainText(/retirements/i)}
 })
 test('rapid keyboard navigation, reduced motion and poster export preserve the story',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/wrapped/antonelli')
@@ -69,4 +70,19 @@ test('rapid keyboard navigation, reduced motion and poster export preserve the s
   await expect(page.getByRole('status')).toContainText('Your season poster is saved.')
   await page.goto('/wrapped/ryo_hirakawa');await expect(page.getByRole('button',{name:'Let’s go',exact:true})).toBeEnabled();await page.keyboard.press('End')
   await expect(page.getByRole('button',{name:'Save poster'})).toBeVisible()
+})
+
+test('headline race charts start with a contributing race and have touch-sized navigation', async ({ page }) => {
+  await page.goto('/wrapped/antonelli')
+  await chapter(page, 'Your best stat')
+  const readout = page.locator('[class*=barReadout]')
+  await expect(readout).toContainText('started outside the top 10')
+  const before = await readout.innerText()
+  const previous = page.getByRole('button', { name: '← Previous race', exact: true })
+  const next = page.getByRole('button', { name: 'Next race →', exact: true })
+  for (const control of [previous, next]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await previous.click()
+  await expect(readout).not.toHaveText(before)
+  await next.click()
+  await expect(readout).toContainText('started outside the top 10')
 })

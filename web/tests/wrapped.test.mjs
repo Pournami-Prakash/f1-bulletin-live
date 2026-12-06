@@ -179,3 +179,10 @@ test('the driver index teases the most distinctive chapter, not the generic open
   const d=driver({number_one:[],oddities:[]}),plain=w.buildCards({...d,model:{...d.model,biggest_beat:null}},season,names)
   assert.match(w.teaser(plain).hook,/GP: (Started|We had you)/)
 })
+
+test('the numbers chapter is the complete tally: every season metric appears once, grouped',()=>{
+  const {seasonMetrics,metricGroups}=load('../src/lib/wrapped-metrics.ts',{'./wrapped':w})
+  const d=driver(),groups=metricGroups(d,names),shown=groups.flatMap(g=>g.rows.map(r=>r.label.replace(' (classified)','¹')))
+  for(const m of seasonMetrics(d))assert.equal(shown.filter(l=>l===m.label).length,1,m.label)
+  assert.ok(groups.length>=3)
+})
