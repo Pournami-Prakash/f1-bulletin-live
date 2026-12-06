@@ -21,6 +21,9 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   applicationName: siteName,
+  verification: {
+    google: 'UKyl5iRDKnHO7ehGjuyAh6TeAqxx4PWVoxW4TBMFc_g',
+  },
   title: {
     default: 'F1 Bulletin | Live F1 News, Analytics & Predictions',
     template: `%s | ${siteName}`,
