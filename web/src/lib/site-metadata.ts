@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-export const siteUrl = 'https://f1bulletin.pournamiprakash.dev'
+export const siteUrl = 'https://f1bulletin.vercel.app'
 export const siteName = 'F1 Bulletin'
 export const siteDescription =
   'Live Formula 1 news, race analytics, standings, circuit insights, strategy data, and probabilistic race predictions in one dashboard.'

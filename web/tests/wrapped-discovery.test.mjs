@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { load } from './load.mjs'
 
-const siteUrl = 'https://f1bulletin.pournamiprakash.dev'
+const { siteUrl } = load('../src/lib/site-metadata.ts')
+test('the preferred search origin is the stable Vercel production address', () => {
+  assert.equal(siteUrl, 'https://f1bulletin.vercel.app')
+})
 const makeSitemap = (publicPages, data) => load('../src/app/sitemap.ts', {
   '@/lib/site-metadata': { siteUrl },
   '@/lib/wrapped-data': { WRAPPED_PUBLIC: publicPages, getWrappedSeason: async () => { if (data instanceof Error) throw data; return data } },
