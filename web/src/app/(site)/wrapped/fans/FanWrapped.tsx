@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { shareSiteUrl } from '@/lib/site-metadata'
 import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Mic, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Timer, Trash2, Trophy, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
@@ -214,7 +214,8 @@ export default function FanWrapped(p: FanProps) {
       body: <GradeReveal grades={a.grades} fans={open ? fanGradeAverages(open) : undefined} standings={standings} highlight={worst?.team} /> },
     (a.weekends !== undefined || rel.team) && { id: 'status', tone: 'night', eyebrow: 'Your F1 status', big: rel.f1,
       body: <><StatusArt status={rel.f1} /><p className={styles.statusWhy}>{emphasise(rel.f1Why)}</p>
-        {rel.team && <p className={styles.statusTeam} style={{ '--status': teamColor(rel.team) } as CSSProperties}><small>You and {rel.team}</small><b>{rel.status}</b><span>{emphasise(rel.why)}</span></p>}</> },
+        {rel.team && rel.status && <p className={styles.statusTeam} style={{ '--status': teamColor(rel.team) } as CSSProperties}>
+          <i aria-hidden="true" />{rel.status === rel.f1 ? <>Same story with <b>{rel.team}</b>. </> : <>With <b>{rel.team}</b>: {rel.status.toLowerCase()}. </>}{emphasise(rel.why)}</p>}</> },
     SLOTS.some(([k]) => a.slots?.[k]) && { id: 'slots', tone: 'yellow', eyebrow: 'Who you’d take', big: surname(name(a.slots![SLOTS.find(([k]) => a.slots?.[k])![0]])),
       body: <ul className={styles.storyList}>{SLOTS.filter(([k]) => a.slots?.[k]).map(([k, label]) => { const fav = open && fanQuestionReady(open, 'slot:' + k) ? Object.entries(open.counts['slot:' + k] ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] : undefined; return <li key={k}><span>{label}</span><b>{surname(name(a.slots![k]))}</b>{fav && <small>Fans: {surname(name(fav))}</small>}</li> })}</ul> },
     duo && { id: 'duo', tone: 'team', eyebrow: 'Your top duo', big: `${duo[0].code} + ${duo[1].code}`, line: duoFact(duo[0], duo[1], p.season.pair_laps),
@@ -367,59 +368,37 @@ function emphasise(text: string) {
   return text.split(/(\d+(?: of \d+)?(?:st|nd|rd|th)?)/).map((part, i) => i % 2 ? <b key={i}>{part}</b> : part)
 }
 
-const HEART = 'M100 178C40 130 8 96 18 58C28 20 78 14 100 52C122 14 172 20 182 58C192 96 160 130 100 178Z'
-const STATUS_SHAPE: Record<string, string> = { 'In love': 'love', 'It’s complicated': 'loop', 'Thinking of leaving': 'split', 'Here for the drama': 'bolt', 'Just met': 'spark' }
-// F1 finishes: red chrome, carbon and podium silver; the bolt borrows the yellow flag.
-const PALETTES: Record<string, string[]> = {
-  love: ['#ff8a80', '#ff2b1c', '#e10600', '#9b0400'],
-  split: ['#ff6b5e', '#e10600', '#7a0300', '#2a2a33'],
-  bolt: ['#fff3a0', '#ffd400', '#ff9500', '#e10600'],
-  spark: ['#ffffff', '#e4e6ec', '#a9aeba', '#6c707c'],
-  loop: ['#e10600', '#e10600'],
+// The status as a telemetry trace: one heartbeat per segment, its strength telling the story.
+const TRACE_BEATS: Record<string, number[]> = {
+  'In love': [1, 1, 1, 1, 1],
+  'It’s complicated': [1, 0.35, 0.85, 0.15, 0.7],
+  'Thinking of leaving': [1, 0.7, 0.45, 0.2, 0],
+  'Here for the drama': [1.25, 0.3, 1.3, 1.15, 0.45],
+  'Just met': [0, 0, 0.3, 0.65, 1],
 }
-const SPARKS = ['#e10600', '#ffffff', '#ff5a1f', '#ffd400', '#ff2b1c', '#f4f3ef', '#ff8a00', '#c9ccd6']
+function tracePath(beats: number[]) {
+  const y = (v: number) => Math.max(4, Math.min(116, 60 - v)).toFixed(1)
+  let d = 'M0 60', x = 0
+  for (const a of beats) {
+    d += ` L${x + 8} 60 L${x + 12} ${y(6 * a)} L${x + 16} 60 L${x + 22} 60 L${x + 25} ${y(-8 * a)} L${x + 29} ${y(44 * a)} L${x + 33} ${y(-22 * a)} L${x + 37} 60 L${x + 46} ${y(10 * a)} L${x + 54} 60 L${x + 64} 60`
+    x += 64
+  }
+  return d
+}
 
-/** The status screen's centrepiece: an iridescent object for the status, with a colour orb, pulse rings and orbiting sparks. */
+/** The status screen's centrepiece: a telemetry trace of the fan's relationship with F1, drawn in once. */
 function StatusArt({ status }: { status: string }) {
-  const shape = STATUS_SHAPE[status] ?? 'loop', uid = useId().replace(/:/g, ''), iri = `iri${uid}`, shade = `shade${uid}`, shine = `shine${uid}`
-  const solid = (d: string, cls?: string) => <g className={cls}>
-    <path d={d} fill={`url(#${iri})`} />
-    <path d={d} fill={`url(#${shade})`} />
-    <path d={d} fill="none" stroke="#ffffffb0" strokeWidth="2.5" />
-    <clipPath id={`${shine}${cls ?? ''}`}><path d={d} /></clipPath>
-    <ellipse cx="72" cy="62" rx="34" ry="18" transform="rotate(-28 72 62)" fill="#fff" opacity=".55" clipPath={`url(#${shine}${cls ?? ''})`} />
-  </g>
-  return <div className={styles.statusStage} data-shape={shape} aria-hidden="true">
-    <span className={styles.statusOrb} />
-    <span className={styles.statusRing} /><span className={styles.statusRing} />
-    <span className={styles.statusSparks}>{SPARKS.map((c, i) => { const a = i / SPARKS.length * Math.PI * 2
-      return <i key={c} style={{ '--c': c, left: `${50 + 47 * Math.cos(a)}%`, top: `${50 + 47 * Math.sin(a)}%`, animationDelay: `${i * 0.22}s` } as CSSProperties} /> })}</span>
-    <svg className={styles.statusObject} viewBox="0 0 200 200">
-      <defs>
-        <linearGradient id={iri} x1="0" y1="0" x2="1" y2="1">
-          {PALETTES[shape].map((c, i, all) => <stop key={c} offset={i / (all.length - 1)} stopColor={c} />)}
-        </linearGradient>
-        <radialGradient id={shade} cx=".5" cy=".9" r=".75"><stop offset="0" stopColor="#1a0b3d" stopOpacity=".55" /><stop offset="1" stopColor="#1a0b3d" stopOpacity="0" /></radialGradient>
-      </defs>
-      {shape === 'love' && solid(HEART, styles.beat)}
-      {shape === 'split' && <>
-        {solid('M100 52C78 14 28 20 18 58C8 96 40 130 100 178L90 140L108 112L88 84Z', styles.halfL)}
-        {solid('M100 52C122 14 172 20 182 58C192 96 160 130 100 178L90 140L108 112L88 84Z', styles.halfR)}
-      </>}
-      {shape === 'bolt' && solid('M120 14L46 114H94L78 186L156 82H106Z', styles.flicker)}
-      {shape === 'spark' && <>
-        {solid('M100 16C108 78 122 92 184 100C122 108 108 122 100 184C92 122 78 108 16 100C78 92 92 78 100 16Z', styles.twinkle)}
-        <path className={styles.twinkleSmall} d="M160 26C162 40 166 44 180 46C166 48 162 52 160 66C158 52 154 48 140 46C154 44 158 40 160 26Z" fill="#fff" />
-      </>}
-      {shape === 'loop' && <g className={styles.loop}>
-        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#f4f3ef" strokeWidth="30" strokeLinejoin="round" />
-        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#e10600" strokeWidth="30" strokeLinejoin="round" strokeDasharray="12 12" />
-        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#2a2a33" strokeWidth="20" strokeLinejoin="round" />
-        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#f4f3ef" strokeWidth="1.5" strokeDasharray="6 8" opacity=".55" />
-        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#ffd400" strokeWidth="7" strokeLinecap="round" pathLength={340} strokeDasharray="1 339" className={styles.loopRun} />
-      </g>}
+  const beats = TRACE_BEATS[status] ?? TRACE_BEATS['It’s complicated']
+  const last = beats[beats.length - 1]
+  return <figure className={styles.trace} aria-hidden="true">
+    <svg viewBox="-6 0 332 120">
+      {[20, 40, 60, 80, 100].map(y => <line key={y} x1="0" x2="320" y1={y} y2={y} className={y === 60 ? styles.traceAxis : styles.traceGrid} />)}
+      {[64, 128, 192, 256].map(x => <line key={x} x1={x} x2={x} y1="0" y2="120" className={styles.traceGrid} />)}
+      <path d={tracePath(beats)} pathLength={1} className={styles.traceLine} />
+      <circle cx="320" cy="60" r="4" className={styles.traceDot} data-flat={last < 0.1} />
     </svg>
-  </div>
+    <figcaption><span>YOU × F1</span><span>2026 · LIVE TRACE</span></figcaption>
+  </figure>
 }
 
 /** A headline number that counts up as its card arrives; static for reduced motion. */
