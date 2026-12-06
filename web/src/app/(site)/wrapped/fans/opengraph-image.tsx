@@ -8,8 +8,9 @@ export const contentType = 'image/png'
 const RED = '#e10600'
 const INK = '#15151e'
 const PAPER = '#f4f3ef'
-// Same order, colours and tilt as the Fan Wrapped banner on /wrapped.
-const TYPES = ['THE PROPHET', 'THE CHAOS ENJOYER', 'THE LOYALIST', 'THE NIGHT OWL', 'THE UNDERDOG BACKER', 'THE BIG HEART']
+// The banner's chips, colours and tilt, with the names hidden: the fan type is the quiz's reveal.
+// Widths roughly follow the real names so the cluster keeps its shape.
+const TYPES = ['THE ???????', 'THE ????? ???????', 'THE ????????', 'THE ????? ???', 'THE ???????? ??????', 'THE ??? ?????']
 const tilt = (i: number) => (i + 1) % 3 === 0 ? -1 : i % 2 ? 2 : -2
 
 /** The Fan Wrapped banner from /wrapped, as the link preview. */
