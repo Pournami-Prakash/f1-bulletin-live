@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
+import { siteUrl } from '@/lib/site-metadata'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import {
   alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, sessionBreakdown, letter,
@@ -276,7 +277,7 @@ export default function FanWrapped(p: FanProps) {
     const typeColor = TYPE_COLORS[main.key] ?? color
     body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, names: name, race, color: typeColor })}>
       <div className={styles.endActions}>
-        <button type="button" className={styles.primary} onClick={async () => { const text = `I’m ${main.title}${dash ? ` with a dash of ${dash.title}` : ''}. What kind of F1 fan are you?`; const url = location.origin + '/wrapped/fans'; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Copied. Paste it anywhere.') } } catch { /* share closed */ } }}><Share2 size={16} /> Share</button>
+        <button type="button" className={styles.primary} onClick={async () => { const text = `I’m ${main.title}${dash ? ` with a dash of ${dash.title}` : ''}. What kind of F1 fan are you?`; const url = siteUrl + '/wrapped/fans'; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Copied. Paste it anywhere.') } } catch { /* share closed */ } }}><Share2 size={16} /> Share</button>
         {top && <Link className={styles.action} href={`/wrapped/${top.slug}`}>{surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link>}
       </div>
       <p className={styles.small} role="status">{message || saveLine(saved)}</p>
