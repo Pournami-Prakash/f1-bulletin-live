@@ -32,7 +32,7 @@ export async function drawFanPoster({ answers: a, main, dash, hours, names, race
     text(label, 54, y - 14, 20)
     text(value.toUpperCase(), 54, y + 46, 58, display)
   })
-  text('What kind of F1 fan are you? f1bulletin.pournamiprakash.dev/wrapped/fans', 54, 1310, 22)
+  text('What kind of F1 fan are you? f1bulletin.vercel.app/wrapped/fans', 54, 1310, 22)
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Export failed')), 'image/png'))
   return URL.createObjectURL(blob)
 }
