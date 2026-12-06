@@ -103,5 +103,26 @@ class OfficialTiebreaker(unittest.TestCase):
         self.assertEqual(lagging, [])
 
 
+class SiteRefresh(unittest.TestCase):
+    URL = 'https://example.com/api/wrapped/refresh'
+
+    def test_skips_without_url_or_key(self):
+        for env in ({}, {'WRAPPED_REFRESH_URL': self.URL}, {'INGEST_KEY': 'k'}):
+            with patch.dict(builder.os.environ, env, clear=True), patch.object(builder.requests, 'post') as post:
+                self.assertFalse(builder.refresh_site())
+                post.assert_not_called()
+
+    def test_posts_with_bearer_key(self):
+        with patch.dict(builder.os.environ, {'WRAPPED_REFRESH_URL': self.URL, 'INGEST_KEY': 'k'}, clear=True), \
+             patch.object(builder.requests, 'post') as post:
+            self.assertTrue(builder.refresh_site())
+            post.assert_called_once_with(self.URL, headers={'Authorization': 'Bearer k'}, timeout=20)
+
+    def test_failure_is_reported_not_raised(self):
+        with patch.dict(builder.os.environ, {'WRAPPED_REFRESH_URL': self.URL, 'INGEST_KEY': 'k'}, clear=True), \
+             patch.object(builder.requests, 'post', side_effect=builder.requests.ConnectionError('down')):
+            self.assertFalse(builder.refresh_site())
+
+
 if __name__=='__main__':
     unittest.main()
