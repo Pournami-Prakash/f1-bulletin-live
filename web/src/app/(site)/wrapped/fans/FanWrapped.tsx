@@ -3,12 +3,12 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, duoFact, fanShare, fanTypes, luckRanking, hoursComparison, hoursWatched, sessionBreakdown, letter,
+  alarms, biggestDisagreement, duoFact, fanShare, fanTypes, hoursComparison, hoursWatched, sessionBreakdown, letter,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
   type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Sessions,
 } from '@/lib/fan-wrapped'
 import { ordinal, percent, surname, teamColor } from '@/lib/wrapped'
-import { AlarmClock, Choice, LuckBoard, OddsLadder, PodiumPicker, Replay, Slope, Stepper, type Option } from './widgets'
+import { AlarmClock, Choice, SeasonCircumstances, OddsLadder, PodiumPicker, Replay, Slope, Stepper, type Option } from './widgets'
 import { drawFanPoster, savePoster } from './fanPoster'
 import styles from './fan.module.css'
 
@@ -158,8 +158,6 @@ export default function FanWrapped(p: FanProps) {
   const top = driver.get(a.driverPodium?.[0] ?? '')
   const night = alarms(raced, tz)
   const pctLine = (pct: number | null, text: (n: number) => string) => pct !== null ? text(pct) : early
-  const luck = luckRanking(p.drivers, p.season.safety_car_gains)
-  const unluckiest = luck.unlucky[0] && driver.get(luck.unlucky[0][0]), luckiest = luck.lucky[0] && driver.get(luck.lucky[0][0])
   const moment = moments.find(m => m.id === a.moment), shock = shocks.find(s => s.id === a.shock?.id), radioPick = radio.find(r => r.id === a.radio)
   const seen = life.filter(l => a.lifeKeep?.includes(l.id) || a.lifeSkip?.includes(l.id)), saw = seen.filter(l => a.lifeKeep?.includes(l.id)).length
   const tipped = a.tip ? driver.get(a.tip.driver) : undefined, tipOff = tipped && a.tip ? Math.abs(tipped.position - a.tip.guess) : 0
@@ -176,12 +174,13 @@ export default function FanWrapped(p: FanProps) {
     a.tz && { id: 'alarms', tone: 'ink', eyebrow: `Race starts so far, in ${tz.replace(/_/g, ' ')}`, big: <>{night}<small>{night === 1 ? 'alarm' : 'alarms'}</small></>, line: night >= 5 ? 'Your alarm deserves a podium.' : night ? 'Your sleep mostly survived.' : 'Every race at a civilised hour. Lucky you.',
       body: <AlarmClock calendar={raced} tz={tz} quiet /> },
     top && { id: 'drivers', tone: 'team', eyebrow: 'Your driver of the year', big: surname(top.name), line: <>Their season in one line: {top.hook}.</>,
-      body: <><div className={styles.storyPodiums}><FansPodium title="Your podium" rows={a.driverPodium!.map(c => ({ label: surname(name(c)) }))} />{open && <FansPodium title="The fans’ podium" rows={open.tables.drivers.slice(0, 3).map(r => ({ label: surname(name(r.id)), points: r.points }))} />}</div>
+      body: <><PodiumComparison picks={a.driverPodium!} fans={open?.tables.drivers} actual={[...p.drivers].sort((x, y) => x.position - y.position).slice(0, 3).map(d => ({ id: d.code, points: d.points }))} label={c => surname(name(c))} />
         <p className={styles.storyNote}>{pctLine(share('driverP1', top.code), n => `You and ${n}% of fans put ${surname(top.name)} on top.`)}</p>
         <Link className={styles.action} href={`/wrapped/${top.slug}`}>Open {surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link></> },
     tipped && { id: 'tip', tone: 'lilac', eyebrow: 'Your pre-season call', big: tipOff === 0 ? 'Called it' : `Off by ${tipOff}`, line: <>You backed {surname(tipped.name)} to finish {ordinal(a.tip!.guess)}. They finished <b>{ordinal(tipped.position)}</b>.{tipOff === 0 ? ' Exactly.' : tipOff <= 2 ? ' Close.' : ' Bold, though.'}</> },
     a.teamPodium?.length === 3 && { id: 'teams', tone: 'paper', eyebrow: 'Your team of the year', big: a.teamPodium[0],
-      body: <div className={styles.storyPodiums}><FansPodium title="Your podium" rows={a.teamPodium.map(t => ({ label: t }))} /><FansPodium title="The real standings" rows={standings.slice(0, 3).map(s => ({ label: s.team, points: s.points }))} /></div> },
+      line: (() => { const t = standings.find(t => t.team === a.teamPodium![0]); return t ? `Your winner finished ${ordinal(t.position)} in the championship, with ${t.points} points.` : undefined })(),
+      body: <PodiumComparison picks={a.teamPodium} fans={open?.tables.teams} actual={standings.slice(0, 3).map(t => ({ id: t.team, points: t.points }))} label={t => t} /> },
     a.racePodium?.length === 3 && p.season.races[a.racePodium[0]] && { id: 'race', tone: 'orange', eyebrow: 'Your race of the year', big: short(a.racePodium[0]), line: 'Here’s how the front ran.',
       body: <Replay race={p.season.races[a.racePodium[0]]} names={name} /> },
     moment && { id: 'moment', tone: 'mint', eyebrow: `Your moment of the season · ${short(moment.round)}`, big: moment.stat, line: moment.text,
@@ -193,8 +192,8 @@ export default function FanWrapped(p: FanProps) {
     seen.length > 0 && { id: 'life', tone: 'lilac', eyebrow: 'Off the track', big: <>{saw}<small>of {seen.length} seen coming</small></>, line: saw >= seen.length * 0.6 ? 'Nothing surprises you any more.' : saw <= seen.length * 0.3 ? 'F1 still surprises you. Lucky.' : 'Half psychic, half shocked.' },
     a.social && { id: 'social', tone: 'red', eyebrow: 'Best social media team', big: a.social, line: 'No data can settle this one. Only fans can.',
       body: open ? <Bars rows={Object.entries(open.counts.social ?? {}).sort((x, y) => y[1] - x[1]).map(([k, n]) => ({ label: k, value: n, mine: k === a.social }))} /> : <p className={styles.storyNote}>{early}</p> },
-    unluckiest && { id: 'luck', tone: 'paper', eyebrow: 'The luck of 2026, by our rough score', big: surname(unluckiest.name), line: <>On our luck score, the toughest year: {unluckiest.lost_points} potential points at retirement and {fmtPlaces(p.season.safety_car_gains[unluckiest.code] ?? 0)} under Safety Cars. {luckiest ? <>The kindest: {surname(luckiest.name)}, {fmtPlaces(p.season.safety_car_gains[luckiest.code] ?? 0)} under Safety Cars.</> : null}</>,
-      body: <LuckBoard drivers={p.drivers} gains={p.season.safety_car_gains} mine={a.driverPodium?.[0]} name={name} /> },
+    { id: 'circumstances', tone: 'paper', eyebrow: 'What shaped your season', big: 'The setbacks. The context.', line: 'Retirements, race-control reports and race circumstances. Evidence by race, without a luck ranking.',
+      body: <SeasonCircumstances drivers={p.drivers} mine={a.driverPodium?.[0]} race={race} /> },
     a.grades && Object.keys(a.grades).length > 0 && { id: 'grades', tone: 'mint', eyebrow: 'Your team grades', big: worst ? worst.team : 'Fair judge', line: worst?.line ?? 'Your grades line up with the standings.',
       body: <GradeReveal grades={a.grades} fans={open?.grades} standings={standings} highlight={worst?.team} /> },
     (a.weekends !== undefined || rel.team) && { id: 'status', tone: 'ink', eyebrow: 'Your relationship status', big: rel.f1, line: 'You and F1.',
@@ -287,7 +286,6 @@ export default function FanWrapped(p: FanProps) {
 }
 
 /** Classic seeding: the two strongest moments can only meet in the final. */
-const fmtPlaces = (g: number) => `${g >= 0 ? '+' : '−'}${Math.abs(g)} ${Math.abs(g) === 1 ? 'place' : 'places'}`
 const saveLine = (s: SaveStatus) => s === 'saved' ? 'Your answers are saved and counted in the fan results.' : s === 'saving' ? 'Saving your answers…' : s === 'error' ? 'Your answers didn’t save. They’re kept on this device.' : s === 'off' ? 'Fan results aren’t open yet, so your answers are kept on this device only.' : ''
 
 /** One team, ten grades: nothing is set until the fan taps, and tapping the same grade clears it. */
@@ -308,8 +306,23 @@ function zones(current: string) {
   return all.includes(current) ? all : [current, ...all]
 }
 
-function FansPodium({ title, rows }: { title: string; rows: { label: string; points?: number }[] }) {
-  return <figure className={styles.fansPodium}><figcaption>{title}</figcaption><ol>{rows.map((r, i) => <li key={r.label}><b>P{i + 1}</b>{r.label}{r.points !== undefined && <small>{Math.round(r.points).toLocaleString('en-GB')} pts</small>}</li>)}</ol></figure>
+function PodiumComparison({ picks, fans, actual, label }: { picks: string[]; fans?: { id: string; points: number }[]; actual: { id: string; points: number }[]; label: (id: string) => string }) {
+  // Each ballot contributes at most 58 points. This conservatively requires at least 100 ballots for this question.
+  const ready = !!fans && fans.length >= 3 && fans.reduce((sum, r) => sum + r.points, 0) >= MIN_VOTES * 58
+  const top = ready ? fans!.slice(0, 3) : []
+  const tied = ready && fans![0].points === fans![1].points
+  const matches = top.filter(r => picks.includes(r.id)).length
+  const verdict = !ready ? 'Your picks. The season’s receipts.' : tied ? 'The fan vote is tied at the top.'
+    : top[0].id === picks[0] ? 'You and the fans agree on P1.' : `You chose ${label(picks[0])}. The fans put ${label(top[0].id)} first.`
+  return <section className={styles.podiumComparison} aria-label="Your podium compared with fans and standings">
+    <p className={styles.podiumVerdict}>{verdict}</p>
+    <div className={styles.podiumColumns}>
+      <div><h3>Your podium</h3><ol>{picks.map((id, i) => <li key={id}><b>P{i + 1}</b><span>{label(id)}</span>{ready && top.some(r => r.id === id) && <small>Also in fans’ top 3</small>}</li>)}</ol></div>
+      <div><h3>Fans’ podium</h3>{ready ? <ol>{top.map((r, i) => <li key={r.id}><b>{fans!.some((other, j) => j < i && other.points === r.points) ? '=' : ''}P{fans!.findIndex(other => other.points === r.points) + 1}</b><span>{label(r.id)}</span><small>{r.points.toLocaleString('en-GB')} vote pts</small></li>)}</ol> : <p className={styles.votingNote}>At least {MIN_VOTES} ballots are needed for a useful comparison. Your season facts are below.</p>}</div>
+    </div>
+    {ready && <p className={styles.storyNote}>{matches} of your {picks.length} picks appear in the current fans’ top three. Votes score 25 / 18 / 15; tied totals share a place.</p>}
+    <div className={styles.standingsReceipt}><h3>Championship top three</h3><ol>{actual.map((r, i) => <li key={r.id}><b>{i + 1}</b><span>{label(r.id)}</span><small>{r.points.toLocaleString('en-GB')} season pts</small></li>)}</ol></div>
+  </section>
 }
 
 function Bars({ rows }: { rows: { label: string; value: number; mine: boolean }[] }) {
@@ -334,6 +347,7 @@ const noMotion = (cb: () => void) => { const m = window.matchMedia('(prefers-red
 function FanTypeReveal({ main, dash, typeColor, poster, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; children: ReactNode }) {
   const reduced = useSyncExternalStore(noMotion, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false)
   const [built, setBuilt] = useState(false)
+  const reasons = [...new Set([...main.reasons, ...(dash?.reasons ?? [])])].slice(0, 3)
   const [url, setUrl] = useState<string | null>(null), [failed, setFailed] = useState(false)
   const ready = built || reduced
   useEffect(() => { const t = window.setTimeout(() => setBuilt(true), 1600); return () => window.clearTimeout(t) }, [])
@@ -356,10 +370,16 @@ function FanTypeReveal({ main, dash, typeColor, poster, children }: { main: FanT
       <p className={styles.lede}>{main.line}</p>
       {dash && <p className={styles.dash}>With a dash of <b>{dash.title}</b>.</p>}
     </div>
-    {main.reasons.length > 0 && <ul className={styles.plainList}>{main.reasons.slice(0, 3).map(r => <li key={r}>{r}</li>)}</ul>}
+    <section className={styles.typeReasons} aria-labelledby="why-this-type"><h3 id="why-this-type">{reasons.length ? 'The answers behind your type' : 'A little more mystery'}</h3>
+      {reasons.length ? <ol>{reasons.map((r, i) => <li key={r}><b>{String(i + 1).padStart(2, '0')}</b><span>{r}</span></li>)}</ol> : <p>Your answers don’t point strongly to one type yet. Play again and add a few more picks to uncover yours.</p>}
+    </section>
     <figure className={styles.posterPreview}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL drawn in the browser */}
-      {url ? <img src={url} alt={`Your Fan Wrapped poster: ${main.title}`} width={1080} height={1350} /> : <span>{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</span>}
+      {url ? <details className={styles.posterDisclosure}><summary>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL drawn in the browser */}
+        <img src={url} alt="" width={108} height={135} /><span><b>Your season, to keep.</b>Expand your poster ↗</span></summary>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL drawn in the browser */}
+        <img src={url} alt={`Your Fan Wrapped poster: ${main.title}`} width={1080} height={1350} />
+      </details> : <p role="status">{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</p>}
       <figcaption><button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url)}><Download size={16} /> Save my poster</button></figcaption>
     </figure>
     {children}

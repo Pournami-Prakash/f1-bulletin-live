@@ -79,7 +79,7 @@ test('skipping the whole quiz invents no viewing or relationship answers', async
   await freshFan(page)
   await skipToResults(page)
   const story = page.getByRole('region', { name: 'Your Fan Wrapped' })
-  // Only the grid-wide luck chapter remains before the evidence-free fan type.
+  // Only the season-evidence chapter remains before the evidence-free fan type.
   await expect(story).not.toContainText(/hours, roughly|Your sleep|Your relationship status/)
   await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'The Mystery Fan', exact: true })).toBeVisible()
@@ -112,4 +112,43 @@ test('hours have a session breakdown and replay arrow keys stay on the race', as
   await slider.press('ArrowRight')
   await expect(slider).toBeVisible()
   await expect(slider).toHaveValue(await slider.getAttribute('max') ?? '')
+})
+
+test('podium comparisons distinguish fan votes, season evidence includes missing data, and the poster expands', async ({ page }) => {
+  // Isolated answers and fan totals: this exercise never writes real votes.
+  await page.route('**/api/wrapped/fans', r => r.fulfill({ json: { ok: true, available: true, data: {
+    total: 100, counts: { driverP1: { ANT: 60, VER: 40 } }, grades: {},
+    tables: { drivers: [{ id: 'ANT', points: 2500 }, { id: 'VER', points: 1800 }, { id: 'RUS', points: 1500 }], teams: [{ id: 'Mercedes', points: 2500 }, { id: 'McLaren', points: 1800 }, { id: 'Ferrari', points: 1500 }], races: [] },
+  } } }))
+  await page.addInitScript(() => localStorage.setItem('f1b-fan-wrapped-2026', JSON.stringify({ id: crypto.randomUUID(), step: 999, card: 0, locked: [], answers: {
+    driverPodium: ['VER', 'ANT', 'RUS'], teamPodium: ['Mercedes', 'Ferrari', 'McLaren'],
+    weekends: 22, sessions: { practice: true, qualifying: true, race: true, sprint: false }, live: true,
+  } })))
+  await page.goto('/wrapped/fans')
+  for (let i = 0; i < 15 && !(await page.locator('article[data-chapter=drivers]').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByText('You chose Verstappen. The fans put Antonelli first.', { exact: true })).toBeVisible()
+  await expect(page.getByText('2,500 vote pts', { exact: true })).toBeVisible()
+  await expect(page.getByText('Championship top three', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByText('You and the fans agree on P1.', { exact: true })).toBeVisible()
+  for (let i = 0; i < 15 && !(await page.getByLabel('Explore a driver').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByLabel('Explore a driver').selectOption('RUS')
+  const evidence = page.getByRole('region', { name: 'Season setbacks and circumstances' })
+  await expect(evidence.getByRole('definition').first()).toHaveText('3')
+  await expect(evidence.getByText('Position at retirement unavailable. No points estimate.', { exact: false })).toHaveCount(2)
+  await expect(evidence).not.toContainText(/luck score|unluckiest|luckiest/)
+  await page.getByRole('button', { name: 'Incidents & penalties', exact: true }).click()
+  await evidence.locator('summary').first().click()
+  await expect(evidence).toContainText('these are not counts of separate incidents')
+  await page.getByRole('button', { name: 'Race circumstances', exact: true }).click()
+  await expect(evidence).toContainText('not a measure of benefit or harm')
+  for (let i = 0; i < 15 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'The answers behind your type', exact: true })).toBeVisible()
+  const poster = page.getByRole('img', { name: /Your Fan Wrapped poster/ })
+  await expect(page.getByRole('button', { name: 'Save my poster' })).toBeEnabled()
+  await expect(poster).not.toBeVisible()
+  await page.locator('summary').filter({ hasText: 'Expand your poster' }).click()
+  await expect(poster).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
 })

@@ -46,3 +46,12 @@ const cachedFanCalendar = unstable_cache(readFanCalendar, ['fan-calendar'], { re
 export function getFanCalendar(season = WRAPPED_SEASON) {
   return cachedFanCalendar(season)
 }
+
+/** Stored reports are evidence of what was recorded, not findings about fault or retirement cause. */
+export const getWrappedRaceReports = unstable_cache(async (season: number) => {
+  return getNeonSql('read')`SELECT s.round, m.lap_number AS lap, m.message
+    FROM race_control_messages m JOIN sessions s ON s.id = m.session_id
+    WHERE s.season = ${season} AND s.session_type = 'R'
+      AND m.message ~* 'INCIDENT|COLLISION|CONTACT|PENALT|DRIVE.THROUGH|STOP.GO|UNSAFE|STOPPED'
+    ORDER BY s.round, m.lap_number NULLS LAST, m.id`
+}, ['wrapped-race-reports'], { revalidate: 3600, tags: ['wrapped'] })

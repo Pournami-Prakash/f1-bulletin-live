@@ -16,6 +16,11 @@ export type FanDriver = {
   code: string; slug: string; name: string; team: string; teams: string[]; position: number; points: number
   hook: string; mate: { code: string; quali: [number, number]; races: [number, number] } | null
   lost_points: number; shocks: Shock[]
+  setbacks?: {
+    results: WrappedDriver['shape']; retirements: WrappedDriver['what_if']
+    reports: { round: number; lap: number | null; message: string }[] | null
+    circumstances: { round: number; safety_car_laps: number }[]
+  }
 }
 export type Shock = { id: string; driver: string; round: number; outcome: 'win' | 'podium'; finish: number; probability: number; voice: 'published' | 'live' | 'replay' }
 /** A hand-approved shortlist item: a radio quote (≤ 15 words) or a real-life moment. */

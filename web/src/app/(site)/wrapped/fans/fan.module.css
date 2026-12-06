@@ -198,3 +198,73 @@
 .storySlide[data-chapter=hours] .storyBig,.storySlide[data-chapter=status] .storyBig{font-size:64px}
 .storySlide[data-chapter=hours] .storyBody,.storySlide[data-chapter=status] .storyBody{width:100%;margin-top:6px}
 }
+/* Luck: select a score, then inspect the two inputs that produced it. */
+.storySlide[data-chapter=luck] .storyBig{font-size:clamp(44px,7vw,76px);line-height:.98}
+.storySlide[data-chapter=luck] .storyLine{font-size:14px;max-width:60ch}
+.luckSelect{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}
+.luckSelect select{max-width:66%;min-height:44px;background:transparent;color:inherit;border:1px solid #15151e66;padding:8px;font:12px var(--font-mono)}
+.luckScale{display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-size:11px;letter-spacing:.02em}
+.luckBoard li{display:block;padding:0;background:transparent}
+.luckRow{display:grid;grid-template-columns:minmax(88px,128px) 1fr 44px;gap:10px;align-items:center;width:100%;min-height:44px;padding:8px 6px;border:1px solid transparent;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.luckRow[aria-pressed=true]{border-color:#15151e;background:#15151e09}
+.luckRow:focus-visible,.luckSelect select:focus-visible{outline:3px solid #e10600;outline-offset:2px}
+.luckRow .luckName{flex-direction:column;align-items:flex-start;gap:4px;white-space:normal;overflow:visible;font-size:21px}
+.luckReceipt{border-top:3px solid #15151e;padding-top:12px;margin-top:8px}
+.luckReceipt>p{margin:0 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.luckReceipt>p>b{font:400 30px/1 var(--font-bebas)}.luckReceipt>p>span{font-size:12px}
+.luckReceipt dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.luckReceipt dl>div{display:flex;flex-direction:column-reverse;gap:6px}.luckReceipt dd{font:400 36px/1 var(--font-bebas);margin:0}.luckReceipt dt{font-size:12px;line-height:1.4}
+.luckMethod{font-size:12px;line-height:1.6}.luckMethod summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline}.luckMethod p{margin:0}
+/* Podium results compare opinion with opinion, then give the championship its own lane. */
+.podiumComparison{display:flex;flex-direction:column;gap:18px}
+.podiumVerdict{margin:0;font:400 28px/1.1 var(--font-bebas);letter-spacing:.02em}
+.podiumColumns{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.podiumColumns h3,.standingsReceipt h3{font:12px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.podiumColumns ol{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.podiumColumns li{border-top:2px solid #15151e;padding:10px 0;display:grid;grid-template-columns:32px minmax(0,1fr);gap:3px 6px;align-items:baseline}
+.podiumColumns li>b{font:400 24px/1 var(--font-bebas);opacity:.65}.podiumColumns li>span{font:400 clamp(21px,3vw,32px)/1.1 var(--font-bebas);overflow-wrap:anywhere}.podiumColumns li>small{grid-column:2;font-size:10px;line-height:1.4}
+.votingNote{font-size:12px;line-height:1.6;margin:0;border-top:2px solid #15151e;padding-top:12px}
+.standingsReceipt{border-top:1px solid #15151e55;padding-top:16px}
+.standingsReceipt ol{padding:0;margin:0;list-style:none;display:flex;flex-wrap:wrap;gap:10px 20px}
+.standingsReceipt li{display:flex;gap:6px;align-items:baseline;font-size:12px;flex-wrap:wrap}.standingsReceipt li>b{font:400 22px var(--font-bebas)}.standingsReceipt small{font-size:10px;opacity:.75}
+/* Finish: explain the fan type before asking the fan to keep it. */
+.typeReasons h3{font:400 26px/1.1 var(--font-bebas);margin:0 0 16px}
+.typeReasons ol{margin:0;padding:0;list-style:none;display:grid;gap:14px}.typeReasons li{display:flex;gap:14px;align-items:baseline;border-top:1px solid #15151e33;padding-top:12px}
+.typeReasons li>b{font:400 28px/1 var(--font-bebas);color:#6c6c73}.typeReasons li>span,.typeReasons>p{font-size:14px;line-height:1.6;margin:0}
+.finish .posterPreview{align-items:stretch;gap:16px;border-top:2px solid #15151e;padding-top:20px}
+.posterDisclosure summary{display:flex;align-items:center;gap:20px;cursor:pointer;list-style:none}
+.posterDisclosure summary::-webkit-details-marker{display:none}
+.posterDisclosure summary:focus-visible{outline:3px solid #15151e;outline-offset:4px}
+.posterDisclosure summary img{width:88px;height:auto;box-shadow:none;transform:none}
+.posterDisclosure summary span{display:flex;flex-direction:column;gap:10px;font-size:12px;line-height:1.5}
+.posterDisclosure summary b{font:400 28px/1 var(--font-bebas)}
+.posterDisclosure>img{display:block;width:min(100%,480px);height:auto;margin:20px auto 0;box-shadow:none;transform:none}
+.posterDisclosure[open] summary img{display:none}
+
+.luckScale{display:grid;grid-template-columns:minmax(88px,128px) 1fr 44px;gap:10px;padding:0 6px}
+.luckScale>span:nth-child(2){display:flex;justify-content:space-between}.luckScale b{font-weight:400}.luckScale>span:last-child{text-align:right}
+@media(min-width:700px){
+.luckBoard{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px 24px;align-items:start}
+.luckSelect{grid-column:1/-1}.luckScale{grid-column:1;grid-row:2}.luckBoard>ul{grid-column:1;grid-row:3}
+.luckReceipt{grid-column:2;grid-row:2/span 2;border-top:0;border-left:2px solid #15151e33;padding:8px 0 0 18px;margin:0}
+.luckReceipt>p{flex-direction:column;gap:8px}.luckReceipt dl{grid-template-columns:1fr;gap:24px}
+.luckBoard>figcaption{grid-column:1/-1}
+}
+/* Evidence replaces the former composite luck score. */
+.storySlide[data-chapter=circumstances] .storyBig{font-size:clamp(40px,6vw,66px);line-height:1}
+.storySlide[data-chapter=circumstances] .storyLine{font-size:14px}
+.seasonCircumstances{display:flex;flex-direction:column;gap:18px}
+.setbackTotals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.setbackTotals>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:6px;border-top:2px solid currentColor;padding-top:10px}
+.setbackTotals dd{margin:0;font:400 38px/1 var(--font-bebas);overflow-wrap:anywhere}.setbackTotals dt{font-size:11px;line-height:1.5}
+.coverageNote{margin:0;font-size:12px;line-height:1.6;border-left:3px solid #e10600;padding-left:12px}
+.setbackEvidence{display:flex;flex-direction:column;gap:16px}
+.setbackEvidence article{border-top:1px solid #15151e44;padding-top:14px}
+.setbackEvidence h3{font:400 28px/1.1 var(--font-bebas);margin:6px 0}
+.setbackEvidence p{font-size:13px;line-height:1.6;margin:6px 0}.setbackEvidence .evidenceRace{font-size:11px;letter-spacing:.03em;text-transform:uppercase}
+.setbackEvidence small{font-size:11px;line-height:1.5;opacity:.75}.hypothetical{border-left:2px solid #15151e55;padding-left:10px}
+.seasonCircumstances .chips button{min-height:44px}
+.reportRace{border-top:1px solid #15151e44;padding-top:8px}.reportRace summary{cursor:pointer;min-height:44px;font:13px/1.6 var(--font-mono);padding-block:10px}
+.reportRace ol{margin:0;padding:0 0 0 20px}.reportRace li{padding:8px 0;border-top:1px solid #15151e22}
+.contextList{list-style:none;padding:0;margin:0}.contextList li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #15151e33;padding:12px 0;font-size:12px;line-height:1.5}.contextList b{white-space:nowrap}
+.coverageDetails{font-size:12px;line-height:1.6}.coverageDetails summary{min-height:44px;cursor:pointer;display:flex;align-items:center;text-decoration:underline}.coverageDetails p{margin:6px 0}
