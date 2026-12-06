@@ -116,7 +116,7 @@ export function podiumTable(podiums: string[][]) {
   return [...points].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([id, pts]) => ({ id, points: pts }))
 }
 
-export const MIN_VOTES = 100
+export const MIN_VOTES = 10
 /** "You and 9% of fans…" only once a question has enough answers (spec §6). */
 export function fanShare(count: number, total: number) {
   if (total < MIN_VOTES) return null

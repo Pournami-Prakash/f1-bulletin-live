@@ -319,7 +319,7 @@ function zones(current: string) {
 }
 
 function PodiumComparison({ picks, fans, actual, label }: { picks: string[]; fans?: { id: string; points: number }[]; actual: { id: string; points: number }[]; label: (id: string) => string }) {
-  // Each ballot contributes at most 58 points. This conservatively requires at least 100 ballots for this question.
+  // Each ballot contributes at most 58 points. This requires at least MIN_VOTES ballots for this question.
   const ready = !!fans && fans.length >= 3 && fans.reduce((sum, r) => sum + r.points, 0) >= MIN_VOTES * 58
   const top = ready ? fans!.slice(0, 3) : []
   const tied = ready && fans![0].points === fans![1].points

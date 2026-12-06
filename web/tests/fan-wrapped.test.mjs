@@ -41,8 +41,8 @@ test('night alarms use the fan’s own time zone', () => {
 
 test('the Fans’ Championship scores podium votes 25, 18, 15', () => {
   assert.deepEqual(f.podiumTable([['A', 'B', 'C'], ['B', 'A']]), [{ id: 'A', points: 43 }, { id: 'B', points: 43 }, { id: 'C', points: 15 }])
-  assert.equal(f.fanShare(9, 99), null)
-  assert.equal(f.fanShare(9, 100), 9)
+  assert.equal(f.fanShare(9, 9), null)
+  assert.equal(f.fanShare(1, 10), 10)
 })
 
 test('a bracket draws the top four and spreads the rest', () => {
