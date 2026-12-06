@@ -25,7 +25,8 @@ test('driver selection finds a story instead of leading with a points table',asy
 })
 test('each chapter tells one idea in plain words and fits the card',async({page})=>{
   await page.goto('/wrapped/antonelli')
-  await expect(page.getByRole('article')).toContainText('Grands Prix with Mercedes')
+  // Approved editorial replaces the automatic season title.
+  await expect(page.getByRole('article')).toContainText('Never count him out')
   await page.getByRole('button',{name:'Let’s go',exact:true}).click()
   await expect(page.getByRole('article')).toContainText('#1 on the grid')
   await expect(page.getByRole('article')).toContainText(/points scored after starting outside the top 10/i)

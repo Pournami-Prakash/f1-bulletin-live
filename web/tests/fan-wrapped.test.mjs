@@ -146,6 +146,33 @@ test('fan results aggregate counts, podium tables and average grades', () => {
   assert.deepEqual(r.counts.duo, { 'ANT|VER': 1 })
   assert.equal(r.grades.Ferrari, 6.5)
   assert.deepEqual(r.tables.drivers[2], { id: 'NOR', points: 30 })
+  assert.deepEqual(r.podiumCounts, { drivers: 2, teams: 0, races: 0 })
+  assert.deepEqual(r.gradeCounts, { Ferrari: 2 })
+})
+
+test('ten submissions do not unlock a question or an under-sampled team grade', () => {
+  const sets = Array.from({ length: 10 }, (_, i) => ({
+    radio: 'radio-a',
+    ...(i < 9 ? { moment: 'moment-a', grades: { Ferrari: 8, Williams: 7 } } : { grades: { Williams: 9 } }),
+  }))
+  const r = f.aggregate(sets)
+  assert.equal(f.fanQuestionReady(r, 'radio'), true)
+  assert.equal(f.fanQuestionReady(r, 'moment'), false)
+  assert.equal(f.fanQuestionReady(r, 'duo'), false)
+  assert.deepEqual(f.fanGradeAverages(r), { Williams: 7.2 })
+  const tenth = f.aggregate([...sets, { moment: 'moment-b', grades: { Ferrari: 10 } }])
+  assert.equal(f.fanQuestionReady(tenth, 'moment'), true)
+  assert.equal(f.fanGradeAverages(tenth).Ferrari, 8.2)
+})
+
+test('each podium sample counts people, including partial votes, independently', () => {
+  const r = f.aggregate([
+    ...Array.from({ length: 10 }, () => ({ driverPodium: ['ANT'] })),
+    ...Array.from({ length: 9 }, () => ({ teamPodium: ['Ferrari', 'Williams', 'Mercedes'] })),
+    { racePodium: [] }, {},
+  ])
+  assert.deepEqual(r.podiumCounts, { drivers: 10, teams: 9, races: 0 })
+  assert.equal(r.tables.drivers[0].points, 250)
 })
 
 test('chaos is relative: only the wildest third of races count', () => {

@@ -34,5 +34,19 @@ class RacecraftParity(unittest.TestCase):
         self.assertTrue(all(r['gain']==0 for r in d['race_metrics']))
         self.assertEqual(sum(r['top3_laps'] for r in d['race_metrics']),d['counters']['laps_in_top3'])
 
+class PublishingReadiness(unittest.TestCase):
+    def test_results_without_winner_laps_block_publishing(self):
+        driver = dict(story='full', summary=dict(wins=1, poles=1, starts=1, dns=0, entries=1),
+                      counters=dict(laps=0, time_in_p1_min=0, laps_led=0), garage=[])
+        payload = dict(rounds=[dict(round=23, forecast=dict(version='fixture'))], drivers={'A': driver})
+        results = [dict(round=23, kind='R', driver='A', finish=1, points=25, status='Finished')]
+        data = dict(races=[dict(round=23, race_laps=58)], results=results, forecasts=[], laps=[])
+        problems, _ = builder.sanity(payload, data)
+        self.assertIn('R23: winner has no lap data; race telemetry is not ready', problems)
+        data['laps'] = [dict(round=23, driver='A', lap=1, pos=1)]
+        problems, _ = builder.sanity(payload, data)
+        self.assertNotIn('R23: winner has no lap data; race telemetry is not ready', problems)
+
+
 if __name__=='__main__':
     unittest.main()

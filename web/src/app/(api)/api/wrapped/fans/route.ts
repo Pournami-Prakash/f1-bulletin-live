@@ -16,7 +16,7 @@ const missingTable = (e: unknown) => (e as { code?: string })?.code === '42P01'
 const readResults = unstable_cache(async (season: number) => {
   const rows = await getNeonSql('read')`SELECT answers FROM fan_wrapped_answers WHERE season = ${season}`
   return aggregate(rows.map(r => r.answers as Answers))
-}, ['fan-wrapped-results'], { revalidate: 300, tags: ['fan-wrapped'] })
+}, ['fan-wrapped-results-v2-samples'], { revalidate: 300, tags: ['fan-wrapped'] })
 
 /** Fan results: counts per question. Raw answer sets never leave the server. */
 export async function GET() {
