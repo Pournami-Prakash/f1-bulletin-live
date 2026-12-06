@@ -8,12 +8,7 @@ export const contentType = 'image/png'
 const RED = '#e10600'
 const INK = '#15151e'
 const PAPER = '#f4f3ef'
-// The banner's chips, colours and tilt, with the names hidden: the fan type is the quiz's reveal.
-// Widths roughly follow the real names so the cluster keeps its shape.
-const TYPES = ['THE ???????', 'THE ????? ???????', 'THE ????????', 'THE ????? ???', 'THE ???????? ??????', 'THE ??? ?????']
-const tilt = (i: number) => (i + 1) % 3 === 0 ? -1 : i % 2 ? 2 : -2
-
-/** The Fan Wrapped banner from /wrapped, as the link preview. */
+/** The Fan Wrapped banner from /wrapped as the link preview, with a fan-type card whose name stays hidden: that is the quiz's reveal. */
 export default async function Image() {
   const [bebas, mono] = await Promise.all([googleFont('Bebas+Neue'), googleFont('JetBrains+Mono')])
   const display = bebas ? 'Bebas' : 'sans-serif'
@@ -32,8 +27,17 @@ export default async function Image() {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={PAPER} strokeWidth="2.4" strokeLinecap="square"><path d="M7 17 17 7M8 7h9v9" /></svg>
         </div>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignContent: 'center', gap: 12, flex: 1, paddingLeft: 10 }}>
-        {TYPES.map((t, i) => <span key={t} style={{ display: 'flex', fontFamily: display, fontSize: 40, lineHeight: 1, padding: '13px 18px 9px', background: i % 2 ? INK : PAPER, color: i % 2 ? PAPER : INK, transform: `rotate(${tilt(i)}deg)` }}>{t}</span>)}
+      <div style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', width: 380, padding: '30px 30px 26px', background: PAPER, color: INK, transform: 'rotate(-3deg)', boxShadow: `14px 14px 0 ${INK}` }}>
+          <span style={{ display: 'flex', fontSize: 16, letterSpacing: 3 }}>F1 WRAPPED 2026</span>
+          <span style={{ display: 'flex', fontFamily: display, fontSize: 64, lineHeight: 0.9, marginTop: 18 }}>YOUR FAN TYPE</span>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 20 }}>
+            <span style={{ display: 'flex', fontFamily: display, fontSize: 64, lineHeight: 0.9 }}>THE</span>
+            <div style={{ display: 'flex', flex: 1, height: 52, background: INK }} />
+          </div>
+          <div style={{ display: 'flex', height: 3, background: INK, marginTop: 26 }} />
+          <span style={{ display: 'flex', fontSize: 16, letterSpacing: 2, marginTop: 14 }}>REVEALED AT THE FINISH</span>
+        </div>
       </div>
     </div>,
     { ...ogSize, fonts: [
