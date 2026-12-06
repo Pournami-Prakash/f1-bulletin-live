@@ -3,14 +3,15 @@ import type { ReactNode } from 'react'
 
 export const ogSize = { width: 1200, height: 630 }
 
-/** Bebas Neue for share images, fetched as TTF; null (default font) if Google Fonts is unreachable. */
-async function bebas(): Promise<ArrayBuffer | null> {
+/** A Google font for share images, fetched as TTF; null (default font) if Google Fonts is unreachable. */
+export async function googleFont(family: string): Promise<ArrayBuffer | null> {
   try {
-    const css = await (await fetch('https://fonts.googleapis.com/css2?family=Bebas+Neue')).text()
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${family}`)).text()
     const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1]
     return url ? await (await fetch(url)).arrayBuffer() : null
   } catch { return null }
 }
+const bebas = () => googleFont('Bebas+Neue')
 
 /** The shared Wrapped share-card frame: wordmark top left, a tag top right, the page's own art below. */
 export async function wrappedImage({ bg, ink, tag, children }: { bg: string; ink: string; tag: string; children: ReactNode }) {
