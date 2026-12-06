@@ -2,7 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { load } from './load.mjs'
 
-const siteUrl = 'https://f1bulletin.pournamiprakash.dev'
+const { siteUrl, shareSiteUrl } = load('../src/lib/site-metadata.ts')
+test('Google prefers the custom domain while sharing uses the neutral Vercel address', () => {
+  assert.equal(siteUrl, 'https://f1bulletin.pournamiprakash.dev')
+  assert.equal(shareSiteUrl, 'https://f1bulletin.vercel.app')
+})
 const makeSitemap = (publicPages, data) => load('../src/app/sitemap.ts', {
   '@/lib/site-metadata': { siteUrl },
   '@/lib/wrapped-data': { WRAPPED_PUBLIC: publicPages, getWrappedSeason: async () => { if (data instanceof Error) throw data; return data } },

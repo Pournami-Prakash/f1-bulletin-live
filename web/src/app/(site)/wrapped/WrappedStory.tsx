@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ListMusic, RotateCcw, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, ListMusic, RotateCcw, X } from 'lucide-react'
 import { type Card, type WrappedStoryDriver, type WrappedRound } from '@/lib/wrapped'
 import { seasonMetrics } from '@/lib/wrapped-metrics'
+import { shareSiteUrl } from '@/lib/site-metadata'
 import { Chapter } from './WrappedChapters'
 import { SeasonCircumstances } from './fans/widgets'
 import type { FanDriver } from '@/lib/fan-wrapped'
@@ -43,6 +44,7 @@ export default function WrappedStory(props: Props) {
   const [direction, setDirection] = useState(1)
   const [instant, setInstant] = useState(false)
   const [receipts, setReceipts] = useState(false)
+  const [reportNote, setReportNote] = useState('')
   const [tracklist, setTracklist] = useState(false)
   const reducedMotion = useReducedMotion()
   const pointer = useRef<{ id: number; x: number; y: number; time: number } | null>(null)
@@ -69,6 +71,7 @@ export default function WrappedStory(props: Props) {
     setInstant(keyboard)
     setIndex(Math.max(0, Math.min(cards.length - 1, next)))
     setReceipts(false)
+    setReportNote('')
     setTracklist(false)
     stageRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [index, cards.length])
@@ -152,7 +155,11 @@ export default function WrappedStory(props: Props) {
             {card.id==='model'&&<div className={styles.receiptRaceList}>{driver.model.series.map(p=><p key={p.round}>R{p.round}: model P{p.predicted??'—'}, result P{p.finish??'—'} ({p.status}). {p.live?'Pre-race record':'Historical replay'}.</p>)}</div>}
             {(card.id==='numbers'||card.id==='what-if')&&props.setbacks&&<section className={styles.receiptSetbacks} id="setbacks" aria-labelledby="setbacks-title"><h3 id="setbacks-title">Setbacks and context, race by race</h3><SeasonCircumstances drivers={[{ code: driver.code, name: driver.name, setbacks: props.setbacks }]} race={r => props.rounds.find(x => x.round === r)?.name ?? `Round ${r}`} /></section>}
             {card.id==='numbers'&&<><dl className={styles.receiptStats}>{seasonMetrics(driver).map(m=><div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl>{mate&&<p className={styles.micro}>Main teammate qualifying head-to-head: {mate.quali.join('–')}. Median qualifying gap: {mate.median_quali_gap_ms===null?'unavailable':mate.median_quali_gap_ms+' ms'}.</p>}</>}
-            <div className={styles.receiptSource}><span>THE COVERAGE</span><p>{props.rounds.length} Grands Prix · 2026. Championship points include sprints. Lap-based measures use Grands Prix.</p><a href="https://api.jolpi.ca/ergast/f1/" target="_blank" rel="noreferrer">Results source: Jolpica F1 API <ArrowUpRight size={15} /></a></div><p className={styles.micro}>Editorial is interpretation. Model cards can include historical replays. Neither is an official driver rating.</p><a className={styles.errorLink} href={`https://github.com/Pournami-Prakash/f1-bulletin-live/issues/new?title=${encodeURIComponent('Wrapped data: '+driver.code+' / '+card.id)}`} target="_blank" rel="noreferrer">Spot an error? Report this chapter <ArrowUpRight size={14}/></a></section>}
+            <div className={styles.receiptSource}><span>THE COVERAGE</span><p>{props.rounds.length} Grands Prix · 2026. Championship points include sprints. Lap-based measures use Grands Prix.</p><a href="https://api.jolpi.ca/ergast/f1/" target="_blank" rel="noreferrer">Results source: Jolpica F1 API <ArrowUpRight size={15} /></a></div><p className={styles.micro}>Editorial is interpretation. Model cards can include historical replays. Neither is an official driver rating.</p><button type="button" className={`${styles.errorLink} ${styles.copyReport}`} onClick={async () => {
+              const details = `F1 Bulletin Wrapped 2026\nDriver: ${driver.name} (${driver.code})\nChapter: ${TITLES[card.id] ?? card.id} (${card.id})\n${shareSiteUrl}/wrapped/${driver.slug}`
+              try { await navigator.clipboard.writeText(details); setReportNote('Chapter details copied. Include them when you share feedback.') }
+              catch { setReportNote(`Mention ${driver.code} / ${card.id} when sharing feedback.`) }
+            }}>Spot an error? Copy chapter details <Copy size={14}/></button><p className={styles.micro} role="status">{reportNote}</p></section>}
         </div>
         <div className={styles.transport}>
           <button type="button" className={styles.previous} aria-label="Previous chapter" disabled={index === 0} onClick={e => goTo(index - 1, e.detail === 0)}><ArrowLeft size={19} /></button>

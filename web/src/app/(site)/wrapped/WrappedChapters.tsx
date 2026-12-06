@@ -1,6 +1,7 @@
 'use client'
 import { useState, type CSSProperties } from 'react'
 import Link from 'next/link'
+import { shareSiteUrl } from '@/lib/site-metadata'
 import { ArrowUpRight, Check, Download, Share2 } from 'lucide-react'
 import { CIRCUITS } from '@/components/circuit_paths'
 import { circuitOutlineName, ordinal, raceName, surname, type Card, type WrappedRound, type WrappedStoryDriver } from '@/lib/wrapped'
@@ -28,7 +29,7 @@ function Poster({driver,card,color,cards,rounds}:{driver:WrappedStoryDriver;card
   const [theme,setTheme]=useState<PosterStyle>('team'),[busy,setBusy]=useState(false),[message,setMessage]=useState('')
   const flex=cards.find(c=>c.id==='number-one')
   async function download(){setBusy(true);try{await savePoster(driver,theme,color,card.claim==='EDITORIAL'?card.big:null,flex??null);setMessage('Your season poster is saved.')}catch{setMessage('Couldn’t save the poster. Please try again.')}finally{setBusy(false)}}
-  async function share(){try{const url=new URL(location.href);url.search='';if(navigator.share)await navigator.share({title:driver.name+' · Wrapped 2026',url:url.href});else{await navigator.clipboard.writeText(url.href);setMessage('Story link copied.')}}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setMessage('Couldn’t share. Copy the story URL from your browser.')}}
+  async function share(){try{const url=new URL(`/wrapped/${driver.slug}`,shareSiteUrl);if(navigator.share)await navigator.share({title:driver.name+' · Wrapped 2026',url:url.href});else{await navigator.clipboard.writeText(url.href);setMessage('Story link copied.')}}catch(e){if(!(e instanceof Error&&e.name==='AbortError'))setMessage(`Couldn’t share. Use ${shareSiteUrl}/wrapped/${driver.slug}.`)}}
   return <div className={styles.recapChapter} data-poster={theme} style={{'--team':color}as CSSProperties}><div className={styles.chapterLead}><p className={styles.chapterEyebrow}>THE WHOLE SEASON / YOURS TO KEEP</p><h2 className={styles.recapHeadline}>{surname(driver.name)}.<br/>Wrapped.</h2><p className={styles.posterAward}>{card.big}</p><div className={styles.posterActions}><div className={styles.swatches} role="group" aria-label="Poster colour">{(['race','team','night']as const).map(t=><button type="button" key={t} data-swatch={t} aria-label={t+' poster'} aria-pressed={t===theme} onClick={()=>setTheme(t)}>{t===theme&&<Check size={14}/>}</button>)}</div><button type="button" className={styles.darkButton} disabled={busy} onClick={download}><Download size={15}/>{busy?'Saving…':'Save poster'}</button><button type="button" className={styles.iconButton} aria-label="Share this story" onClick={share}><Share2 size={17}/></button></div><p className={styles.shareStatus} role="status">{message||card.line}</p></div><div className={styles.posterEvidence}><SeasonChart driver={driver} rounds={rounds}/></div></div>
 }
 
