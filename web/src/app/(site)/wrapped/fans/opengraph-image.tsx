@@ -22,7 +22,7 @@ export default async function Image() {
     <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', overflow: 'hidden', background: RED, color: INK, padding: '50px 60px', fontFamily: body }}>
       <div style={{ position: 'absolute', right: -90, bottom: -170, width: 470, height: 470, borderRadius: 9999, border: `38px solid ${INK}1a`, display: 'flex' }} />
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', width: 640 }}>
-        <span style={{ display: 'flex', fontSize: 18, letterSpacing: 3.5 }}>NEW · FAN WRAPPED · ABOUT THREE MINUTES</span>
+        <span style={{ display: 'flex', fontSize: 18, letterSpacing: 3.5 }}>SIX FAN TYPES · ONE OF THEM IS YOU</span>
         <div style={{ display: 'flex', flexDirection: 'column', fontFamily: display, fontSize: 104, lineHeight: 0.9, margin: '26px 0 22px' }}>
           <span>WHAT KIND OF</span><span>F1 FAN</span><span>ARE YOU?</span>
         </div>
