@@ -1,8 +1,8 @@
 'use client'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { shareSiteUrl } from '@/lib/site-metadata'
-import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Heart, HeartCrack, HeartHandshake, Mic, Popcorn, Puzzle, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Timer, Trash2, Trophy, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Mic, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Timer, Trash2, Trophy, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import {
   alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
@@ -367,20 +367,58 @@ function emphasise(text: string) {
   return text.split(/(\d+(?: of \d+)?(?:st|nd|rd|th)?)/).map((part, i) => i % 2 ? <b key={i}>{part}</b> : part)
 }
 
-const STATUS_ART: Record<string, { Icon: LucideIcon; from: string; to: string }> = {
-  'In love': { Icon: Heart, from: '#ff5a7a', to: '#e10600' },
-  'It’s complicated': { Icon: Puzzle, from: '#c6b5f1', to: '#3671c6' },
-  'Thinking of leaving': { Icon: HeartCrack, from: '#ffb35a', to: '#ff5a7a' },
-  'Here for the drama': { Icon: Popcorn, from: '#dfff58', to: '#ff8000' },
-  'Just met': { Icon: HeartHandshake, from: '#27f4d2', to: '#64c4ff' },
+const HEART = 'M100 178C40 130 8 96 18 58C28 20 78 14 100 52C122 14 172 20 182 58C192 96 160 130 100 178Z'
+const STATUS_SHAPE: Record<string, string> = { 'In love': 'love', 'It’s complicated': 'loop', 'Thinking of leaving': 'split', 'Here for the drama': 'bolt', 'Just met': 'spark' }
+// F1 finishes: red chrome, carbon and podium silver; the bolt borrows the yellow flag.
+const PALETTES: Record<string, string[]> = {
+  love: ['#ff8a80', '#ff2b1c', '#e10600', '#9b0400'],
+  split: ['#ff6b5e', '#e10600', '#7a0300', '#2a2a33'],
+  bolt: ['#fff3a0', '#ffd400', '#ff9500', '#e10600'],
+  spark: ['#ffffff', '#e4e6ec', '#a9aeba', '#6c707c'],
+  loop: ['#e10600', '#e10600'],
 }
+const SPARKS = ['#e10600', '#ffffff', '#ff5a1f', '#ffd400', '#ff2b1c', '#f4f3ef', '#ff8a00', '#c9ccd6']
 
-/** The status screen's centrepiece: one glossy object per relationship status. */
+/** The status screen's centrepiece: an iridescent object for the status, with a colour orb, pulse rings and orbiting sparks. */
 function StatusArt({ status }: { status: string }) {
-  const art = STATUS_ART[status] ?? STATUS_ART['It’s complicated'], id = 'status-' + status.replace(/\W+/g, '')
-  return <div className={styles.statusArt} aria-hidden="true" style={{ '--from': art.from, '--to': art.to } as CSSProperties}>
-    <svg width="0" height="0" style={{ position: 'absolute' }}><defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={art.from} /><stop offset="1" stopColor={art.to} /></linearGradient></defs></svg>
-    <art.Icon fill={`url(#${id})`} stroke="#ffffffcc" strokeWidth={0.9} />
+  const shape = STATUS_SHAPE[status] ?? 'loop', uid = useId().replace(/:/g, ''), iri = `iri${uid}`, shade = `shade${uid}`, shine = `shine${uid}`
+  const solid = (d: string, cls?: string) => <g className={cls}>
+    <path d={d} fill={`url(#${iri})`} />
+    <path d={d} fill={`url(#${shade})`} />
+    <path d={d} fill="none" stroke="#ffffffb0" strokeWidth="2.5" />
+    <clipPath id={`${shine}${cls ?? ''}`}><path d={d} /></clipPath>
+    <ellipse cx="72" cy="62" rx="34" ry="18" transform="rotate(-28 72 62)" fill="#fff" opacity=".55" clipPath={`url(#${shine}${cls ?? ''})`} />
+  </g>
+  return <div className={styles.statusStage} data-shape={shape} aria-hidden="true">
+    <span className={styles.statusOrb} />
+    <span className={styles.statusRing} /><span className={styles.statusRing} />
+    <span className={styles.statusSparks}>{SPARKS.map((c, i) => { const a = i / SPARKS.length * Math.PI * 2
+      return <i key={c} style={{ '--c': c, left: `${50 + 47 * Math.cos(a)}%`, top: `${50 + 47 * Math.sin(a)}%`, animationDelay: `${i * 0.22}s` } as CSSProperties} /> })}</span>
+    <svg className={styles.statusObject} viewBox="0 0 200 200">
+      <defs>
+        <linearGradient id={iri} x1="0" y1="0" x2="1" y2="1">
+          {PALETTES[shape].map((c, i, all) => <stop key={c} offset={i / (all.length - 1)} stopColor={c} />)}
+        </linearGradient>
+        <radialGradient id={shade} cx=".5" cy=".9" r=".75"><stop offset="0" stopColor="#1a0b3d" stopOpacity=".55" /><stop offset="1" stopColor="#1a0b3d" stopOpacity="0" /></radialGradient>
+      </defs>
+      {shape === 'love' && solid(HEART, styles.beat)}
+      {shape === 'split' && <>
+        {solid('M100 52C78 14 28 20 18 58C8 96 40 130 100 178L90 140L108 112L88 84Z', styles.halfL)}
+        {solid('M100 52C122 14 172 20 182 58C192 96 160 130 100 178L90 140L108 112L88 84Z', styles.halfR)}
+      </>}
+      {shape === 'bolt' && solid('M120 14L46 114H94L78 186L156 82H106Z', styles.flicker)}
+      {shape === 'spark' && <>
+        {solid('M100 16C108 78 122 92 184 100C122 108 108 122 100 184C92 122 78 108 16 100C78 92 92 78 100 16Z', styles.twinkle)}
+        <path className={styles.twinkleSmall} d="M160 26C162 40 166 44 180 46C166 48 162 52 160 66C158 52 154 48 140 46C154 44 158 40 160 26Z" fill="#fff" />
+      </>}
+      {shape === 'loop' && <g className={styles.loop}>
+        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#f4f3ef" strokeWidth="30" strokeLinejoin="round" />
+        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#e10600" strokeWidth="30" strokeLinejoin="round" strokeDasharray="12 12" />
+        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#2a2a33" strokeWidth="20" strokeLinejoin="round" />
+        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#f4f3ef" strokeWidth="1.5" strokeDasharray="6 8" opacity=".55" />
+        <path d="M40 100C40 58 90 58 100 100C110 142 160 142 160 100C160 58 110 58 100 100C90 142 40 142 40 100Z" fill="none" stroke="#ffd400" strokeWidth="7" strokeLinecap="round" pathLength={340} strokeDasharray="1 339" className={styles.loopRun} />
+      </g>}
+    </svg>
   </div>
 }
 
