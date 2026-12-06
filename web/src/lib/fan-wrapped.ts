@@ -18,8 +18,8 @@ export type FanDriver = {
   lost_points: number; shocks: Shock[]
   setbacks?: {
     results: WrappedDriver['shape']; retirements: WrappedDriver['what_if']
-    reports: { round: number; lap: number | null; message: string }[] | null
-    circumstances: { round: number; safety_car_laps: number }[]
+    reports?: { round: number; lap: number | null; message: string }[] | null
+    circumstances?: { round: number; safety_car_laps: number }[]
   }
 }
 export type Shock = { id: string; driver: string; round: number; outcome: 'win' | 'podium'; finish: number; probability: number; voice: 'published' | 'live' | 'replay' }
@@ -332,7 +332,7 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   // Big Heart: in love with the sport and your team, and here for the people (the off-track moments and the who-would-you-take slots).
   const rel = relationship(a, p), slots = Object.keys(a.slots ?? {}).length
   const surprised = judged >= 5 && (a.lifeSkip?.length ?? 0) / judged >= 0.6
-  scores.heart = [clamp((rel.f1 === 'In love' ? 0.35 : 0) + (rel.status === 'In love' ? 0.25 : 0) + (slots >= 3 ? 0.15 : 0) + (surprised ? 0.25 : 0)), [rel.f1 === 'In love' ? 'You’re in love with F1. Still.' : '', rel.status === 'In love' && rel.team ? `And with ${rel.team}.` : '', surprised ? 'The off-track moments still surprised you. Good.' : ''].filter(Boolean)]
+  scores.heart = [clamp((rel.f1 === 'In love' ? 0.35 : 0) + (rel.status === 'In love' ? 0.25 : 0) + (slots >= 3 ? 0.15 : 0) + (surprised ? 0.25 : 0)), [rel.f1 === 'In love' ? 'You’re in love with F1. Still.' : '', rel.status === 'In love' && rel.team ? `You’re in love with ${rel.team}${rel.f1 === 'In love' ? ', too' : ''}.` : '', surprised ? 'The off-track moments still surprised you. Good.' : ''].filter(Boolean)]
 
   // A type is only claimed with evidence: a real score and at least one reason drawn from the answers.
   const ranked = FAN_TYPES.filter(([key]) => key !== 'mystery')

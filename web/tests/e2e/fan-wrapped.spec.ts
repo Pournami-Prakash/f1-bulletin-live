@@ -57,7 +57,7 @@ async function skipToResults(page: import('@playwright/test').Page) {
   for (let i = 0; i < 20 && await page.getByRole('button', { name: 'Skip', exact: true }).isVisible(); i++) {
     await page.getByRole('button', { name: 'Skip', exact: true }).click()
   }
-  await expect(page.getByRole('region', { name: 'Your Fan Wrapped' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toHaveCount(0)
 }
 
 test('replacing P1 preserves P2 and P3, and swapping never duplicates a pick', async ({ page }) => {
@@ -78,10 +78,9 @@ test('replacing P1 preserves P2 and P3, and swapping never duplicates a pick', a
 test('skipping the whole quiz invents no viewing or relationship answers', async ({ page }) => {
   await freshFan(page)
   await skipToResults(page)
-  const story = page.getByRole('region', { name: 'Your Fan Wrapped' })
-  // Only the season-evidence chapter remains before the evidence-free fan type.
-  await expect(story).not.toContainText(/hours, roughly|Your sleep|Your relationship status/)
-  await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
+  // With nothing answered there is no story to tell: straight to the evidence-free fan type.
+  await expect(page.getByText(/hours, roughly|Your sleep|Your relationship status/)).toHaveCount(0)
+  if (await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()) await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'The Mystery Fan', exact: true })).toBeVisible()
   const answers = await page.evaluate(() => JSON.parse(localStorage.getItem('f1b-fan-wrapped-2026')!).answers)
   for (const key of ['sessions', 'weekends', 'tz', 'live', 'relF1', 'relTeam']) expect(answers).not.toHaveProperty(key)
@@ -126,22 +125,18 @@ test('podium comparisons distinguish fan votes, season evidence includes missing
   } })))
   await page.goto('/wrapped/fans')
   for (let i = 0; i < 15 && !(await page.locator('article[data-chapter=drivers]').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await expect(page.getByText('You chose Verstappen. The fans put Antonelli first.', { exact: true })).toBeVisible()
+  // The headline is the finding: the championship first, the fans only once there are enough ballots.
+  await expect(page.getByText(/^The championship had Antonelli on top\. The fans put Antonelli first\.$/)).toBeVisible()
   await expect(page.getByText('2,500 vote pts', { exact: true })).toBeVisible()
-  await expect(page.getByText('Championship top three', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Championship', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await expect(page.getByText('You and the fans agree on P1.', { exact: true })).toBeVisible()
-  for (let i = 0; i < 15 && !(await page.getByLabel('Explore a driver').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await page.getByLabel('Explore a driver').selectOption('RUS')
-  const evidence = page.getByRole('region', { name: 'Season setbacks and circumstances' })
-  await expect(evidence.getByRole('definition').first()).toHaveText('3')
-  await expect(evidence.getByText('Position at retirement unavailable. No points estimate.', { exact: false })).toHaveCount(2)
-  await expect(evidence).not.toContainText(/luck score|unluckiest|luckiest/)
-  await page.getByRole('button', { name: 'Incidents & penalties', exact: true }).click()
-  await evidence.locator('summary').first().click()
-  await expect(evidence).toContainText('these are not counts of separate incidents')
-  await page.getByRole('button', { name: 'Race circumstances', exact: true }).click()
-  await expect(evidence).toContainText('not a measure of benefit or harm')
+  await expect(page.getByText(/And the fans agree with you\./)).toBeVisible()
+  // The setbacks card is one fact about the fan's P1, with a link to the full record in that driver's Wrapped.
+  for (let i = 0; i < 15 && !(await page.locator('article[data-chapter=circumstances]').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  const card = page.locator('article[data-chapter=circumstances]')
+  await expect(card).toContainText(/Verstappen’s (hardest Sunday|reliability)/)
+  await expect(card.getByRole('link', { name: /Verstappen’s Wrapped/ })).toHaveAttribute('href', /^\/wrapped\/[a-z_-]+#setbacks$/)
+  await expect(page.getByLabel('Explore a driver')).toHaveCount(0)
   for (let i = 0; i < 15 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'The answers behind your type', exact: true })).toBeVisible()
@@ -150,5 +145,21 @@ test('podium comparisons distinguish fan votes, season evidence includes missing
   await expect(poster).not.toBeVisible()
   await page.locator('summary').filter({ hasText: 'Expand your poster' }).click()
   await expect(poster).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+})
+
+test('the setbacks record lives in Driver Wrapped and opens from a #setbacks link', async ({ page }) => {
+  await page.goto('/wrapped/russell#setbacks')
+  const evidence = page.getByRole('region', { name: 'Season setbacks and circumstances' })
+  await expect(page.getByRole('heading', { name: 'Setbacks and context, race by race' })).toBeVisible()
+  await expect(evidence.getByRole('definition').first()).toHaveText('3')
+  await expect(evidence.getByText('Position at retirement unavailable. No points estimate.', { exact: false })).toHaveCount(2)
+  await expect(evidence).not.toContainText(/luck score|unluckiest|luckiest/)
+  await expect(page.getByLabel('Explore a driver')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Incidents & penalties', exact: true }).click()
+  await evidence.locator('summary').first().click()
+  await expect(evidence).toContainText('these are not counts of separate incidents')
+  await page.getByRole('button', { name: 'Race circumstances', exact: true }).click()
+  await expect(evidence).toContainText('not a measure of benefit or harm')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
 })

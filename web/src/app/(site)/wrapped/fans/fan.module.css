@@ -268,3 +268,29 @@
 .reportRace ol{margin:0;padding:0 0 0 20px}.reportRace li{padding:8px 0;border-top:1px solid #15151e22}
 .contextList{list-style:none;padding:0;margin:0}.contextList li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #15151e33;padding:12px 0;font-size:12px;line-height:1.5}.contextList b{white-space:nowrap}
 .coverageDetails{font-size:12px;line-height:1.6}.coverageDetails summary{min-height:44px;cursor:pointer;display:flex;align-items:center;text-decoration:underline}.coverageDetails p{margin:6px 0}
+/* ---------- design pass: readable body type, pinned nav, quiet secondary actions ---------- */
+.storySlide{--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+.storyLine{font:400 clamp(17px,2vw,20px)/1.45 var(--sans);max-width:52ch}
+.storyNote,.podiumComparison .storyNote,.relationshipReasons p,.sessionBreakdown+.storyNote{font:400 15px/1.5 var(--sans);opacity:.9}
+.storySlide[data-chapter=circumstances] .storyLine,.storySlide[data-chapter=luck] .storyLine{font-size:clamp(16px,1.8vw,19px)}
+.lede{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+.story{padding-bottom:0}
+.storyNav{position:sticky;bottom:0;z-index:5;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#15151e 28%)}
+.storyNav span{font-size:11px;opacity:.7}
+.podiumVerdict{font-size:clamp(24px,3vw,34px)}
+.podiumColumns[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.podiumColumns li[data-match=true]>span{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.podiumColumns li>small{font-size:11px;opacity:.75}
+.endActions{gap:10px}.endActions>*{flex:1 1 180px;justify-content:center}
+.quietLinks{display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:14px;border-top:1px solid #15151e22}
+.quietLinks button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:8px 0;min-height:40px;font:12px var(--font-mono);color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.8}
+.quietLinks button:hover{opacity:1}.quietLinks button:disabled{opacity:.4}
+.posterDisclosure summary img{width:clamp(140px,30vw,200px)}
+.typeReasons li span{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.45}
+@media(max-width:600px){.podiumColumns[data-cols="3"]{grid-template-columns:1fr 1fr}.podiumColumns[data-cols="3"]>div:last-child{grid-column:1/-1}.storyNav{margin:0 -16px}}
+.posterPreview figcaption{width:100%}.posterPreview figcaption .primary{width:100%;justify-content:center}
+/* Plain sans for reading text inside visuals; mono stays for tiny axis labels only. */
+.seasonCircumstances{--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;font-family:var(--sans,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif)}
+.alarmList,.podiumColumns h3,.podiumColumns li>small,.small,.setbackTotals dt,.coverageNote,.setbackEvidence p,.setbackEvidence small,.reportRace summary,.reportRace li,.contextList li,.coverageDetails{font-family:var(--sans,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif)}
+.podiumColumns h3{font-size:13px;letter-spacing:.02em;font-weight:600}
+.slope text{font-family:var(--sans,ui-sans-serif,system-ui,sans-serif);font-size:10.5px}.slope .axis{font-family:var(--font-mono);font-size:8px}

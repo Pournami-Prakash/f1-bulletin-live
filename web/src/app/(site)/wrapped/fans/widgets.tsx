@@ -84,7 +84,7 @@ export function AlarmClock({ calendar, tz, quiet }: { calendar: CalendarRound[];
 }
 
 /** Separate observed setbacks from context and from causes that have not been audited. */
-export function SeasonCircumstances({ drivers, mine, race }: { drivers: FanDriver[]; mine?: string; race: (round: number) => string }) {
+export function SeasonCircumstances({ drivers, mine, race }: { drivers: Pick<FanDriver, 'code' | 'name' | 'setbacks'>[]; mine?: string; race: (round: number) => string }) {
   const [picked, setPicked] = useState(mine ?? drivers[0]?.code)
   const [view, setView] = useState('setbacks')
   const d = drivers.find(d => d.code === picked) ?? drivers[0]
@@ -94,13 +94,14 @@ export function SeasonCircumstances({ drivers, mine, race }: { drivers: FanDrive
   const excluded = data?.results.filter(r => ['Did not start', 'Disqualified'].includes(r.status)) ?? []
   const unresolved = retired.filter(r => !data?.retirements.find(w => w.round === r.round)?.cause_confirmed).length
   const reports = [...new Map((data?.reports ?? []).map(r => [r.round + ':' + r.message, r])).values()]
+  const many = drivers.length > 1, circumstances = data?.circumstances ?? []
   const reportRounds = [...new Set(reports.map(r => r.round))].sort((a,b) => a-b)
   const points = [25,18,15,12,10,8,6,4,2,1]
   return <section className={styles.seasonCircumstances} aria-label="Season setbacks and circumstances">
-    <label className={styles.luckSelect}>Explore a driver<select value={d.code} onChange={e => { setPicked(e.target.value); setView('setbacks') }}>{drivers.map(d => <option key={d.code} value={d.code}>{d.name}{d.code === mine ? ' · your P1' : ''}</option>)}</select></label>
-    <div className={styles.chips} role="group" aria-label="Quick driver comparison">{drivers.slice(0,3).map(x => <button type="button" key={x.code} aria-pressed={d.code === x.code} onClick={() => { setPicked(x.code); setView('setbacks') }}>{surname(x.name)}</button>)}</div>
+    {many && <><label className={styles.luckSelect}>Explore a driver<select value={d.code} onChange={e => { setPicked(e.target.value); setView('setbacks') }}>{drivers.map(d => <option key={d.code} value={d.code}>{d.name}{d.code === mine ? ' · your P1' : ''}</option>)}</select></label>
+    <div className={styles.chips} role="group" aria-label="Quick driver comparison">{drivers.slice(0,3).map(x => <button type="button" key={x.code} aria-pressed={d.code === x.code} onClick={() => { setPicked(x.code); setView('setbacks') }}>{surname(x.name)}</button>)}</div></>}
     {!data ? <p>Race-level coverage is unavailable for this driver. Missing records are not counted as zero setbacks.</p> : <>
-      <dl className={styles.setbackTotals}><div><dt>Retirements</dt><dd>{retired.length}</dd></div><div><dt>Retirement causes unconfirmed</dt><dd>{unresolved}</dd></div><div><dt>Race-control reports</dt><dd>{data.reports === null ? 'Unavailable' : reports.length}</dd></div></dl>
+      <dl className={styles.setbackTotals}><div><dt>Retirements</dt><dd>{retired.length}</dd></div><div><dt>Retirement causes unconfirmed</dt><dd>{unresolved}</dd></div><div><dt>Race-control reports</dt><dd>{data.reports == null ? 'Unavailable' : reports.length}</dd></div></dl>
       <p className={styles.coverageNote}>Cause and impact coverage is incomplete. Missing records are never counted as zero.</p>
       <div className={styles.chips} role="group" aria-label="Evidence categories">{[['setbacks','Retirements & exclusions'],['reports','Incidents & penalties'],['context','Race circumstances']].map(([id,label]) => <button type="button" key={id} aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</div>
       <div className={styles.setbackEvidence} aria-live="polite">
@@ -113,8 +114,8 @@ export function SeasonCircumstances({ drivers, mine, race }: { drivers: FanDrive
             <small>Source: stored race result{w ? ' and lap records' : ''}.</small>
           </article>
         })}{!retired.length && !excluded.length && <p>No retirements, DNS or disqualifications recorded in this driver’s GP results. This does not mean the season had no setbacks.</p>}</>}
-        {view === 'reports' && <>{data.reports === null ? <p>Race-control reports could not be loaded. Coverage is unavailable.</p> : !reports.length ? <p>No matching incident or penalty reports found. This does not establish an incident-free season.</p> : reportRounds.map(round => <details className={styles.reportRace} key={round}><summary>R{round} · {race(round)} · {reports.filter(r => r.round === round).length} reports</summary><p>Source: stored race-control messages. Multiple reports may concern the same incident; these are not counts of separate incidents. No fault or retirement cause inferred.</p><ol>{reports.filter(r => r.round === round).map((r,i) => <li key={i}><small>{r.lap === null ? 'Lap unavailable' : `Lap ${r.lap}`}</small><p>{r.message}</p></li>)}</ol></details>)}</>}
-        {view === 'context' && <><p>Safety Car / VSC exposure is race context, not a measure of benefit or harm. Pit stops and restart effects are not isolated here.</p><ul className={styles.contextList}>{data.circumstances.map(c => <li key={c.round}><span>R{c.round} · {race(c.round)}</span><b>{c.safety_car_laps} laps</b></li>)}</ul><small>Race-wide track status; not necessarily laps this driver completed. Source: stored track-status records.</small>{!data.circumstances.length && <p>No neutralised laps available in the linked race records. Unrecorded circumstances remain unknown.</p>}</>}
+        {view === 'reports' && <>{data.reports == null ? <p>Race-control reports could not be loaded. Coverage is unavailable.</p> : !reports.length ? <p>No matching incident or penalty reports found. This does not establish an incident-free season.</p> : reportRounds.map(round => <details className={styles.reportRace} key={round}><summary>R{round} · {race(round)} · {reports.filter(r => r.round === round).length} reports</summary><p>Source: stored race-control messages. Multiple reports may concern the same incident; these are not counts of separate incidents. No fault or retirement cause inferred.</p><ol>{reports.filter(r => r.round === round).map((r,i) => <li key={i}><small>{r.lap === null ? 'Lap unavailable' : `Lap ${r.lap}`}</small><p>{r.message}</p></li>)}</ol></details>)}</>}
+        {view === 'context' && <><p>Safety Car / VSC exposure is race context, not a measure of benefit or harm. Pit stops and restart effects are not isolated here.</p><ul className={styles.contextList}>{circumstances.map(c => <li key={c.round}><span>R{c.round} · {race(c.round)}</span><b>{c.safety_car_laps} laps</b></li>)}</ul><small>Race-wide track status; not necessarily laps this driver completed. Source: stored track-status records.</small>{!circumstances.length && <p>No neutralised laps available in the linked race records. Unrecorded circumstances remain unknown.</p>}</>}
       </div>
       <details className={styles.coverageDetails}><summary>What is and isn’t verified</summary><p>Mechanical causes, driver fault, strategy losses, pit-stop delays and weather impacts have not been systematically audited. A race-control investigation does not establish fault or a retirement cause. Reports may include investigations, decisions and penalty-served messages for the same event. Hypothetical points assume a recorded position was held to the finish.</p></details>
     </>}
