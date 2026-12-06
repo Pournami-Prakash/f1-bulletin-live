@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, ListMusic, RotateCcw, X } from 'lucide-react'
 import { type Card, type WrappedStoryDriver, type WrappedRound } from '@/lib/wrapped'
 import { seasonMetrics } from '@/lib/wrapped-metrics'
-import { siteUrl } from '@/lib/site-metadata'
+import { shareSiteUrl } from '@/lib/site-metadata'
 import { Chapter } from './WrappedChapters'
 import { SeasonCircumstances } from './fans/widgets'
 import type { FanDriver } from '@/lib/fan-wrapped'
@@ -156,7 +156,7 @@ export default function WrappedStory(props: Props) {
             {(card.id==='numbers'||card.id==='what-if')&&props.setbacks&&<section className={styles.receiptSetbacks} id="setbacks" aria-labelledby="setbacks-title"><h3 id="setbacks-title">Setbacks and context, race by race</h3><SeasonCircumstances drivers={[{ code: driver.code, name: driver.name, setbacks: props.setbacks }]} race={r => props.rounds.find(x => x.round === r)?.name ?? `Round ${r}`} /></section>}
             {card.id==='numbers'&&<><dl className={styles.receiptStats}>{seasonMetrics(driver).map(m=><div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl>{mate&&<p className={styles.micro}>Main teammate qualifying head-to-head: {mate.quali.join('–')}. Median qualifying gap: {mate.median_quali_gap_ms===null?'unavailable':mate.median_quali_gap_ms+' ms'}.</p>}</>}
             <div className={styles.receiptSource}><span>THE COVERAGE</span><p>{props.rounds.length} Grands Prix · 2026. Championship points include sprints. Lap-based measures use Grands Prix.</p><a href="https://api.jolpi.ca/ergast/f1/" target="_blank" rel="noreferrer">Results source: Jolpica F1 API <ArrowUpRight size={15} /></a></div><p className={styles.micro}>Editorial is interpretation. Model cards can include historical replays. Neither is an official driver rating.</p><button type="button" className={`${styles.errorLink} ${styles.copyReport}`} onClick={async () => {
-              const details = `F1 Bulletin Wrapped 2026\nDriver: ${driver.name} (${driver.code})\nChapter: ${TITLES[card.id] ?? card.id} (${card.id})\n${siteUrl}/wrapped/${driver.slug}`
+              const details = `F1 Bulletin Wrapped 2026\nDriver: ${driver.name} (${driver.code})\nChapter: ${TITLES[card.id] ?? card.id} (${card.id})\n${shareSiteUrl}/wrapped/${driver.slug}`
               try { await navigator.clipboard.writeText(details); setReportNote('Chapter details copied. Include them when you share feedback.') }
               catch { setReportNote(`Mention ${driver.code} / ${card.id} when sharing feedback.`) }
             }}>Spot an error? Copy chapter details <Copy size={14}/></button><p className={styles.micro} role="status">{reportNote}</p></section>}

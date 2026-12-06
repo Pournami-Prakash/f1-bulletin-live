@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { load } from './load.mjs'
 
-const { siteUrl } = load('../src/lib/site-metadata.ts')
-test('the preferred search origin is the stable Vercel production address', () => {
-  assert.equal(siteUrl, 'https://f1bulletin.vercel.app')
+const { siteUrl, shareSiteUrl } = load('../src/lib/site-metadata.ts')
+test('Google prefers the custom domain while sharing uses the neutral Vercel address', () => {
+  assert.equal(siteUrl, 'https://f1bulletin.pournamiprakash.dev')
+  assert.equal(shareSiteUrl, 'https://f1bulletin.vercel.app')
 })
 const makeSitemap = (publicPages, data) => load('../src/app/sitemap.ts', {
   '@/lib/site-metadata': { siteUrl },
