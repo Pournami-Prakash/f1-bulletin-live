@@ -307,11 +307,11 @@
 @media(max-width:540px){.sculptureStage{width:260px}.storySlide[data-chapter=status]{padding:28px 20px}.typeBlock .title{font-size:60px}}
 @media(prefers-reduced-motion:reduce){.sculpture{animation:none}}
 
-.story[data-chapter=status] .storyNav{position:static;background:none}
 
 
 /* Compact data compositions: the numbers are the artwork. */
-.storyNav{position:static;background:none;padding:6px 0;margin:0}
+/* Desktop: the nav sits under the card. Phones keep it pinned so Next never scrolls away. */
+@media(min-width:601px){.storyNav{position:static;background:none;padding:6px 0;margin:0}}
 .storySlide[data-chapter=hours]{animation:none;display:flex;gap:16px;padding:26px 28px;background-image:none}
 .storySlide[data-chapter=hours] .storyBig{display:flex;align-items:baseline;gap:16px;font-size:clamp(76px,12vw,120px);line-height:.9;white-space:nowrap;animation:none}
 .storySlide[data-chapter=hours] .storyBig small{display:inline;font-size:clamp(22px,4vw,36px);letter-spacing:0}
@@ -404,3 +404,31 @@
 .identityMetrics>div{min-width:0;flex-direction:column;gap:6px}
 .identityMetrics dd{font-size:30px;line-height:1.05;overflow-wrap:anywhere}
 @media(max-width:600px){.identityMetrics{gap:12px}.identityMetrics dd{font-size:22px}}
+
+/* The chequered-flag build-up before the fan type. */
+.building{min-height:360px;justify-content:center;align-items:center;text-align:center;background:#15151e;color:#f4f3ef;border:1px solid #f4f3ef26;border-top:6px solid var(--team)}
+.buildingText{font:400 clamp(36px,8vw,56px)/1 var(--font-bebas);margin:0}
+.lights{display:flex;gap:10px}.lights i{width:26px;height:26px;border-radius:50%;background:#f4f3ef1f;animation:light .12s ease-out forwards}
+@keyframes light{to{background:#e10600;box-shadow:0 0 18px #e10600}}
+@media(prefers-reduced-motion:reduce){.lights i{animation:none}}
+
+/* Grid status: the caption, then the evidence, then the team in one quiet line. */
+.statusWhy{margin:-4px 0 0;max-width:40ch;font:400 14px/1.5 var(--sans);opacity:.75;text-wrap:pretty}
+.statusTeam{margin:0;max-width:44ch;font:400 13px/1.5 var(--sans);opacity:.7;padding-top:12px;border-top:1px solid #ffffff1f;text-wrap:pretty}
+.statusTeam i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--status,#e10600);margin-right:8px;vertical-align:1px}
+.statusTeam b{font-weight:600}
+
+/* Finale: the share card as a thumbnail beside the receipt link, and both saves side by side. */
+.posterOpen{flex-direction:row;align-items:center;gap:16px}
+.posterOpen>span{display:flex;flex-direction:column;gap:4px}.posterOpen>span>span{font:12px/1.4 var(--font-mono)}
+.posterOpen img{width:44px;height:55px;object-fit:cover;box-shadow:0 6px 14px #15151e40;transform:rotate(-2deg)}
+.posterSaves{display:flex;gap:8px;width:100%}.posterSaves>*{flex:1}
+
+/* Hours: the punchline and the estimate note stay compact so Next stays on screen. */
+.storySlide[data-chapter=hours] .storyLine{font:400 16px/1.4 var(--sans);margin:0;max-width:none}
+.storySlide[data-chapter=hours] .storyNote{font:400 11px/1.4 var(--sans);opacity:.8;margin:0}
+@media(min-width:601px){.storySlide[data-chapter=hours] .storyBig{font-size:clamp(72px,9vw,100px)}}
+.posterSaves .primary{padding-inline:10px;white-space:nowrap}
+@media(max-width:600px){.posterOpen{min-height:0;gap:12px}.posterOpen img{width:36px;height:45px}.posterOpen b{font-size:21px}.finish .posterPreview{gap:6px}}
+/* The object scales with screen height, so the evidence lines and Next stay on screen. */
+.relationshipReveal{gap:12px}.relationshipReveal .sculptureStage{width:clamp(170px,26svh,300px)}

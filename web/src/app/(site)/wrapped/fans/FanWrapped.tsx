@@ -4,13 +4,13 @@ import Link from 'next/link'
 import { shareSiteUrl } from '@/lib/site-metadata'
 import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Mic, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Trash2, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter, quizReceipt,
+  alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter, quizReceipt,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
   type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Sessions,
 } from '@/lib/fan-wrapped'
 import { ordinal, percent, surname, teamColor } from '@/lib/wrapped'
 import { AlarmClock, Choice, OddsLadder, PodiumPicker, Replay, Slope, Stepper, type Option } from './widgets'
-import { drawFanPoster, savePoster } from './fanPoster'
+import { drawFanPoster, drawShareCard, savePoster } from './fanPoster'
 import styles from './fan.module.css'
 
 const STORE = 'f1b-fan-wrapped-2026'
@@ -180,14 +180,14 @@ export default function FanWrapped(p: FanProps) {
   const fanDuo = open && fanQuestionReady(open, 'duo') ? Object.entries(open.counts.duo ?? {}).sort((m, n) => n[1] - m[1])[0]?.[0] : undefined
 
   const cards: Result[] = ([
-    a.weekends !== undefined && a.sessions && { id: 'hours', tone: 'red', eyebrow: 'Your season, on the clock', big: <><span>~{hours}</span><small>hours of F1</small></>,
+    a.weekends !== undefined && a.sessions && { id: 'hours', tone: 'red', eyebrow: 'Your season, on the clock', big: <><span>~{hours}</span><small>hours of F1</small></>, line: hoursComparison(hours, raceHours),
       body: <><ul className={styles.yardsticks} aria-label="Your hours, measured in racing">{hoursYardsticks(hours, raceHours).map(y => <li key={y.label}><b>{y.value}</b><span>{y.label}</span></li>)}</ul><dl className={styles.sessionBreakdown} aria-label="Estimated hours by session">{sessionRows.map(row => <div key={row.key}>
         <dt>{row.label}</dt><dd>{(row.minutes / 60).toLocaleString('en-GB', { maximumFractionDigits: 1 })} h</dd>
         <span aria-hidden="true"><i style={{ width: `${estimatedMinutes ? row.minutes / estimatedMinutes * 100 : 0}%` }} /></span>
-      </div>)}</dl></> },
+      </div>)}</dl><p className={styles.storyNote}>An estimate from {weekends} of {raced.length} weekends, mostly {a.live === false ? 'on catch-up' : 'live'}. Rounded.</p></> },
     a.tz && { id: 'alarms', tone: 'ink', eyebrow: `Race starts so far, in ${tz.replace(/_/g, ' ')}`, big: <><CountUp to={night} /><small>{night === 1 ? 'alarm' : 'alarms'}</small></>, line: night >= 5 ? 'Your alarm deserves a podium.' : night ? 'Your sleep mostly survived.' : 'Every race at a civilised hour. Lucky you.',
       body: <AlarmClock calendar={raced} tz={tz} quiet /> },
-    top && { id: 'drivers', tone: 'team', eyebrow: 'Your driver of the year', big: surname(top.name), line: top.hook,
+    top && { id: 'drivers', tone: 'team', eyebrow: 'Your driver of the year', big: surname(top.name), line: <>{surname(top.name)}’s season in one line: {top.hook}.</>,
       body: <><dl className={styles.driverNumbers}><div><dt>Championship</dt><dd>P{top.position}</dd></div><div><dt>Season points</dt><dd>{top.points}</dd></div>{share('driverP1', top.code) !== null && <div><dt>Fans’ P1 vote</dt><dd>{share('driverP1', top.code)}%</dd></div>}</dl><PodiumComparison picks={a.driverPodium!} fans={open?.tables.drivers} votes={open?.podiumCounts?.drivers} actual={[...p.drivers].sort((x, y) => x.position - y.position).slice(0, 3).map(d => ({ id: d.code, points: d.points }))} label={c => surname(name(c))} />
         <Link className={styles.action} href={`/wrapped/${top.slug}`}>Open {surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link></> },
     tipped && { id: 'tip', tone: 'lilac', eyebrow: 'Your pre-season call', big: tipOff === 0 ? 'Called it' : `Off by ${tipOff}`, line: <>You backed {surname(tipped.name)} to finish {ordinal(a.tip!.guess)}. They finished <b>{ordinal(tipped.position)}</b>.{tipOff === 0 ? ' Exactly.' : tipOff <= 2 ? ' Close.' : ' Bold, though.'}</> },
@@ -286,7 +286,16 @@ export default function FanWrapped(p: FanProps) {
       ...(!top && a.slots?.roadTrip ? [{ value: surname(name(a.slots.roadTrip)), label: 'Your road-trip partner' }] : []),
       ...(!a.racePodium?.length && a.slots?.karaoke ? [{ value: surname(name(a.slots.karaoke)), label: 'Your karaoke partner' }] : []),
       ...(!a.teamPodium?.length && a.slots?.quiz ? [{ value: surname(name(a.slots.quiz)), label: 'Your pub-quiz partner' }] : []),
-    ]} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, receipt: quizReceipt(a, p).filter(row => row.items.length > 0 || questions.some(q => q.id === row.id)), color: typeColor })}>
+    ]} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, receipt: quizReceipt(a, p).filter(row => row.items.length > 0 || questions.some(q => q.id === row.id)), color: typeColor })}
+      share={() => drawShareCard({ main, dash, color: typeColor, tile: TYPE_SCENES[main.key], rows: [
+        // Four favourites at most, the ones people actually compare.
+        ...(top ? [{ label: 'Driver', value: surname(top.name) }] : []),
+        ...(a.teamPodium?.length ? [{ label: 'Team', value: a.teamPodium[0] }] : []),
+        ...(a.racePodium?.length ? [{ label: 'Race', value: short(a.racePodium[0]) }] : []),
+        ...(a.weekends !== undefined && a.sessions ? [{ label: 'Hours of F1', value: `~${hours}` }] : []),
+        ...(a.slots?.roadTrip ? [{ label: 'Road trip', value: surname(name(a.slots.roadTrip)) }] : []),
+        ...(a.tip ? [{ label: 'Pre-season pick', value: surname(name(a.tip.driver)) }] : []),
+      ].slice(0, 4) })}>
       <div className={styles.endActions}>
         <button type="button" className={styles.primary} onClick={async () => { const text = `I’m ${main.title}${dash ? ` with a dash of ${dash.title}` : ''}. What kind of F1 fan are you?`; const url = shareSiteUrl + '/wrapped/fans'; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Copied. Paste it anywhere.') } } catch { /* share closed */ } }}><Share2 size={16} /> Share</button>
         {top && <Link className={styles.action} href={`/wrapped/${top.slug}`}>{surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link>}
@@ -372,8 +381,8 @@ const STATUS_SCENES: Record<string, { tile: number; line: string }> = {
   'Flyaway Faithful': { tile: 4, line: 'Wrong time zone. Right obsession.' },
   'Chaos Contract': { tile: 3, line: 'You came for the racing. You stayed for the plot twists.' },
   'Sunday Seat': { tile: 5, line: 'See you on Sunday. The rest can wait.' },
-  'Pit Wall Observer': { tile: 14, line: 'Not watching every lap. Still part of the conversation.' },
-  'Flexible Contract': { tile: 15, line: 'No exclusive contract. F1 fits around you.' },
+  'Pit Wall Observer': { tile: 15, line: 'Not watching every lap. Still part of the conversation.' },
+  'Flexible Contract': { tile: 1, line: 'No exclusive contract. F1 fits around you.' },
   'Contract Undisclosed': { tile: 6, line: 'Some things stay between you and the paddock.' },
 }
 const TYPE_SCENES: Record<FanTypeKey, number> = { loyalist: 7, chaos: 3, optimist: 12, tough: 13, neutral: 14, analyst: 8, owl: 4, underdog: 10, prophet: 9, heart: 11, mystery: 6 }
@@ -387,6 +396,9 @@ function RelationshipReveal({ rel }: { rel: ReturnType<typeof relationship> }) {
   return <div className={styles.relationshipReveal}>
     <FanSculpture tile={scene.tile} />
     <p className={styles.statusCaption}>{scene.line}</p>
+    <p className={styles.statusWhy}>{rel.f1Why}</p>
+    {rel.team && rel.status && <p className={styles.statusTeam} style={{ '--status': teamColor(rel.team) } as CSSProperties}>
+      <i aria-hidden="true" />{rel.status === rel.f1 ? 'Same deal with your team. ' : <>Team status: <b>{rel.status}</b>. </>}{rel.why}</p>}
   </div>
 }
 
@@ -407,16 +419,29 @@ function CountUp({ to }: { to: number }) {
 
 const noMotion = (cb: () => void) => { const m = window.matchMedia('(prefers-reduced-motion: reduce)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
 
-/** A bold object-led reveal; calculation stays behind the scenes. */
-function FanTypeReveal({ main, dash, typeColor, poster, metrics, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; metrics: { value: string; label: string }[]; children: ReactNode }) {
+/** The chequered flag: a short lights-out build-up, then the type, a 4:5 share card and the full receipt. */
+function FanTypeReveal({ main, dash, typeColor, poster, share, metrics, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; share: () => Promise<string>; metrics: { value: string; label: string }[]; children: ReactNode }) {
+  const reduced = useSyncExternalStore(noMotion, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false)
+  const [built, setBuilt] = useState(false)
+  const ready = built || reduced
+  useEffect(() => { const t = window.setTimeout(() => setBuilt(true), 1400); return () => window.clearTimeout(t) }, [])
   const posterDialog = useRef<HTMLDialogElement>(null)
-  const [url, setUrl] = useState<string | null>(null), [failed, setFailed] = useState(false)
+  const [url, setUrl] = useState<string | null>(null), [card, setCard] = useState<string | null>(null), [failed, setFailed] = useState(false)
   const key = main.key + (dash?.key ?? '')
   useEffect(() => {
-    let live = true, made: string | null = null
-    poster().then(u => { made = u; if (live) setUrl(u); else URL.revokeObjectURL(u) }).catch(() => { if (live) setFailed(true) })
-    return () => { live = false; if (made) URL.revokeObjectURL(made) }
-  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!ready) return
+    let live = true
+    const made: string[] = []
+    const keep = (set: (u: string) => void) => (u: string) => { made.push(u); if (live) set(u) }
+    poster().then(keep(setUrl)).catch(() => { if (live) setFailed(true) })
+    share().then(keep(setCard)).catch(() => { /* the receipt still works without the share card */ })
+    return () => { live = false; made.forEach(u => URL.revokeObjectURL(u)) }
+  }, [ready, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ready) return <section className={`${styles.card} ${styles.building}`} aria-live="polite">
+    <p className={styles.eyebrow}>THE CHEQUERED FLAG</p>
+    <p className={styles.buildingText}>Calculating your fan type…</p>
+    <div className={styles.lights} aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} style={{ animationDelay: `${i * 0.22}s` }} />)}</div>
+  </section>
   return <section className={`${styles.card} ${styles.finish}`} aria-labelledby="fan-type" style={{ '--type': typeColor } as CSSProperties}>
     <div className={styles.typeBlock}>
       <p className={styles.eyebrow}>YOUR FAN TYPE</p>
@@ -427,14 +452,21 @@ function FanTypeReveal({ main, dash, typeColor, poster, metrics, children }: { m
     </div>
     <figure className={styles.posterPreview}>
       {url ? <>
-        <button type="button" className={styles.posterOpen} onClick={() => posterDialog.current?.showModal()}><b>Your whole season, to keep.</b><span>Preview all your picks ↗</span></button>
+        <button type="button" className={styles.posterOpen} onClick={() => posterDialog.current?.showModal()}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a local canvas export */}
+          {card && <img src={card} alt="" width={108} height={135} />}
+          <span><b>Your whole season, to keep.</b><span>Preview all your picks ↗</span></span>
+        </button>
         <dialog ref={posterDialog} className={styles.posterDialog} aria-label="Your complete Fan Wrapped poster">
           <button type="button" className={styles.closePoster} onClick={() => posterDialog.current?.close()}>Close poster ×</button>
           {/* eslint-disable-next-line @next/next/no-img-element -- a local canvas export */}
           <img src={url} alt={`Your Fan Wrapped poster: ${main.title}`} width={1600} />
         </dialog>
       </> : <p role="status">{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</p>}
-      <figcaption><button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url)}><Download size={16} /> Save my poster</button></figcaption>
+      <figcaption className={styles.posterSaves}>
+        <button type="button" className={styles.primary} disabled={!card} onClick={() => card && savePoster(card, 'fan-wrapped-2026-card.png')}><Download size={16} /> Share card</button>
+        <button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url)}><Download size={16} /> Save my poster</button>
+      </figcaption>
     </figure>
     {children}
   </section>

@@ -289,11 +289,11 @@ export const FAN_TYPES = [
   ['optimist', 'The Optimist', 'Every team is one upgrade away. You believe.'],
   ['tough', 'The Tough Marker', 'An 8 from you is a championship.'],
   ['neutral', 'The Neutral', 'You just love good racing.'],
-  ['analyst', 'The Analyst', 'You watch practice. On purpose.'],
+  ['analyst', 'The Analyst', 'You watched FP2. On purpose.'],
   ['owl', 'The Night Owl', 'Your sleep schedule has a championship of its own.'],
   ['underdog', 'The Underdog Backer', 'You back the midfield. Respect.'],
-  ['prophet', 'The Prophet', 'According to your answers, you called it. Go on, take the credit.'],
-  ['heart', 'The Big Heart', 'The people in the paddock are part of your Sunday, too.'],
+  ['prophet', 'The Prophet', 'You saw it coming. Insufferable, but correct.'],
+  ['heart', 'The Big Heart', 'You’re here for the people, not just the points.'],
   ['mystery', 'The Mystery Fan', 'You kept your cards close. Answer a few more and we’ll read you properly.'],
 ] as const
 export type FanTypeKey = typeof FAN_TYPES[number][0]
@@ -394,6 +394,9 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const [key, title, line] = FAN_TYPES.find(t => t[0] === 'mystery')!
   return [{ key, title, line, score: 0, reasons: ['Not enough of your answers point one way yet.'] }]
 }
+/** A moment's stat is already told when every number in it appears in its sentence. */
+const statInText = (stat: string, text: string) => { const nums = stat.match(/\d+/g); return !!nums && nums.every(n => new RegExp(`\\b${n}\\b`).test(text)) }
+
 /** A literal receipt of quiz selections, independent of either inferred result. */
 export function quizReceipt(a: Answers, p: FanProps): { id: string; title: string; items: string[] }[] {
   const name = (code: string) => p.drivers.find(d => d.code === code)?.name ?? code
@@ -416,7 +419,7 @@ export function quizReceipt(a: Answers, p: FanProps): { id: string; title: strin
     { id: 'tip', title: 'Before the season, who did you back?', items: a.tip ? [`${name(a.tip.driver)}: predicted ${ordinal(a.tip.guess)}`] : [] },
     { id: 'teams', title: 'Team of the year', items: podium(a.teamPodium) },
     { id: 'races', title: 'Race of the year', items: podium(a.racePodium?.map(race)) },
-    { id: 'moment', title: 'Moment of the season', items: a.moment ? [moment ? `${race(moment.round)}: ${moment.stat}. ${moment.text}` : 'Selection no longer available'] : [] },
+    { id: 'moment', title: 'Moment of the season', items: a.moment ? [moment ? `${race(moment.round)}: ${statInText(moment.stat, moment.text) ? moment.text : `${moment.stat}. ${moment.text}`}` : 'Selection no longer available'] : [] },
     { id: 'shock', title: 'The result you didn’t see coming', items: a.shock ? [shock ? `${name(shock.driver)} ${shock.outcome === 'win' ? 'wins' : 'on the podium'}: ${race(shock.round)}` : 'Selection no longer available'] : [] },
     { id: 'radio', title: 'Radio message of the year', items: a.radio ? [radio ? `“${radio.text}”${radio.speaker ? ` — ${radio.speaker}` : ''}` : 'Selection no longer available'] : [] },
     { id: 'life', title: 'Off the track: did you see it coming?', items: [...life(a.lifeKeep, 'Saw it coming'), ...life(a.lifeSkip, 'No way')] },

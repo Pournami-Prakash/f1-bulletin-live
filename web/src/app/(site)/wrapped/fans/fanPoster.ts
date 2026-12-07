@@ -74,7 +74,59 @@ export async function drawFanPoster({ answers, main, dash, hours, color, receipt
   return URL.createObjectURL(blob)
 }
 
-export function savePoster(url: string) {
+/** Download a poster or share card URL made above. */
+export function savePoster(url: string, file = 'fan-wrapped-2026.png') {
   const link = document.createElement('a')
-  link.href = url; link.download = 'fan-wrapped-2026.png'; link.click()
+  link.href = url; link.download = file; link.click()
+}
+
+type ShareInput = { main: FanTypeResult; dash?: FanTypeResult; color: string; tile: number; rows: { label: string; value: string }[] }
+const SPRITE = '/images/wrapped/fan-sculptures-v1.webp'
+
+/** 4:5 share card (1080×1350, the feed size for Instagram, X and Threads): the object, the type, four favourites. */
+export async function drawShareCard({ main, dash, color, tile, rows }: ShareInput) {
+  await document.fonts.ready
+  const W = 1080, H = 1350, margin = 72, ink = '#15151e'
+  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H
+  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Poster rendering unavailable')
+  const display = getComputedStyle(document.documentElement).getPropertyValue('--font-bebas').trim() || 'sans-serif'
+  ctx.fillStyle = color === '#888888' ? '#f4f3ef' : color; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#ffffff33'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = ink
+  for (let x = 0; x < 27; x++) for (let y = 0; y < 2; y++) if ((x + y) % 2 === 0) ctx.fillRect(x * 40, y * 20, 40, 20)
+  // Text shrinks until it fits its box; `centre` places it in the middle of that box.
+  const text = (value: string, x: number, y: number, size: number, face: string, max: number, centre = false) => {
+    ctx.font = `${size}px ${face}`
+    while (ctx.measureText(value).width > max && size > 14) { size -= 2; ctx.font = `${size}px ${face}` }
+    ctx.fillText(value, centre ? x + (max - ctx.measureText(value).width) / 2 : x, y)
+  }
+  const full = W - margin * 2
+  text('FAN WRAPPED 2026', margin, 96, 22, 'sans-serif', full, true)
+  // The type's object is the hero; the card still reads without it.
+  const art = 400
+  try {
+    const img = new Image(); img.src = SPRITE; await img.decode()
+    const cell = img.naturalWidth / 4
+    ctx.drawImage(img, (tile % 4) * cell, Math.floor(tile / 4) * cell, cell, cell, (W - art) / 2, 120, art, art)
+  } catch { /* no artwork */ }
+  ctx.fillStyle = ink
+  text(main.title.toUpperCase(), margin, 680, 150, display, full, true)
+  text(main.line, margin, 748, 34, 'sans-serif', full, true)
+  if (dash) text(`+ A DASH OF ${dash.title.toUpperCase()}`, margin, 800, 30, display, full, true)
+  // Up to four favourites, never the same name twice. A lone or odd last favourite takes the full width.
+  const seen = new Set<string>()
+  const shown = rows.filter(r => !seen.has(r.value) && seen.add(r.value)).slice(0, 4)
+  const top = 870, half = full / 2, cellH = 180
+  if (shown.length) ctx.fillRect(margin, top, full, 3)
+  shown.forEach(({ label, value }, i) => {
+    const wide = i === shown.length - 1 && i % 2 === 0
+    const w = wide ? full : half, x = margin + (wide ? 0 : (i % 2) * half), y = top + Math.floor(i / 2) * cellH
+    if (i % 2) ctx.fillRect(x - 1, y + 24, 2, cellH - 48)
+    if (i >= 2 && i % 2 === 0) ctx.fillRect(margin, y, full, 2)
+    text(label.toUpperCase(), x + 24, y + 58, 22, 'sans-serif', w - 48, wide)
+    text(value.toUpperCase(), x + 24, y + 140, 76, display, w - 48, wide)
+  })
+  text('f1bulletin.vercel.app/wrapped/fans', margin, H - 44, 22, 'sans-serif', full, true)
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Export failed')), 'image/png'))
+  return URL.createObjectURL(blob)
 }
