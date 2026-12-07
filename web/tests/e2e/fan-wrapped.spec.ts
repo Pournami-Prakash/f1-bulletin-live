@@ -46,8 +46,8 @@ test('a fan answers the quiz first, then taps through their results story to the
   // The story: hours first, the fan's driver pick, then on to the fan type.
   await expect(page.getByRole('heading', { name: /hours/i })).toBeVisible()
   await page.keyboard.press('ArrowRight')
-  for (let i = 0; i < 20 && !(await page.getByText(/season in one line/).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await expect(page.getByText(/season in one line/)).toBeVisible()
+  for (let i = 0; i < 20 && !(await page.locator('article[data-chapter=drivers]').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.locator('article[data-chapter=drivers]')).toBeVisible()
   for (let i = 0; i < 20 && !(await page.getByRole('button', { name: /Your fan type/ }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: /Your fan type/ }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(/^The /)
@@ -97,7 +97,7 @@ test('skipping the whole quiz invents no viewing or relationship answers', async
   await freshFan(page)
   await skipToResults(page)
   // With nothing answered there is no story to tell: straight to the evidence-free fan type.
-  await expect(page.getByText(/hours, roughly|Your sleep|Your relationship status/)).toHaveCount(0)
+  await expect(page.getByText(/hours, roughly|Your sleep|Your relationship status|Your F1 status/)).toHaveCount(0)
   if (await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()) await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'The Mystery Fan', exact: true })).toBeVisible()
   const answers = await page.evaluate(() => JSON.parse(localStorage.getItem('f1b-fan-wrapped-2026')!).answers)
@@ -144,11 +144,11 @@ test('podium comparisons distinguish fan votes, season evidence includes missing
   await page.goto('/wrapped/fans')
   for (let i = 0; i < 15 && !(await page.locator('article[data-chapter=drivers]').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
   // The headline is the finding: the championship first, the fans only once there are enough ballots.
-  await expect(page.getByText(/^The championship had Antonelli on top\. The fans put Antonelli first\.$/)).toBeVisible()
+  await expect(page.getByText('Season points', { exact: true })).toBeVisible()
   await expect(page.getByText('2,500 vote pts', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Championship', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await expect(page.getByText(/And the fans agree with you\./)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Fans’ vote', exact: true })).toBeVisible()
   // The setbacks card is one fact about the fan's P1, with a link to the full record in that driver's Wrapped.
   for (let i = 0; i < 15 && !(await page.locator('article[data-chapter=circumstances]').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
   const card = page.locator('article[data-chapter=circumstances]')
@@ -157,11 +157,11 @@ test('podium comparisons distinguish fan votes, season evidence includes missing
   await expect(page.getByLabel('Explore a driver')).toHaveCount(0)
   for (let i = 0; i < 15 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'The answers behind your type', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'The answers behind your type' })).toHaveCount(0)
   const poster = page.getByRole('img', { name: /Your Fan Wrapped poster/ })
   await expect(page.getByRole('button', { name: 'Save my poster' })).toBeEnabled()
   await expect(poster).not.toBeVisible()
-  await page.locator('summary').filter({ hasText: 'Expand your poster' }).click()
+  await page.getByText('Preview all your picks', { exact: false }).click()
   await expect(poster).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
 })
@@ -180,4 +180,218 @@ test('the setbacks record lives in Driver Wrapped and opens from a #setbacks lin
   await page.getByRole('button', { name: 'Race circumstances', exact: true }).click()
   await expect(evidence).toContainText('not a measure of benefit or harm')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+})
+
+test('full-season fans get a relationship from their picks, without a reasons panel', async ({ page }, testInfo) => {
+  await page.route('**/api/wrapped/fans', r => r.fulfill({ json: { available: false } }))
+  await page.addInitScript(() => localStorage.setItem('f1b-fan-wrapped-2026', JSON.stringify({
+    id: crypto.randomUUID(), step: 999, card: 0, locked: [],
+    answers: { weekends: 23, live: false, sessions: { race: true, qualifying: true, practice: false, sprint: false }, teamPodium: ['Mercedes', 'Ferrari', 'McLaren'], social: 'Williams', grades: { Mercedes: 9 } },
+  })))
+  await page.goto('/wrapped/fans')
+  for (let i = 0; i < 5 && !(await page.getByRole('heading', { name: 'Free Agent' }).isVisible()); i++) {
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Free Agent' })).toBeVisible()
+  await expect(page.getByText('Your picks cross garage lines. No exclusive deal.')).toBeVisible()
+  await expect(page.getByText('YOUR SUNDAYS, ACCOUNTED FOR')).toHaveCount(0)
+  const caption = page.getByText('Your picks cross garage lines. No exclusive deal.')
+  const bounds = await caption.boundingBox()
+  const cardBounds = await page.locator('article[data-chapter=status]').boundingBox()
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(cardBounds!.y + cardBounds!.height)
+  const nav = await page.getByRole('button', { name: 'Previous', exact: true }).boundingBox()
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(nav!.y)
+
+  await expect(page.getByText(/LIVE TRACE/)).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('relationship.png'), fullPage: true, animations: 'disabled' })
+})
+
+test('fan type reveals its object and secondary type without listing reasons', async ({ page }, testInfo) => {
+  await page.route('**/api/wrapped/fans', r => r.fulfill({ json: { available: false } }))
+  await page.addInitScript(() => localStorage.setItem('f1b-fan-wrapped-2026', JSON.stringify({
+    id: crypto.randomUUID(), step: 999, card: 999, locked: [],
+    answers: { weekends: 23, live: false, sessions: { race: true, qualifying: true, practice: true, sprint: true }, slots: { roadTrip: 'ANT', karaoke: 'VER', quiz: 'NOR' }, radio: 'example', relF1: 'Free Agent' },
+  })))
+  await page.addInitScript(() => {
+    const words: string[] = []
+    ;(window as typeof window & { posterWords: string[] }).posterWords = words
+    const original = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+      words.push(text)
+      if (maxWidth === undefined) original.call(this, text, x, y)
+      else original.call(this, text, x, y, maxWidth)
+    }
+  })
+  await page.goto('/wrapped/fans')
+  await expect(page.getByRole('heading', { name: 'The Analyst', exact: true })).toBeVisible()
+  expect(await page.getByRole('heading', { name: 'The Analyst', exact: true }).evaluate(el => getComputedStyle(el).whiteSpace === 'nowrap' && el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  const footer = await page.getByRole('button', { name: 'Delete my answers', exact: true }).boundingBox()
+  expect(footer!.y + footer!.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+  await expect(page.getByText('Calculating your fan type…')).toHaveCount(0)
+  await expect(page.getByText('You watch practice and qualifying.', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/With a dash of/)).toBeVisible()
+  await expect(page.getByText('You gave yourself away')).toHaveCount(0)
+  const art = await page.request.get('/images/wrapped/fan-sculptures-v1.webp')
+  expect(art.status()).toBe(200)
+  expect(art.headers()['content-type']).toContain('image/webp')
+  await expect(page.getByRole('button', { name: 'Save my poster' })).toBeEnabled()
+  const posterWords = await page.evaluate(() => (window as typeof window & { posterWords: string[] }).posterWords)
+  expect(posterWords).toContain('THE ANALYST')
+  expect(posterWords.join(' ')).not.toMatch(/RELATIONSHIP|FREE AGENT|GRID STATUS/)
+  expect(posterWords.join(' ')).toContain('Road trip:')
+  expect(posterWords.join(' ')).toContain('Karaoke night:')
+  expect(posterWords.join(' ')).toContain('Pub quiz:')
+  expect(posterWords.join(' ')).toContain('Not answered')
+  await expect(page.getByText('Your full quiz receipt', { exact: true })).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('fan-type.png'), fullPage: true, animations: 'disabled' })
+})
+
+test('hours and driver results fit the viewport with metrics instead of oversized decoration', async ({ page }, testInfo) => {
+  await page.route('**/api/wrapped/fans', r => r.fulfill({ json: { available: true, data: {
+    total: 100, counts: { driverP1: { NOR: 30, ANT: 70 } }, grades: {}, gradeCounts: {},
+    podiumCounts: { drivers: 100, teams: 0, races: 0 },
+    tables: { drivers: [{ id: 'ANT', points: 723 }, { id: 'VER', points: 623 }, { id: 'RUS', points: 382 }], teams: [], races: [] },
+  } } }))
+  await page.addInitScript(() => localStorage.setItem('f1b-fan-wrapped-2026', JSON.stringify({
+    id: crypto.randomUUID(), step: 999, card: 0, locked: [], answers: {
+      weekends: 23, live: true, sessions: { practice: true, qualifying: true, sprint: true, race: true }, driverPodium: ['NOR', 'LEC', 'SAI'],
+    },
+  })))
+  await page.goto('/wrapped/fans')
+  await expect(page.getByRole('heading', { name: /hours of F1/ })).toBeVisible()
+  await expect(page.getByText(/Estimated from|Session totals are rounded/)).toHaveCount(0)
+  await expect(page.locator('article[data-chapter=hours] > svg')).toHaveCount(0)
+  const viewport = page.viewportSize()!
+  const bottom = async () => { const box = await page.getByRole('button', { name: 'Next', exact: true }).boundingBox(); return box!.y + box!.height }
+  expect(await bottom()).toBeLessThanOrEqual(viewport.height)
+  await page.screenshot({ path: testInfo.outputPath('hours.png'), fullPage: true, animations: 'disabled' })
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Norris', exact: true })).toBeVisible()
+  await expect(page.getByText('Season points', { exact: true })).toBeVisible()
+  await expect(page.locator('article[data-chapter=drivers] > svg')).toHaveCount(0)
+  expect(await bottom()).toBeLessThanOrEqual(viewport.height)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('driver.png'), fullPage: true, animations: 'disabled' })
+})
+
+test('the complete poster retains every pick and keeps all drawn text inside its canvas', async ({ page }, testInfo) => {
+  const { readFileSync } = await import('node:fs')
+  const lists = JSON.parse(readFileSync(new URL('../../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
+  const life = lists.life.filter((item: { approved: boolean }) => item.approved).slice(0, 10)
+  const radio = lists.radio.find((item: { approved: boolean }) => item.approved)
+  const moment = lists.moments.find((item: { approved: boolean }) => item.approved)
+  await page.route('**/api/wrapped/fans', r => r.fulfill({ json: { available: false } }))
+  await page.addInitScript(answers => {
+    localStorage.setItem('f1b-fan-wrapped-2026', JSON.stringify({ id: crypto.randomUUID(), step: 999, card: 999, locked: [], answers }))
+    type Mark = { text: string; x: number; y: number; width: number; canvasWidth: number; canvasHeight: number }
+    const marks: Mark[] = []
+    ;(window as typeof window & { posterMarks: Mark[] }).posterMarks = marks
+    const original = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+      marks.push({ text, x, y, width: this.measureText(text).width, canvasWidth: this.canvas.width, canvasHeight: this.canvas.height })
+      original.call(this, text, x, y)
+    }
+  }, {
+    weekends: 23, live: true, tz: 'Europe/London', sessions: { practice: true, qualifying: true, sprint: true, race: true },
+    driverPodium: ['NOR', 'LEC', 'SAI'], teamPodium: ['McLaren', 'Ferrari', 'Williams'], racePodium: [1, 2, 3],
+    tip: { driver: 'ANT', guess: 1 }, radio: radio.id, moment: moment.id, social: 'Williams',
+    grades: { McLaren: 10, Ferrari: 9, Williams: 8, Mercedes: 7, 'Red Bull Racing': 6, Haas: 5 },
+    lifeKeep: life.slice(0, 5).map((item: { id: string }) => item.id), lifeSkip: life.slice(5).map((item: { id: string }) => item.id),
+    slots: { roadTrip: 'ANT', karaoke: 'VER', quiz: 'NOR' },
+  })
+  await page.goto('/wrapped/fans')
+  await expect(page.getByRole('button', { name: 'Save my poster' })).toBeEnabled()
+  const finale = page.locator('section[aria-labelledby=fan-type]')
+  await expect(finale.locator('dl')).toContainText('Your driver of the yearNorris')
+  await expect(finale.locator('dl')).toContainText('Your team of the yearMcLaren')
+  await expect(finale.locator('dl')).not.toContainText('teams graded')
+  const marks = await page.evaluate(() => (window as typeof window & { posterMarks: { text: string; x: number; y: number; width: number; canvasWidth: number; canvasHeight: number }[] }).posterMarks)
+  const text = marks.map(mark => mark.text).join(' ')
+  for (const value of ['P3: Carlos Sainz', 'P3: Williams', 'McLaren: 10/10', 'Haas: 5/10', 'Saw it coming:', 'No way:', 'Karaoke night:', radio.text]) expect(text).toContain(value)
+  expect(text).not.toMatch(/GRID STATUS|RELATIONSHIP WITH F1/)
+  for (const mark of marks) {
+    expect(mark.x).toBeGreaterThanOrEqual(0)
+    expect(mark.x + mark.width).toBeLessThanOrEqual(mark.canvasWidth)
+    expect(mark.y).toBeLessThan(mark.canvasHeight)
+  }
+  await page.getByText('Preview all your picks', { exact: false }).click()
+  const poster = page.getByRole('img', { name: /Your Fan Wrapped poster/ })
+  await expect(poster).toBeVisible()
+  await page.getByRole('button', { name: 'Close poster ×', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save my poster' }).click()
+  const download = await downloadPromise
+  await download.saveAs(testInfo.outputPath('complete-poster.png'))
+})
+
+const pngSize = (bytes: Buffer) => ({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) })
+const finished = (answers: object, card = 0) => JSON.stringify({ id: crypto.randomUUID(), step: 999, card, locked: [], answers })
+
+test('fans see where they sit among other fans, and how common their type is', async ({ page }) => {
+  const counts = { weekends: { 23: 2, 10: 18 }, raceP1: { 1: 1, 2: 19 }, teamP1: { McLaren: 12, Ferrari: 8 }, type: { analyst: 3, owl: 17 } }
+  await page.route('**/api/wrapped/fans', r => r.request().method() === 'GET'
+    ? r.fulfill({ json: { available: true, data: { total: 20, counts, grades: {}, gradeCounts: {}, podiumCounts: { drivers: 0, teams: 20, races: 20 }, tables: { drivers: [], teams: [], races: [] } } } })
+    : r.abort())
+  await page.addInitScript(s => localStorage.setItem('f1b-fan-wrapped-2026', s), finished({ weekends: 23, live: true, sessions: { practice: true, qualifying: true, sprint: true, race: true }, racePodium: [1, 2, 3], teamPodium: ['McLaren', 'Ferrari', 'Williams'], grades: { McLaren: 9, Ferrari: 8, Williams: 7 } }))
+  await page.goto('/wrapped/fans')
+  for (let i = 0; i < 12 && !(await page.locator('article[data-chapter=crowd]').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  const crowd = page.locator('article[data-chapter=crowd]')
+  await expect(crowd.getByRole('heading')).toHaveText('Only 5%')
+  await expect(crowd).toContainText('Top 10%')
+  await expect(crowd).toContainText('60%')
+  for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
+  await expect(page.getByText(/% of fans got this type\./)).toBeVisible()
+})
+
+test('a challenge link opens on the comparison, carries no id, and leaves the address clean', async ({ page }) => {
+  await page.route('**/api/wrapped/fans', r => r.request().method() === 'GET' ? r.fulfill({ json: { available: false } }) : r.abort())
+  const mine = { weekends: 23, live: true, sessions: { practice: false, qualifying: true, sprint: false, race: true }, driverPodium: ['NOR', 'LEC', 'SAI'], racePodium: [1, 2, 3] }
+  await page.addInitScript(s => { if (!localStorage.getItem('f1b-fan-wrapped-2026')) localStorage.setItem('f1b-fan-wrapped-2026', s) }, finished(mine, 999))
+  const code = Buffer.from(JSON.stringify({ k: 'prophet', d: 'NOR', r: 2, w: 12 })).toString('base64url')
+  await page.goto('/wrapped/fans?vs=' + code)
+  const card = page.locator('article[data-chapter=friend]')
+  await expect(card).toBeVisible()
+  await expect(card).toContainText('You both picked Norris. You disagree on the race.')
+  await expect(card.getByRole('table')).toContainText('Weekends watched')
+  expect(page.url()).not.toContain('vs=')
+  for (let i = 0; i < 3 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
+  await expect(page.getByText('Your friend is The Prophet.')).toBeVisible()
+  await expect(page.getByText('See you on the grid.')).toBeVisible()
+  await expect(page.getByText(/2027 starts in Bahrain on 14 March\./)).toBeVisible()
+  // The challenge link this fan sends carries their picks, never the id that can delete their answers.
+  await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); (window as typeof window & { copied?: string }).copied = ''; navigator.clipboard.writeText = async (t: string) => { (window as typeof window & { copied?: string }).copied = t } })
+  await page.getByRole('button', { name: 'Challenge a friend' }).click()
+  const copied = await page.evaluate(() => (window as typeof window & { copied?: string }).copied ?? '')
+  const id = await page.evaluate(() => JSON.parse(localStorage.getItem('f1b-fan-wrapped-2026')!).id)
+  expect(copied).toMatch(/\/wrapped\/fans\?vs=[A-Za-z0-9_-]+$/)
+  const sent = JSON.parse(Buffer.from(copied.split('vs=')[1], 'base64url').toString())
+  expect(sent).toMatchObject({ d: 'NOR', r: 1, w: 23 })
+  expect(copied).not.toContain(id)
+})
+
+test('any story card saves as a 9:16 image, and the fan type as a story and a post', async ({ page }) => {
+  await page.route('**/api/wrapped/fans', r => r.request().method() === 'GET' ? r.fulfill({ json: { available: false } }) : r.abort())
+  await page.addInitScript(s => localStorage.setItem('f1b-fan-wrapped-2026', s), finished({ weekends: 23, live: true, sessions: { practice: true, qualifying: true, sprint: true, race: true }, driverPodium: ['NOR', 'LEC', 'SAI'] }))
+  await page.goto('/wrapped/fans')
+  await expect(page.locator('article[data-chapter=hours]')).toBeVisible()
+  let download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Share this card' }).click()
+  let file = await download
+  expect(file.suggestedFilename()).toBe('fan-wrapped-2026-hours.png')
+  const { readFileSync } = await import('node:fs')
+  expect(pngSize(readFileSync((await file.path())!))).toEqual({ width: 1080, height: 1920 })
+  for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
+  for (const [name, size] of [['Story', { width: 1080, height: 1920 }], ['Post', { width: 1080, height: 1350 }]] as const) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
+    download = page.waitForEvent('download')
+    await page.getByRole('button', { name, exact: true }).click()
+    file = await download
+    expect(pngSize(readFileSync((await file.path())!))).toEqual(size)
+  }
 })

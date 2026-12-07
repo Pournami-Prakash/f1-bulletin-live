@@ -28,9 +28,15 @@ test('hours count the sessions each weekend really had, with untimed races at th
 })
 
 test('hour comparisons swap as the total grows', () => {
-  assert.match(f.hoursComparison(9), /International Space Station/)
-  assert.match(f.hoursComparison(24), /a London to Sydney flight/)
-  assert.match(f.hoursComparison(70), /3 London to Sydney flights/)
+  assert.match(f.hoursComparison(2), /Easing in/)
+  assert.match(f.hoursComparison(9), /^Long enough for 13,000 pit stops\. At 2\.5 seconds each\.$/)
+  assert.match(f.hoursComparison(36), /1\.5 Le Mans 24 Hours/)
+  assert.match(f.hoursComparison(36, 40), /Le Mans/)
+  assert.match(f.hoursComparison(60, 40), /^More F1 than the drivers actually raced: .* is 40 hours\.$/)
+  assert.doesNotMatch(f.hoursComparison(70), /London|Sydney|flight/)
+  assert.deepEqual(f.hoursYardsticks(60, 40).map(y => y.value), ['86,400', '2.5×', '1.5×'])
+  assert.equal(f.hoursYardsticks(60).length, 2)
+  assert.equal(f.seasonRaceHours([{ round: 1 }, { round: 2 }, { round: 3 }], { 1: { minutes: 90 }, 2: { minutes: 30 }, 3: { minutes: null } }), 2)
 })
 
 test('night alarms use the fan’s own time zone', () => {
@@ -93,10 +99,10 @@ test('a duo gets their head-to-head as teammates, or their laps side by side', (
 })
 
 test('fan types: every move counts, and the reasons say why', () => {
-  const owl = f.fanTypes({ tz: 'America/Los_Angeles', live: true, weekends: 7 }, { ...props, calendar: [...calendar, ...calendar.map(c => ({ ...c, round: c.round + 3 })), { ...calendar[1], round: 9 }] })
+  const owl = f.fanTypes({ tz: 'America/Los_Angeles', live: true, weekends: 7, sessions: { race: true } }, { ...props, calendar: [...calendar, ...calendar.map(c => ({ ...c, round: c.round + 3 })), { ...calendar[1], round: 9 }] })
   assert.equal(owl[0].key, 'owl')
   assert.match(owl[0].reasons[0], /races you watched started between 11 pm and 6 am/)
-  const loyal = f.fanTypes({ driverPodium: ['AAA', 'DDD', 'CCC'], tip: { driver: 'AAA', guess: 4 }, teamPodium: ['Mercedes', 'Ferrari', 'McLaren'], relTeam: { team: 'Mercedes', status: 'In love' }, social: 'Mercedes' }, props)
+  const loyal = f.fanTypes({ driverPodium: ['AAA', 'DDD', 'CCC'], tip: { driver: 'AAA', guess: 4 }, teamPodium: ['Mercedes', 'Ferrari', 'McLaren'], relTeam: { team: 'Mercedes', status: 'Garage Exclusive' }, social: 'Mercedes' }, props)
   assert.equal(loyal[0].key, 'loyalist')
   const prophet = f.fanTypes({ tip: { driver: 'BBB', guess: 12 } }, props)
   assert.equal(prophet[0].key, 'prophet')
@@ -133,8 +139,8 @@ test('ballots name each driver once, and only things that exist this season', ()
 })
 
 test('only the shapes the game makes are stored', () => {
-  const clean = f.cleanAnswers({ driverPodium: ['ANT', 'VER', 'x'], tz: 'Europe/London', grades: { Ferrari: 8, Mercedes: 11 }, relF1: 'In love', email: 'a@b.c', weekends: 7, tip: { driver: 'ANT', guess: 2 } })
-  assert.deepEqual(clean, { weekends: 7, tz: 'Europe/London', tip: { driver: 'ANT', guess: 2 }, grades: { Ferrari: 8 }, relF1: 'In love' })
+  const clean = f.cleanAnswers({ driverPodium: ['ANT', 'VER', 'x'], tz: 'Europe/London', grades: { Ferrari: 8, Mercedes: 11 }, relF1: 'Garage Exclusive', email: 'a@b.c', weekends: 7, tip: { driver: 'ANT', guess: 2 } })
+  assert.deepEqual(clean, { weekends: 7, tz: 'Europe/London', tip: { driver: 'ANT', guess: 2 }, grades: { Ferrari: 8 }, relF1: 'Garage Exclusive' })
   assert.equal(f.cleanAnswers(['nope']), null)
   assert.equal(f.cleanAnswers({ tz: 'x; DROP TABLE' }).tz, undefined)
 })
@@ -212,24 +218,24 @@ test('radio and real-life answers are stored as ids and counted per moment', () 
   assert.deepEqual(r.counts.radio, { x: 1 })
 })
 
-test('seeing most off-track moments coming points to the Prophet; being surprised and in love, to the Big Heart', () => {
+test('self-reported calls point to Prophet; choosing paddock company points to Big Heart', () => {
   const seer = f.fanTypes({ lifeKeep: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], lifeSkip: ['h'] }, props)
   assert.equal(seer[0].key, 'prophet')
   assert.match(seer[0].reasons.join(' '), /saw 7 of 8 off-track moments coming/)
-  const heart = f.fanTypes({ weekends: 3, live: true, lifeKeep: ['a'], lifeSkip: ['b', 'c', 'd', 'e', 'f'], driverPodium: ['BBB'], grades: { Williams: 9 } }, props)
+  const heart = f.fanTypes({ weekends: 3, live: true, lifeKeep: ['a'], lifeSkip: ['b', 'c', 'd', 'e', 'f'], driverPodium: ['BBB'], grades: { Williams: 9 }, slots: { roadTrip: 'AAA', karaoke: 'BBB', quiz: 'CCC' } }, props)
   assert.equal(heart[0].key, 'heart')
 })
 
 test('relationship status is worked out from the answers, never picked', () => {
   const all = f.relationship({ weekends: 3, live: true }, props)
-  assert.equal(all.f1, 'In love')
-  assert.equal(f.relationship({ weekends: 1 }, props).f1, 'Just met')
-  assert.equal(f.relationship({ weekends: 3, live: false }, props).f1, 'It’s complicated')
+  assert.equal(all.f1, 'Flexible Contract')
+  assert.equal(f.relationship({ weekends: 1 }, props).f1, 'Flexible Contract')
+  assert.equal(f.relationship({ weekends: 3, live: false }, props).f1, 'Flexible Contract')
   const team = f.relationship({ driverPodium: ['BBB'], grades: { Williams: 9 } }, props)
-  assert.deepEqual([team.team, team.status], ['Williams', 'In love'])
-  assert.match(team.why, /finished 5th/)
-  assert.equal(f.relationship({ driverPodium: ['AAA'], grades: { Mercedes: 5 } }, props).status, 'It’s complicated')
-  assert.equal(f.relationship({ driverPodium: ['AAA'], grades: { Mercedes: 3 } }, props).status, 'Thinking of leaving')
+  assert.deepEqual([team.team, team.status], ['Williams', 'Garage Exclusive'])
+  assert.match(team.why, /9\/10/)
+  assert.equal(f.relationship({ driverPodium: ['AAA'], grades: { Mercedes: 5 } }, props).status, 'Flexible Contract')
+  assert.equal(f.relationship({ driverPodium: ['AAA'], grades: { Mercedes: 3 } }, props).status, 'Under Investigation')
 })
 
 test('the luck board ranks drivers by the data, no answers needed', () => {
@@ -267,4 +273,190 @@ test('session estimates explain partial viewing and use the same total as the ho
   assert.equal(rows.find(r => r.key === 'race').minutes, 110)
   assert.equal(Math.round(rows.reduce((n, r) => n + r.minutes, 0) / 60), f.hoursWatched(sessions, 1, rounds, races))
   assert.deepEqual(f.sessionBreakdown(sessions, 0, rounds, races), [])
+})
+
+
+test('derived relationships cannot inflate loyalty or change a fan type', () => {
+  const answers = { driverPodium: ['AAA', 'DDD', 'CCC'], teamPodium: ['Mercedes', 'Ferrari', 'McLaren'], social: 'Ferrari' }
+  const derived = { ...answers, relF1: 'Garage Exclusive', relTeam: { team: 'Mercedes', status: 'Garage Exclusive' } }
+  assert.deepEqual(f.fanTypes(answers, props), f.fanTypes(derived, props))
+  assert.ok(!f.fanTypes(derived, props).some(t => t.key === 'loyalist'))
+})
+
+test('watching no weekends cannot make an Analyst, Night Owl or Big Heart', () => {
+  const result = f.fanTypes({ weekends: 0, live: true, tz: 'America/Los_Angeles', sessions: { practice: true, qualifying: true, race: true } }, props)
+  assert.deepEqual(result.map(t => t.key), ['mystery'])
+  assert.equal(f.relationship({ weekends: 0 }, props).f1, 'Pit Wall Observer')
+})
+
+test('Night Owl needs explicit live race viewing, not inferred defaults', () => {
+  const night = { ...props, calendar: Array.from({ length: 10 }, (_, i) => ({ ...calendar[1], round: i + 1 })) }
+  for (const extra of [{}, { live: true }, { sessions: { race: true } }, { live: true, sessions: { race: false } }]) {
+    assert.ok(!f.fanTypes({ weekends: 10, tz: 'America/Los_Angeles', ...extra }, night).some(t => t.key === 'owl'))
+  }
+  assert.equal(f.fanTypes({ weekends: 10, tz: 'America/Los_Angeles', live: true, sessions: { race: true } }, night)[0].key, 'owl')
+})
+
+test('one close tip does not automatically beat season-long viewing evidence', () => {
+  const result = f.fanTypes({ weekends: 3, sessions: { practice: true, qualifying: true }, tip: { driver: 'BBB', guess: 12 } }, props)
+  assert.equal(result[0].key, 'analyst')
+  assert.ok(result.some(t => t.key === 'prophet'))
+})
+
+test('a normal overlap between driver and team podiums does not exclude Neutral', () => {
+  const wider = { ...props, drivers: [...props.drivers, fd('EEE', 'Red Bull Racing', 5), fd('FFF', 'Williams', 7)] }
+  const result = f.fanTypes({ driverPodium: ['AAA', 'CCC', 'DDD'], teamPodium: ['Mercedes', 'Red Bull Racing', 'Williams'] }, wider)
+  assert.equal(result[0].key, 'neutral')
+})
+
+test('quiet races do not become chaos merely by being in the top third', () => {
+  const quiet = { minutes: 90, replay: [], lead_changes: [], safety_car_laps: [] }
+  assert.equal(f.chaosRaces({ 1: quiet, 2: quiet, 3: quiet }).size, 0)
+})
+
+test('team of the year wins over driver-team inference and skips invent no attachment', () => {
+  const rel = f.relationship({ driverPodium: ['AAA'], teamPodium: ['Williams'], grades: { Williams: 9 } }, props)
+  assert.equal(rel.team, 'Williams')
+  assert.equal(rel.f1, 'Flexible Contract')
+  assert.match(rel.why, /Your team of the year/)
+  assert.equal(f.relationship({ driverPodium: ['AAA'] }, props).status, 'Contract Undisclosed')
+})
+
+
+test('a mixed completed quiz gets a balanced result, not the skipped-quiz fallback', () => {
+  const mixed = { weekends: 1, driverPodium: ['AAA', 'CCC', 'DDD'], teamPodium: ['Williams', 'Ferrari', 'McLaren'], social: 'Red Bull Racing' }
+  assert.equal(f.fanTypes(mixed, props)[0].key, 'neutral')
+  assert.equal(f.fanTypes({}, props)[0].key, 'mystery')
+})
+
+test('each substantive fan type is reachable from a distinct, explainable answer pattern', () => {
+  const extended = { ...props,
+    drivers: [...props.drivers, fd('EEE', 'Williams', 15), fd('FFF', 'Haas', 16)],
+    season: { ...props.season, team_standings: [...standings, { team: 'Haas', position: 6, points: 10 }, { team: 'Alpine', position: 7, points: 5 }] },
+    calendar: Array.from({ length: 10 }, (_, i) => ({ ...calendar[1], round: i + 1 })),
+  }
+  const patterns = {
+    loyalist: { driverPodium: ['AAA'], teamPodium: ['Mercedes'], social: 'Mercedes' },
+    chaos: { racePodium: [2, 1, 3], moment: 'comeback-2-AAA' },
+    optimist: { grades: Object.fromEntries(standings.map(t => [t.team, 10])) },
+    tough: { grades: Object.fromEntries(standings.map(t => [t.team, 1])) },
+    neutral: { driverPodium: ['AAA', 'CCC', 'DDD'], teamPodium: ['Mercedes', 'Red Bull Racing', 'Williams'] },
+    analyst: { weekends: 10, sessions: { practice: true, qualifying: true } },
+    owl: { weekends: 10, live: true, tz: 'America/Los_Angeles', sessions: { race: true } },
+    underdog: { driverPodium: ['BBB', 'EEE', 'FFF'], teamPodium: ['Williams', 'Haas', 'Alpine'] },
+    prophet: { tip: { driver: 'BBB', guess: 12 } },
+    heart: { slots: { roadTrip: 'AAA', karaoke: 'BBB', quiz: 'CCC' }, lifeSkip: ['a', 'b', 'c', 'd', 'e'], radio: 'r01' },
+  }
+  for (const [key, answers] of Object.entries(patterns)) {
+    const result = f.fanTypes(answers, extended)
+    assert.equal(result[0].key, key, `${key} should be reachable`)
+    assert.ok(result[0].reasons.length > 0)
+    assert.deepEqual(f.fanTypes(answers, extended), result)
+  }
+})
+
+
+test('watching every race does not decide the relationship: equal attendance, different patterns', () => {
+  const season22 = { ...props, calendar: Array.from({ length: 22 }, (_, i) => ({ ...calendar[0], round: i + 1 })) }
+  const watched = { weekends: 22, live: true, sessions: { race: true, qualifying: true } }
+  const love = f.relationship({ ...watched, driverPodium: ['AAA'], teamPodium: ['Mercedes'], tip: { driver: 'AAA', guess: 1 }, grades: { Mercedes: 9 } }, season22)
+  const complicated = f.relationship({ ...watched, teamPodium: ['Mercedes'], grades: { Mercedes: 3 } }, season22)
+  const open = f.relationship({ ...watched, driverPodium: ['AAA', 'CCC', 'DDD'], teamPodium: ['Williams', 'Ferrari', 'McLaren'] }, season22)
+  assert.equal(love.f1, 'Garage Exclusive')
+  assert.equal(complicated.f1, 'Under Investigation')
+  assert.equal(open.f1, 'Free Agent')
+  assert.equal(f.relationship(watched, season22).f1, 'Flexible Contract')
+  assert.notEqual(f.relationship({ ...watched, live: false }, season22).f1, 'Garage Exclusive')
+})
+
+test('the full quiz receipt preserves every selection without inferred type or relationship', () => {
+  const withLists = { ...props, shortlists: {
+    moments: [{ id: 'moment1', round: 2, stat: 'A comeback', text: 'The race turned around.' }],
+    radio: [{ id: 'radio1', text: 'Great job, everyone.', speaker: 'Ada' }],
+    life: [{ id: 'life1', text: 'A paddock visit' }, { id: 'life2', text: 'A surprise announcement' }],
+  }, raceNames: { 1: 'Australia', 2: 'China' }, drivers: props.drivers.map(d => d.code === 'BBB' ? { ...d, shocks: [{ id: 'shock1', driver: 'BBB', round: 2, outcome: 'podium' }] } : d) }
+  const a = { sessions: { race: true, practice: false, qualifying: true, sprint: false }, weekends: 0, live: false,
+    tz: 'Europe/London', driverPodium: ['BBB', 'AAA', 'CCC'], teamPodium: ['Williams', 'Mercedes', 'Ferrari'],
+    tip: { driver: 'BBB', guess: 12 }, racePodium: [2, 1], moment: 'moment1', shock: { id: 'shock1' },
+    radio: 'radio1', lifeKeep: ['life1'], lifeSkip: ['life2'], social: 'Williams', grades: { Williams: 9, Mercedes: 4 },
+    slots: { roadTrip: 'BBB', karaoke: 'AAA', quiz: 'CCC' }, relF1: 'Garage Exclusive', relTeam: { team: 'Williams', status: 'Garage Exclusive' },
+  }
+  const receipt = f.quizReceipt(a, withLists), byId = Object.fromEntries(receipt.map(row => [row.id, row.items]))
+  assert.equal(receipt.length, 13)
+  assert.ok(receipt.every(row => typeof row.title === 'string' && row.title.length > 0))
+  assert.deepEqual(byId.weekend, ['Qualifying, Grands Prix', '0 race weekends', 'Mostly catch-up'])
+  assert.deepEqual(byId.drivers, ['P1: Ada BBB', 'P2: Ada AAA', 'P3: Ada CCC'])
+  assert.deepEqual(byId.races, ['P1: China', 'P2: Australia'])
+  assert.match(byId.tip[0], /Ada BBB: predicted 12th/)
+  assert.match(byId.moment[0], /China: A comeback/)
+  assert.match(byId.shock[0], /Ada BBB on the podium: China/)
+  assert.match(byId.radio[0], /Great job, everyone/)
+  assert.deepEqual(byId.life, ['Saw it coming: A paddock visit', 'No way: A surprise announcement'])
+  assert.deepEqual(byId.grades, ['Williams: 9/10', 'Mercedes: 4/10'])
+  assert.equal(byId.slots.length, 3)
+  assert.doesNotMatch(JSON.stringify(receipt), /Garage Exclusive|relF1|relTeam|The Analyst/)
+})
+
+test('a skipped quiz receipt invents no defaults and missing shortlist items are explicit', () => {
+  assert.ok(f.quizReceipt({}, props).every(row => row.items.length === 0))
+  const rows = f.quizReceipt({ moment: 'removed', radio: 'removed', shock: { id: 'removed' } }, props)
+  for (const key of ['moment', 'radio', 'shock']) assert.deepEqual(rows.find(row => row.id === key).items, ['Selection no longer available'])
+})
+
+// ------------------------------------------------------------------ you vs the fans, you vs a friend, next season
+
+test('the results count weekends, team and race picks, and fan types, without raw answers', () => {
+  const r = f.aggregate([{ weekends: 23, teamPodium: ['Mercedes'], racePodium: [2] }, { weekends: 5 }], a => a.weekends > 10 ? 'analyst' : 'owl')
+  assert.deepEqual(r.counts.weekends, { 23: 1, 5: 1 })
+  assert.deepEqual(r.counts.teamP1, { Mercedes: 1 })
+  assert.deepEqual(r.counts.raceP1, { 2: 1 })
+  assert.deepEqual(r.counts.type, { analyst: 1, owl: 1 })
+  assert.equal(f.aggregate([{}], () => { throw new Error('bad set') }).counts.type, undefined)
+})
+
+test('crowd stats need ten answers, lead with the rarest, and never say "top 80%"', () => {
+  const sets = Array.from({ length: 20 }, (_, i) => ({ weekends: i + 4, racePodium: [i === 0 ? 1 : 2], teamPodium: [i < 12 ? 'Mercedes' : 'Ferrari'] }))
+  const r = f.aggregate(sets, () => 'analyst')
+  const stats = f.crowdStats({ weekends: 22, racePodium: [1], teamPodium: ['Mercedes'] }, r, n => n === 1 ? 'Australian GP' : 'Chinese GP')
+  assert.deepEqual(stats.map(s => s.id), ['race', 'weekends', 'team'])
+  assert.equal(stats[0].big, 'Only 5%')
+  assert.match(stats[0].text, /the Australian GP first/)
+  assert.equal(stats[1].big, 'Top 10%')
+  assert.equal(stats[2].big, '60%')
+  const low = f.crowdStats({ weekends: 4 }, r, String)[0]
+  assert.equal(low.big, '95%')
+  assert.match(low.text, /watched more weekends than you/)
+  assert.deepEqual(f.crowdStats({ weekends: 22 }, f.aggregate(sets.slice(0, 9)), String), [])
+  assert.equal(f.typeShare(r, 'analyst'), 100)
+  assert.equal(f.typeShare(f.aggregate(sets.slice(0, 9), () => 'owl'), 'owl'), null)
+})
+
+test('a challenge link round-trips, and drops anything this season does not know', () => {
+  const known = { drivers: new Set(['NOR', 'VER']), teams: new Set(['McLaren']), rounds: new Set([1, 2]) }
+  const code = f.encodeFriend({ k: 'analyst', d: 'NOR', t: 'McLaren', r: 2, w: 23, s: 'Free Agent' })
+  assert.match(code, /^[A-Za-z0-9_-]+$/)
+  assert.deepEqual(f.decodeFriend(code, known), { k: 'analyst', d: 'NOR', t: 'McLaren', r: 2, w: 23, s: 'Free Agent' })
+  assert.deepEqual(f.decodeFriend(f.encodeFriend({ k: 'owl', d: 'XXX', t: 'Narnia', r: 99, w: 500, s: 'Best friends' }), known), { k: 'owl' })
+  assert.equal(f.decodeFriend(f.encodeFriend({ k: 'wizard' }), known), null)
+  assert.equal(f.decodeFriend('not-a-link!', known), null)
+  assert.equal(f.decodeFriend(null, known), null)
+  assert.equal(f.decodeFriend('a'.repeat(500), known), null)
+})
+
+test('a friend comparison names one thing you agree on and one you do not', () => {
+  const label = { driver: c => ({ NOR: 'Norris', VER: 'Verstappen' })[c], race: r => `Round ${r}` }
+  const cmp = f.compareFriend({ k: 'analyst', d: 'NOR', r: 1, w: 23 }, { k: 'owl', d: 'NOR', r: 2 }, label)
+  assert.deepEqual(cmp.rows.map(r => [r.id, r.same]), [['driver', true], ['race', false]])
+  assert.equal(cmp.same, 1)
+  assert.equal(cmp.line, 'You both picked Norris. You disagree on the race.')
+  assert.equal(f.compareFriend({ k: 'owl', d: 'NOR' }, { k: 'owl', d: 'NOR' }, label).line, 'Same picks across the board. Suspicious.')
+  assert.equal(f.compareFriend({ k: 'owl', d: 'NOR' }, { k: 'owl', d: 'VER' }, label).line, 'You agree on nothing. Perfect.')
+  assert.equal(f.compareFriend({ k: 'owl' }, { k: 'owl', d: 'VER' }, label).rows.length, 0)
+})
+
+test('the sign-off counts whole days to the next opener, and never goes negative', () => {
+  assert.equal(f.NEXT_SEASON.date, '2027-03-14')
+  assert.equal(f.daysUntil('2027-03-14', new Date('2026-12-07T23:59:00Z')), 97)
+  assert.equal(f.daysUntil('2027-03-14', new Date('2027-03-14T08:00:00Z')), 0)
+  assert.equal(f.daysUntil('2027-03-14', new Date('2027-04-01T00:00:00Z')), 0)
 })
