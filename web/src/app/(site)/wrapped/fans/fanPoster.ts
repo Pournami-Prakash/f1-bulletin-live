@@ -11,7 +11,7 @@ export async function drawFanPoster({ answers, main, dash, hours, color, receipt
   const canvas = document.createElement('canvas'); canvas.width = 1600
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Poster rendering unavailable')
   const display = getComputedStyle(document.documentElement).getPropertyValue('--font-bebas').trim() || 'sans-serif'
-  const ink = '#15151e', paper = '#f4f3ef', margin = 64, gap = 56, colWidth = (1600 - margin * 2 - gap) / 2
+  const ink = '#15151e', margin = 80, contentWidth = canvas.width - margin * 2
   const font = (size: number, face = 'sans-serif') => { ctx.font = `${size}px ${face}` }
   const wrap = (text: string, width: number, size: number, face = 'sans-serif') => {
     font(size, face)
@@ -28,42 +28,44 @@ export async function drawFanPoster({ answers, main, dash, hours, color, receipt
     if (line) lines.push(line)
     return lines
   }
-  // Balance complete sections across two columns rather than dropping picks to fit a fixed canvas.
-  const ends = [390, 390]
-  const blocks = receipt.map((row, i) => {
-    const column = ends[0] <= ends[1] ? 0 : 1, y = ends[column]
-    const heading = wrap(`${String(i + 1).padStart(2, '0')} / ${row.title.toUpperCase()}`, colWidth, 30, display)
-    const items = (row.items.length ? row.items : ['Not answered']).map(item => wrap(item, colWidth, 38))
-    const height = 30 + heading.length * 36 + 18 + items.reduce((n, lines) => n + lines.length * 49 + 16, 0) + 22
-    ends[column] += height + 26
-    return { x: margin + column * (colWidth + gap), y, heading, items, empty: !row.items.length }
+  // Keep the original bold, single-column receipt; grow it to retain every pick.
+  const hasHours = answers.weekends !== undefined && answers.sessions
+  let end = hasHours ? 540 : 470
+  const blocks = receipt.map(row => {
+    const y = end
+    const heading = wrap(row.title.toUpperCase(), contentWidth, 30)
+    const items = (row.items.length ? row.items : ['Not answered']).map(item => wrap(item, contentWidth, 56, display))
+    const height = 30 + heading.length * 38 + 20 + items.reduce((n, lines) => n + lines.length * 65 + 12, 0) + 26
+    end += height
+    return { y, heading, items }
   })
-  canvas.height = Math.max(1100, ...ends) + 90
-  ctx.fillStyle = paper; ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.fillStyle = color; ctx.fillRect(0, 0, canvas.width, 324)
+  canvas.height = Math.max(1600, end + 130)
+  ctx.fillStyle = color === '#888888' ? '#f4f3ef' : color
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = '#ffffff40'; ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = ink
+  for (let x = 0; x < 20; x++) for (let y = 0; y < 2; y++) {
+    if ((x + y) % 2 === 0) ctx.fillRect(x * 80, y * 20, 80, 20)
+  }
   ctx.fillStyle = ink
   const text = (value: string, x: number, y: number, size: number, face = 'sans-serif') => { font(size, face); ctx.fillText(value, x, y) }
-  text('F1 BULLETIN / FAN WRAPPED 2026', margin, 62, 26)
+  text('F1 BULLETIN / FAN WRAPPED 2026', margin, 110, 26)
   let size = 126
   font(size, display)
-  while (ctx.measureText(main.title.toUpperCase()).width > 1472 && size > 40) { size -= 2; font(size, display) }
-  text(main.title.toUpperCase(), margin - 3, 190, size, display)
-  if (dash) text(`WITH A DASH OF ${dash.title.toUpperCase()}`, margin, 242, 38, display)
-  const stats = [
-    ...(answers.weekends !== undefined ? [`${answers.weekends} WEEKENDS`] : []),
-    ...(answers.weekends !== undefined && answers.sessions ? [`~${hours} HOURS OF F1`] : []),
-    'YOUR COMPLETE SEASON PICKS',
-  ]
-  text(stats.join('   /   '), margin, 290, 24)
+  while (ctx.measureText(main.title.toUpperCase()).width > contentWidth && size > 40) { size -= 2; font(size, display) }
+  text(main.title.toUpperCase(), margin - 3, 270, size, display)
+  if (dash) text(`WITH A DASH OF ${dash.title.toUpperCase()}`, margin, 330, 38, display)
+  for (const [i, line] of wrap(main.line, contentWidth, 38).entries()) text(line, margin, 395 + i * 46, 38)
+  if (hasHours) text(`~${hours} HOURS OF F1`, margin, 470, 48, display)
   for (const block of blocks) {
-    ctx.fillStyle = ink; ctx.fillRect(block.x, block.y, colWidth, 3)
+    ctx.fillStyle = ink; ctx.fillRect(margin, block.y, contentWidth, 3)
     let y = block.y + 42
-    for (const line of block.heading) { text(line, block.x, y, 30, display); y += 36 }
+    for (const line of block.heading) { text(line, margin, y, 30); y += 38 }
     y += 14
-    ctx.fillStyle = block.empty ? '#75727b' : ink
+    ctx.fillStyle = ink
     for (const lines of block.items) {
-      for (const line of lines) { text(line, block.x, y, 38); y += 49 }
-      y += 16
+      for (const line of lines) { text(line, margin, y, 56, display); y += 65 }
+      y += 12
     }
   }
   ctx.fillStyle = ink

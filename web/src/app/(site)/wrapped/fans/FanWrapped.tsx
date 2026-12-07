@@ -279,7 +279,14 @@ export default function FanWrapped(p: FanProps) {
   } else {
     const [main, dash] = fanTypes(a, p)
     const typeColor = TYPE_COLORS[main.key] ?? color
-    body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} metrics={[...(a.weekends !== undefined ? [{ value: String(weekends), label: 'weekends watched' }] : []), ...(a.weekends !== undefined && a.sessions ? [{ value: `~${hours}`, label: 'hours of F1' }] : []), ...(a.grades && Object.keys(a.grades).length ? [{ value: String(Object.keys(a.grades).length), label: 'teams graded' }] : [])]} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, receipt: quizReceipt(a, p).filter(row => row.items.length > 0 || questions.some(q => q.id === row.id)), color: typeColor })}>
+    body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} metrics={[
+      ...(top ? [{ value: surname(top.name), label: 'Your driver of the year' }] : []),
+      ...(a.racePodium?.length ? [{ value: short(a.racePodium[0]), label: 'Your race of the year' }] : []),
+      ...(a.teamPodium?.length ? [{ value: a.teamPodium[0], label: 'Your team of the year' }] : []),
+      ...(!top && a.slots?.roadTrip ? [{ value: surname(name(a.slots.roadTrip)), label: 'Your road-trip partner' }] : []),
+      ...(!a.racePodium?.length && a.slots?.karaoke ? [{ value: surname(name(a.slots.karaoke)), label: 'Your karaoke partner' }] : []),
+      ...(!a.teamPodium?.length && a.slots?.quiz ? [{ value: surname(name(a.slots.quiz)), label: 'Your pub-quiz partner' }] : []),
+    ]} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, receipt: quizReceipt(a, p).filter(row => row.items.length > 0 || questions.some(q => q.id === row.id)), color: typeColor })}>
       <div className={styles.endActions}>
         <button type="button" className={styles.primary} onClick={async () => { const text = `I’m ${main.title}${dash ? ` with a dash of ${dash.title}` : ''}. What kind of F1 fan are you?`; const url = shareSiteUrl + '/wrapped/fans'; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Copied. Paste it anywhere.') } } catch { /* share closed */ } }}><Share2 size={16} /> Share</button>
         {top && <Link className={styles.action} href={`/wrapped/${top.slug}`}>{surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link>}

@@ -399,3 +399,8 @@
 .storySlide[data-chapter=drivers] .storyBig{font-size:44px}
 .podiumColumns h3{min-height:14px}
 }
+
+/* The finale recalls actual favourites rather than repeating attendance counters. */
+.identityMetrics>div{min-width:0;flex-direction:column;gap:6px}
+.identityMetrics dd{font-size:30px;line-height:1.05;overflow-wrap:anywhere}
+@media(max-width:600px){.identityMetrics{gap:12px}.identityMetrics dd{font-size:22px}}
