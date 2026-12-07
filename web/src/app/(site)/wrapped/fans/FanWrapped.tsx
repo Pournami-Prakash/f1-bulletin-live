@@ -4,16 +4,18 @@ import Link from 'next/link'
 import { shareSiteUrl } from '@/lib/site-metadata'
 import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Mic, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Trash2, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter, quizReceipt,
+  alarms, biggestDisagreement, compareFriend, crowdStats, daysUntil, decodeFriend, encodeFriend, duoFact, fanShare, FAN_TYPES, NEXT_SEASON, typeShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter, quizReceipt,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
-  type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Sessions,
+  type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type FriendCard, type FriendRow, type Sessions,
 } from '@/lib/fan-wrapped'
 import { ordinal, percent, surname, teamColor } from '@/lib/wrapped'
 import { AlarmClock, Choice, OddsLadder, PodiumPicker, Replay, Slope, Stepper, type Option } from './widgets'
-import { drawFanPoster, drawShareCard, savePoster } from './fanPoster'
+import { drawFanPoster, drawShareCard, drawSlideCard, savePoster, shareImage } from './fanPoster'
 import styles from './fan.module.css'
 
 const STORE = 'f1b-fan-wrapped-2026'
+const FRIEND = 'f1b-fan-wrapped-2026-friend'
+const TO_FRIEND = -1  // a saved card index meaning "open on the friend comparison"
 type Saved = { id: string; answers: Answers; step: number; locked: string[]; card?: number }
 const TONE_CYCLE = ['red', 'ink', 'lilac', 'paper', 'orange', 'mint', 'yellow']
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'off' | 'error'
@@ -39,7 +41,21 @@ export default function FanWrapped(p: FanProps) {
   const [saved, setSaved] = useState<SaveStatus>('idle')
   const [retry, setRetry] = useState(0)
   const cancelSave = () => { window.clearTimeout(saveTimer.current); saveCtl.current?.abort(); saveCtl.current = null }
-  useEffect(() => { setState(load()); fetch('/api/wrapped/fans').then(r => r.json()).then(j => setResults(j.available ? j.data : 'closed')).catch(() => setResults('closed')) }, [])
+  const [friend, setFriend] = useState<FriendCard | null>(null)
+  const openFriend = useRef(false)  // survives the effect running twice, after the link is gone from the address
+  useEffect(() => {
+    const s = load()
+    // A challenge link: keep the friend's card on this device and, if you've already played, open on the comparison.
+    const known = { drivers: new Set(p.drivers.map(d => d.code)), teams: new Set(p.teams), rounds: new Set(p.calendar.filter(c => c.raced).map(c => c.round)) }
+    const url = new URL(window.location.href), code = url.searchParams.get('vs')
+    let f = decodeFriend(localStorage.getItem(FRIEND), known)
+    const fresh = decodeFriend(code, known)
+    if (fresh) { f = fresh; localStorage.setItem(FRIEND, code!); openFriend.current = true }
+    if (openFriend.current && s.step > 0) s.card = TO_FRIEND
+    if (code) { url.searchParams.delete('vs'); window.history.replaceState(null, '', url.pathname + url.search + url.hash) }
+    setFriend(f); setState(s)
+    fetch('/api/wrapped/fans').then(r => r.json()).then(j => setResults(j.available ? j.data : 'closed')).catch(() => setResults('closed'))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => cancelSave(), [])
   const answersKey = state ? JSON.stringify(state.answers) : ''
   const counts = !!state?.locked.length
@@ -177,6 +193,11 @@ export default function FanWrapped(p: FanProps) {
       return { round: r.round, position: pos, lap: w?.laps_completed ?? 0, of: w?.race_laps ?? 0, cause: w?.cause_confirmed ?? null, points: pos && pos <= 10 ? [25, 18, 15, 12, 10, 8, 6, 4, 2, 1][pos - 1] : 0 } })
     return out.sort((x, y) => (x.position ?? 99) - (y.position ?? 99) || y.lap - x.lap)[0] ?? null
   })()
+  const [main, dash] = fanTypes(a, p)
+  // What a challenge link carries about you, and how it lines up with a friend's.
+  const myCard: FriendCard = { k: main.key, d: a.driverPodium?.[0], t: a.teamPodium?.[0], r: a.racePodium?.[0], w: a.weekends, s: a.relF1 ?? (a.weekends !== undefined || rel.team ? rel.f1 : undefined) }
+  const versus = friend ? compareFriend(myCard, friend, { driver: c => surname(name(c)), race: r => short(r) }) : null
+  const crowd = open ? crowdStats(a, open, r => short(r)) : []
   const fanDuo = open && fanQuestionReady(open, 'duo') ? Object.entries(open.counts.duo ?? {}).sort((m, n) => n[1] - m[1])[0]?.[0] : undefined
 
   const cards: Result[] = ([
@@ -211,12 +232,16 @@ export default function FanWrapped(p: FanProps) {
     !setback && top?.setbacks && top.setbacks.results.every(r => ['Finished', 'Lapped', 'Did not start'].includes(r.status)) && { id: 'circumstances', tone: 'paper', eyebrow: `${surname(top.name)}’s reliability`, big: 'Never out', line: `${surname(top.name)} finished every Grand Prix they started this season.` },
     a.grades && Object.keys(a.grades).length > 0 && { id: 'grades', tone: 'mint', eyebrow: 'Your team grades', big: worst ? worst.team : 'Fair judge', line: worst?.line ?? 'Your grades line up with the standings.',
       body: <GradeReveal grades={a.grades} fans={open ? fanGradeAverages(open) : undefined} standings={standings} highlight={worst?.team} /> },
+    crowd.length > 0 && { id: 'crowd', tone: 'ink', eyebrow: 'You and the other fans', big: crowd[0].big, line: crowd[0].text,
+      body: crowd.length > 1 ? <ul className={styles.crowdList}>{crowd.slice(1).map(c => <li key={c.id}><b>{c.big}</b><span>{c.text}</span></li>)}</ul> : undefined },
     (a.weekends !== undefined || rel.team) && { id: 'status', tone: 'night', eyebrow: 'Your grid status', big: rel.f1,
       body: <RelationshipReveal rel={rel} /> },
     SLOTS.some(([k]) => a.slots?.[k]) && { id: 'slots', tone: 'yellow', eyebrow: 'Who you’d take', big: surname(name(a.slots![SLOTS.find(([k]) => a.slots?.[k])![0]])),
       body: <ul className={styles.storyList}>{SLOTS.filter(([k]) => a.slots?.[k]).map(([k, label]) => { const fav = open && fanQuestionReady(open, 'slot:' + k) ? Object.entries(open.counts['slot:' + k] ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] : undefined; return <li key={k}><span>{label}</span><b>{surname(name(a.slots![k]))}</b>{fav && <small>Fans: {surname(name(fav))}</small>}</li> })}</ul> },
     duo && { id: 'duo', tone: 'team', eyebrow: 'Your top duo', big: `${duo[0].code} + ${duo[1].code}`, line: duoFact(duo[0], duo[1], p.season.pair_laps),
       body: fanDuo ? <p className={styles.storyNote}>The fans’ #1 duo: {fanDuo.split('|').map(c => surname(name(c))).join(' and ')}.</p> : undefined },
+    versus && versus.rows.length > 0 && { id: 'friend', tone: 'paper', eyebrow: 'You vs your friend', big: <><span>{versus.same}/{versus.rows.length}</span><small>picks match</small></>, line: versus.line,
+      body: <FriendTable rows={versus.rows} /> },
   ].filter(Boolean) as Result[]).map((c, i) => ({ ...c, tone: c.tone === 'night' ? c.tone : TONE_CYCLE[i % TONE_CYCLE.length] }))
 
   if (!state) return <main id="main-content" className={styles.shell} />
@@ -234,13 +259,15 @@ export default function FanWrapped(p: FanProps) {
     return { ...s, answers: ans }
   })
   const next = (q: Question) => { q.onNext?.(); setState(s => s && { ...s, locked: q.ready && !s.locked.includes(q.id) ? [...s.locked, q.id] : s.locked }); if (step === Q) finish(); go(step + 1) }
-  const card = Math.min(state.card ?? 0, cards.length)
+  const friendCard = cards.findIndex(c => c.id === 'friend')
+  const card = state.card === TO_FRIEND ? (friendCard >= 0 ? friendCard : cards.length) : Math.min(state.card ?? 0, cards.length)
   const toCard = (n: number) => setState(s => s && { ...s, card: Math.max(0, Math.min(cards.length, n)) })
 
   let body: ReactNode
   if (step === 0) body = <section className={`${styles.card} ${styles.intro}`}>
     <p className={styles.eyebrow}>F1 BULLETIN · FAN WRAPPED 2026</p>
     <h1 className={styles.title}>Your 2026,<br />according to you.</h1>
+    {friend && <p className={styles.friendBanner}>Your friend is <b>{FAN_TYPES.find(t => t[0] === friend.k)?.[1]}</b>. Play, then compare.</p>}
     <ol className={styles.lapList} aria-label="The six laps">{LAP_NAMES.slice(1).map((n, i) => <li key={n}><b>{i + 1}</b>{n}</li>)}</ol>
     <p className={styles.lede}>{Q} quick questions, then your season comes back to you as a story: your hours, your picks against the fans and the race data, and your fan type. About three minutes.</p>
     <button type="button" className={styles.primary} onClick={() => go(1)}>Lights out <ArrowRight size={18} /></button>
@@ -267,18 +294,30 @@ export default function FanWrapped(p: FanProps) {
         {(() => { const Art = ART[c.id]; return Art ? <Art className={styles.storyArt} strokeWidth={1.1} aria-hidden="true" /> : null })()}
         <p className={styles.storyEyebrow}>{c.eyebrow}</p>
         <h2 className={styles.storyBig} style={c.id === 'status' && typeof c.big === 'string' ? { fontSize: `clamp(24px, ${170 / c.big.length}cqw, 76px)` } : undefined}>{c.big}</h2>
-        {c.line && <p className={styles.storyLine}>{c.line}</p>}
+        {c.line && <p className={styles.storyLine} data-share-line>{c.line}</p>}
         {c.body && <div className={styles.storyBody}>{c.body}</div>}
       </article>
       <div className={styles.storyNav}>
         <button type="button" className={styles.icon} aria-label="Previous" onClick={() => card === 0 ? go(Q) : toCard(card - 1)}><ArrowLeft size={18} /></button>
-        <span>Chapter {card + 1} of {cards.length + 1}</span>
+        <span><span className={styles.navWord}>Chapter </span>{card + 1} of {cards.length + 1}</span>
+        <button type="button" className={styles.icon} aria-label="Share this card" onClick={e => shareSlide(e.currentTarget, c.id)}><Share2 size={17} /></button>
         <button type="button" className={styles.primary} onClick={() => toCard(card + 1)}>{card === cards.length - 1 ? 'Your fan type' : 'Next'} <ArrowRight size={18} /></button>
       </div>
     </section>
   } else {
-    const [main, dash] = fanTypes(a, p)
     const typeColor = TYPE_COLORS[main.key] ?? color
+    const shareRows = [
+      // Four favourites at most, the ones people actually compare.
+      ...(top ? [{ label: 'Driver', value: surname(top.name) }] : []),
+      ...(a.teamPodium?.length ? [{ label: 'Team', value: a.teamPodium[0] }] : []),
+      ...(a.racePodium?.length ? [{ label: 'Race', value: short(a.racePodium[0]) }] : []),
+      ...(a.weekends !== undefined && a.sessions ? [{ label: 'Hours of F1', value: `~${hours}` }] : []),
+      ...(a.slots?.roadTrip ? [{ label: 'Road trip', value: surname(name(a.slots.roadTrip)) }] : []),
+      ...(a.tip ? [{ label: 'Pre-season pick', value: surname(name(a.tip.driver)) }] : []),
+    ].slice(0, 4)
+    const shareCard = (format: 'post' | 'story') => drawShareCard({ main, dash, color: typeColor, tile: TYPE_SCENES[main.key], rows: shareRows, format })
+    const typePct = open ? typeShare(open, main.key) : null
+    const friendType = friend ? FAN_TYPES.find(t => t[0] === friend.k)?.[1] : undefined
     body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} metrics={[
       ...(top ? [{ value: surname(top.name), label: 'Your driver of the year' }] : []),
       ...(a.racePodium?.length ? [{ value: short(a.racePodium[0]), label: 'Your race of the year' }] : []),
@@ -287,17 +326,10 @@ export default function FanWrapped(p: FanProps) {
       ...(!a.racePodium?.length && a.slots?.karaoke ? [{ value: surname(name(a.slots.karaoke)), label: 'Your karaoke partner' }] : []),
       ...(!a.teamPodium?.length && a.slots?.quiz ? [{ value: surname(name(a.slots.quiz)), label: 'Your pub-quiz partner' }] : []),
     ]} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, receipt: quizReceipt(a, p).filter(row => row.items.length > 0 || questions.some(q => q.id === row.id)), color: typeColor })}
-      share={() => drawShareCard({ main, dash, color: typeColor, tile: TYPE_SCENES[main.key], rows: [
-        // Four favourites at most, the ones people actually compare.
-        ...(top ? [{ label: 'Driver', value: surname(top.name) }] : []),
-        ...(a.teamPodium?.length ? [{ label: 'Team', value: a.teamPodium[0] }] : []),
-        ...(a.racePodium?.length ? [{ label: 'Race', value: short(a.racePodium[0]) }] : []),
-        ...(a.weekends !== undefined && a.sessions ? [{ label: 'Hours of F1', value: `~${hours}` }] : []),
-        ...(a.slots?.roadTrip ? [{ label: 'Road trip', value: surname(name(a.slots.roadTrip)) }] : []),
-        ...(a.tip ? [{ label: 'Pre-season pick', value: surname(name(a.tip.driver)) }] : []),
-      ].slice(0, 4) })}>
+      share={() => shareCard('post')} story={() => shareCard('story')}
+      note={[typePct !== null ? `${typePct}% of fans got this type.` : '', friendType ? `Your friend is ${friendType}.` : ''].filter(Boolean).join(' ')}>
       <div className={styles.endActions}>
-        <button type="button" className={styles.primary} onClick={async () => { const text = `I’m ${main.title}${dash ? ` with a dash of ${dash.title}` : ''}. What kind of F1 fan are you?`; const url = shareSiteUrl + '/wrapped/fans'; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Copied. Paste it anywhere.') } } catch { /* share closed */ } }}><Share2 size={16} /> Share</button>
+        <button type="button" className={styles.primary} onClick={async () => { const text = `I’m ${main.title}. Think your F1 season beats mine?`; const url = `${shareSiteUrl}/wrapped/fans?vs=${encodeFriend(myCard)}`; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Link copied. Send it to a friend.') } } catch { /* share closed */ } }}><Share2 size={16} /> Challenge a friend</button>
         {top && <Link className={styles.action} href={`/wrapped/${top.slug}`}>{surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link>}
       </div>
       <p className={styles.small} role="status">{message || saveLine(saved)}</p>
@@ -308,6 +340,7 @@ export default function FanWrapped(p: FanProps) {
         <button type="button" onClick={() => go(1)}><RotateCcw size={14} /> Play again</button>
         <button type="button" disabled={deleting} onClick={remove}><Trash2 size={14} /> {deleting ? 'Deleting…' : 'Delete my answers'}</button>
       </div>
+      <SignOff />
     </FanTypeReveal>
   }
 
@@ -389,17 +422,50 @@ const TYPE_SCENES: Record<FanTypeKey, number> = { loyalist: 7, chaos: 3, optimis
 
 /** Original 3D object sprites; the status is always readable without the artwork. */
 function FanSculpture({ tile }: { tile: number }) {
-  return <div className={styles.sculptureStage} aria-hidden="true"><div className={styles.sculpture} style={{ backgroundPosition: `${tile % 4 * 100 / 3}% ${Math.floor(tile / 4) * 100 / 3}%` }} /></div>
+  return <div className={styles.sculptureStage} aria-hidden="true"><div className={styles.sculpture} data-tile={tile} style={{ backgroundPosition: `${tile % 4 * 100 / 3}% ${Math.floor(tile / 4) * 100 / 3}%` }} /></div>
 }
 function RelationshipReveal({ rel }: { rel: ReturnType<typeof relationship> }) {
   const scene = STATUS_SCENES[rel.f1] ?? STATUS_SCENES['Contract Undisclosed']
   return <div className={styles.relationshipReveal}>
     <FanSculpture tile={scene.tile} />
-    <p className={styles.statusCaption}>{scene.line}</p>
+    <p className={styles.statusCaption} data-share-line>{scene.line}</p>
     <p className={styles.statusWhy}>{rel.f1Why}</p>
     {rel.team && rel.status && <p className={styles.statusTeam} style={{ '--status': teamColor(rel.team) } as CSSProperties}>
       <i aria-hidden="true" />{rel.status === rel.f1 ? 'Same deal with your team. ' : <>Team status: <b>{rel.status}</b>. </>}{rel.why}</p>}
   </div>
+}
+
+/** Turns the story card on screen into a 9:16 image, read from what the fan is looking at, in that card's colours. */
+async function shareSlide(button: HTMLElement, id: string) {
+  const slide = button.closest('section')?.querySelector('article')
+  if (!slide) return
+  const style = getComputedStyle(slide)
+  const h2 = slide.querySelector('h2'), small = h2?.querySelector('small')?.textContent?.trim() ?? ''
+  const big = (h2?.textContent ?? '').replace(small, '').trim()
+  const tile = slide.querySelector<HTMLElement>('[data-tile]')?.dataset.tile
+  const bg = style.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#15151e' : style.backgroundColor
+  const url = await drawSlideCard({ eyebrow: slide.querySelector('p')?.textContent ?? '', big, small, line: slide.querySelector('[data-share-line]')?.textContent ?? undefined, bg, fg: style.color, tile: tile === undefined ? undefined : Number(tile) })
+  await shareImage(url, `fan-wrapped-2026-${id}.png`)
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/** You and your friend, pick by pick. */
+function FriendTable({ rows }: { rows: FriendRow[] }) {
+  return <table className={styles.friendTable}>
+    <thead><tr><th scope="col"><span className={styles.srOnly}>Question</span></th><th scope="col">You</th><th scope="col">Friend</th></tr></thead>
+    <tbody>{rows.map(r => <tr key={r.id} data-same={r.same}><th scope="row">{r.label}</th><td>{r.mine}</td><td>{r.theirs}{r.same && <b aria-label="match"> ✓</b>}</td></tr>)}</tbody>
+  </table>
+}
+
+/** The last thing on the page: when the next season starts. */
+function SignOff() {
+  const days = daysUntil(NEXT_SEASON.date)
+  const date = new Date(NEXT_SEASON.date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  return <aside className={styles.signOff} aria-label="Next season">
+    <b>See you on the grid.</b>
+    <span>{NEXT_SEASON.year} starts in {NEXT_SEASON.place} on {date}.</span>
+    <strong>{days ? <>{days}<small>{days === 1 ? 'day' : 'days'} to go</small></> : 'Lights out today'}</strong>
+  </aside>
 }
 
 /** A headline number that counts up as its card arrives; static for reduced motion. */
@@ -420,7 +486,7 @@ function CountUp({ to }: { to: number }) {
 const noMotion = (cb: () => void) => { const m = window.matchMedia('(prefers-reduced-motion: reduce)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
 
 /** The chequered flag: a short lights-out build-up, then the type, a 4:5 share card and the full receipt. */
-function FanTypeReveal({ main, dash, typeColor, poster, share, metrics, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; share: () => Promise<string>; metrics: { value: string; label: string }[]; children: ReactNode }) {
+function FanTypeReveal({ main, dash, typeColor, poster, share, story, note, metrics, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; share: () => Promise<string>; story: () => Promise<string>; note?: string; metrics: { value: string; label: string }[]; children: ReactNode }) {
   const reduced = useSyncExternalStore(noMotion, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false)
   const [built, setBuilt] = useState(false)
   const ready = built || reduced
@@ -447,7 +513,8 @@ function FanTypeReveal({ main, dash, typeColor, poster, share, metrics, children
       <p className={styles.eyebrow}>YOUR FAN TYPE</p>
       <h2 id="fan-type" className={styles.title} style={{ fontSize: `clamp(26px, ${170 / main.title.length}cqw, 128px)` }}>{main.title}</h2>
       <div className={styles.identityRow}><FanSculpture tile={TYPE_SCENES[main.key]} /><div><p className={styles.lede}>{main.line}</p>
-      {dash && <p className={styles.typeMix}>With a dash of <b>{dash.title}</b>.</p>}</div></div>
+      {dash && <p className={styles.typeMix}>With a dash of <b>{dash.title}</b>.</p>}
+      {note && <p className={styles.typeMix}>{note}</p>}</div></div>
       {metrics.length > 0 && <dl className={styles.identityMetrics}>{metrics.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>}
     </div>
     <figure className={styles.posterPreview}>
@@ -464,7 +531,8 @@ function FanTypeReveal({ main, dash, typeColor, poster, share, metrics, children
         </dialog>
       </> : <p role="status">{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</p>}
       <figcaption className={styles.posterSaves}>
-        <button type="button" className={styles.primary} disabled={!card} onClick={() => card && savePoster(card, 'fan-wrapped-2026-card.png')}><Download size={16} /> Share card</button>
+        <button type="button" className={styles.primary} onClick={async () => { const u = await story(); await shareImage(u, 'fan-wrapped-2026-story.png'); window.setTimeout(() => URL.revokeObjectURL(u), 60_000) }}><Download size={16} /> Story</button>
+        <button type="button" className={styles.primary} disabled={!card} onClick={() => card && shareImage(card, 'fan-wrapped-2026-post.png')}><Download size={16} /> Post</button>
         <button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url)}><Download size={16} /> Save my poster</button>
       </figcaption>
     </figure>

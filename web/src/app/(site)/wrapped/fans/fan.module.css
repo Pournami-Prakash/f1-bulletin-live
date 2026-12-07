@@ -432,3 +432,35 @@
 @media(max-width:600px){.posterOpen{min-height:0;gap:12px}.posterOpen img{width:36px;height:45px}.posterOpen b{font-size:21px}.finish .posterPreview{gap:6px}}
 /* The object scales with screen height, so the evidence lines and Next stay on screen. */
 .relationshipReveal{gap:12px}.relationshipReveal .sculptureStage{width:clamp(170px,26svh,300px)}
+
+/* A friend's challenge link, on the intro. */
+.friendBanner{margin:0;padding:10px 14px;background:#15151e;color:#f4f3ef;font:400 14px/1.4 var(--sans);width:fit-content}
+.friendBanner b{color:var(--team,#e10600);font-weight:600}
+
+/* You and the other fans: the rarest stat leads, the rest stack under it. */
+.crowdList{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.crowdList li{display:flex;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.crowdList b{font:400 clamp(30px,5vw,44px)/1 var(--font-bebas);min-width:3.2em}
+.crowdList span{font:400 15px/1.4 var(--sans)}
+
+/* You vs your friend. */
+.storySlide[data-chapter=friend] .storyBig{display:flex;align-items:baseline;gap:14px}
+.storySlide[data-chapter=friend] .storyBig small{font-size:clamp(22px,4vw,34px)}
+.friendTable{width:100%;border-collapse:collapse;font:400 14px/1.3 var(--sans)}
+.friendTable th,.friendTable td{text-align:left;padding:9px 8px 9px 0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);vertical-align:baseline}
+.friendTable thead th{font:500 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;border-top:0;opacity:.7}
+.friendTable tbody th{font-weight:400;font-size:12px;opacity:.75;width:34%}
+.friendTable td{font:400 clamp(18px,3vw,24px)/1.05 var(--font-bebas)}
+.friendTable tr[data-same=true]>*{background:color-mix(in srgb,currentColor 9%,transparent)}
+.friendTable tr[data-same=true] th{padding-left:8px}
+.friendTable td b{font:inherit}
+
+/* The sign-off: the page ends with the next lights out. */
+.signOff{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;margin:6px -28px -18px;padding:18px 28px;background:#15151e;color:#f4f3ef}
+.signOff b{font:400 30px/1 var(--font-bebas)}
+.signOff span{grid-column:1;font:400 13px/1.4 var(--sans);opacity:.8}
+.signOff strong{grid-column:2;grid-row:1/span 2;font:400 56px/.9 var(--font-bebas);color:#e10600;display:flex;flex-direction:column;align-items:flex-end}
+.signOff strong small{font:500 11px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#f4f3ef;opacity:.7}
+@media(max-width:600px){.signOff{margin:6px -18px -12px;padding:16px 18px}.signOff b{font-size:26px}.signOff strong{font-size:46px}}
+.posterSaves .primary{gap:6px}
+@media(max-width:600px){.navWord{display:none}}

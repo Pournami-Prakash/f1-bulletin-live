@@ -3,7 +3,8 @@ import { unstable_cache } from 'next/cache'
 import { getNeonSql } from '@/lib/neon'
 import { consumeWriteBudget } from '@/lib/rate-limit'
 import { logEvent } from '@/lib/observability'
-import { aggregate, approvedOnly, cleanAnswers, shocksFor, type Answers, type KnownAnswers } from '@/lib/fan-wrapped'
+import { aggregate, approvedOnly, cleanAnswers, fanTypes, shocksFor, type Answers, type KnownAnswers } from '@/lib/fan-wrapped'
+import { getFanProps } from '@/lib/fan-props'
 import { getWrappedSeason, WRAPPED_SEASON } from '@/lib/wrapped-data'
 import shortlists from '@/data/wrapped/fan-shortlists-2026.json'
 
@@ -14,9 +15,13 @@ const noStore = { 'Cache-Control': 'no-store' }
 const missingTable = (e: unknown) => (e as { code?: string })?.code === '42P01'
 
 const readResults = unstable_cache(async (season: number) => {
-  const rows = await getNeonSql('read')`SELECT answers FROM fan_wrapped_answers WHERE season = ${season}`
-  return aggregate(rows.map(r => r.answers as Answers))
-}, ['fan-wrapped-results-v2-samples'], { revalidate: 300, tags: ['fan-wrapped'] })
+  const [rows, props] = await Promise.all([
+    getNeonSql('read')`SELECT answers FROM fan_wrapped_answers WHERE season = ${season}`,
+    getFanProps().catch(() => null),
+  ])
+  // Each set's fan type is worked out here, the same way the page does, so only the counts leave the server.
+  return aggregate(rows.map(r => r.answers as Answers), props ? a => fanTypes(a, props)[0]?.key : undefined)
+}, ['fan-wrapped-results-v3-types'], { revalidate: 300, tags: ['fan-wrapped'] })
 
 /** Fan results: counts per question. Raw answer sets never leave the server. */
 export async function GET() {

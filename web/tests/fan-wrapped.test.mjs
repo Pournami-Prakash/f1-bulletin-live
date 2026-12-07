@@ -402,3 +402,61 @@ test('a skipped quiz receipt invents no defaults and missing shortlist items are
   const rows = f.quizReceipt({ moment: 'removed', radio: 'removed', shock: { id: 'removed' } }, props)
   for (const key of ['moment', 'radio', 'shock']) assert.deepEqual(rows.find(row => row.id === key).items, ['Selection no longer available'])
 })
+
+// ------------------------------------------------------------------ you vs the fans, you vs a friend, next season
+
+test('the results count weekends, team and race picks, and fan types, without raw answers', () => {
+  const r = f.aggregate([{ weekends: 23, teamPodium: ['Mercedes'], racePodium: [2] }, { weekends: 5 }], a => a.weekends > 10 ? 'analyst' : 'owl')
+  assert.deepEqual(r.counts.weekends, { 23: 1, 5: 1 })
+  assert.deepEqual(r.counts.teamP1, { Mercedes: 1 })
+  assert.deepEqual(r.counts.raceP1, { 2: 1 })
+  assert.deepEqual(r.counts.type, { analyst: 1, owl: 1 })
+  assert.equal(f.aggregate([{}], () => { throw new Error('bad set') }).counts.type, undefined)
+})
+
+test('crowd stats need ten answers, lead with the rarest, and never say "top 80%"', () => {
+  const sets = Array.from({ length: 20 }, (_, i) => ({ weekends: i + 4, racePodium: [i === 0 ? 1 : 2], teamPodium: [i < 12 ? 'Mercedes' : 'Ferrari'] }))
+  const r = f.aggregate(sets, () => 'analyst')
+  const stats = f.crowdStats({ weekends: 22, racePodium: [1], teamPodium: ['Mercedes'] }, r, n => n === 1 ? 'Australian GP' : 'Chinese GP')
+  assert.deepEqual(stats.map(s => s.id), ['race', 'weekends', 'team'])
+  assert.equal(stats[0].big, 'Only 5%')
+  assert.match(stats[0].text, /the Australian GP first/)
+  assert.equal(stats[1].big, 'Top 10%')
+  assert.equal(stats[2].big, '60%')
+  const low = f.crowdStats({ weekends: 4 }, r, String)[0]
+  assert.equal(low.big, '95%')
+  assert.match(low.text, /watched more weekends than you/)
+  assert.deepEqual(f.crowdStats({ weekends: 22 }, f.aggregate(sets.slice(0, 9)), String), [])
+  assert.equal(f.typeShare(r, 'analyst'), 100)
+  assert.equal(f.typeShare(f.aggregate(sets.slice(0, 9), () => 'owl'), 'owl'), null)
+})
+
+test('a challenge link round-trips, and drops anything this season does not know', () => {
+  const known = { drivers: new Set(['NOR', 'VER']), teams: new Set(['McLaren']), rounds: new Set([1, 2]) }
+  const code = f.encodeFriend({ k: 'analyst', d: 'NOR', t: 'McLaren', r: 2, w: 23, s: 'Free Agent' })
+  assert.match(code, /^[A-Za-z0-9_-]+$/)
+  assert.deepEqual(f.decodeFriend(code, known), { k: 'analyst', d: 'NOR', t: 'McLaren', r: 2, w: 23, s: 'Free Agent' })
+  assert.deepEqual(f.decodeFriend(f.encodeFriend({ k: 'owl', d: 'XXX', t: 'Narnia', r: 99, w: 500, s: 'Best friends' }), known), { k: 'owl' })
+  assert.equal(f.decodeFriend(f.encodeFriend({ k: 'wizard' }), known), null)
+  assert.equal(f.decodeFriend('not-a-link!', known), null)
+  assert.equal(f.decodeFriend(null, known), null)
+  assert.equal(f.decodeFriend('a'.repeat(500), known), null)
+})
+
+test('a friend comparison names one thing you agree on and one you do not', () => {
+  const label = { driver: c => ({ NOR: 'Norris', VER: 'Verstappen' })[c], race: r => `Round ${r}` }
+  const cmp = f.compareFriend({ k: 'analyst', d: 'NOR', r: 1, w: 23 }, { k: 'owl', d: 'NOR', r: 2 }, label)
+  assert.deepEqual(cmp.rows.map(r => [r.id, r.same]), [['driver', true], ['race', false]])
+  assert.equal(cmp.same, 1)
+  assert.equal(cmp.line, 'You both picked Norris. You disagree on the race.')
+  assert.equal(f.compareFriend({ k: 'owl', d: 'NOR' }, { k: 'owl', d: 'NOR' }, label).line, 'Same picks across the board. Suspicious.')
+  assert.equal(f.compareFriend({ k: 'owl', d: 'NOR' }, { k: 'owl', d: 'VER' }, label).line, 'You agree on nothing. Perfect.')
+  assert.equal(f.compareFriend({ k: 'owl' }, { k: 'owl', d: 'VER' }, label).rows.length, 0)
+})
+
+test('the sign-off counts whole days to the next opener, and never goes negative', () => {
+  assert.equal(f.NEXT_SEASON.date, '2027-03-14')
+  assert.equal(f.daysUntil('2027-03-14', new Date('2026-12-07T23:59:00Z')), 97)
+  assert.equal(f.daysUntil('2027-03-14', new Date('2027-03-14T08:00:00Z')), 0)
+  assert.equal(f.daysUntil('2027-03-14', new Date('2027-04-01T00:00:00Z')), 0)
+})

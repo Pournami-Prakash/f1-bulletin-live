@@ -326,3 +326,72 @@ test('the complete poster retains every pick and keeps all drawn text inside its
   const download = await downloadPromise
   await download.saveAs(testInfo.outputPath('complete-poster.png'))
 })
+
+const pngSize = (bytes: Buffer) => ({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) })
+const finished = (answers: object, card = 0) => JSON.stringify({ id: crypto.randomUUID(), step: 999, card, locked: [], answers })
+
+test('fans see where they sit among other fans, and how common their type is', async ({ page }) => {
+  const counts = { weekends: { 23: 2, 10: 18 }, raceP1: { 1: 1, 2: 19 }, teamP1: { McLaren: 12, Ferrari: 8 }, type: { analyst: 3, owl: 17 } }
+  await page.route('**/api/wrapped/fans', r => r.request().method() === 'GET'
+    ? r.fulfill({ json: { available: true, data: { total: 20, counts, grades: {}, gradeCounts: {}, podiumCounts: { drivers: 0, teams: 20, races: 20 }, tables: { drivers: [], teams: [], races: [] } } } })
+    : r.abort())
+  await page.addInitScript(s => localStorage.setItem('f1b-fan-wrapped-2026', s), finished({ weekends: 23, live: true, sessions: { practice: true, qualifying: true, sprint: true, race: true }, racePodium: [1, 2, 3], teamPodium: ['McLaren', 'Ferrari', 'Williams'], grades: { McLaren: 9, Ferrari: 8, Williams: 7 } }))
+  await page.goto('/wrapped/fans')
+  for (let i = 0; i < 12 && !(await page.locator('article[data-chapter=crowd]').isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  const crowd = page.locator('article[data-chapter=crowd]')
+  await expect(crowd.getByRole('heading')).toHaveText('Only 5%')
+  await expect(crowd).toContainText('Top 10%')
+  await expect(crowd).toContainText('60%')
+  for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
+  await expect(page.getByText(/% of fans got this type\./)).toBeVisible()
+})
+
+test('a challenge link opens on the comparison, carries no id, and leaves the address clean', async ({ page }) => {
+  await page.route('**/api/wrapped/fans', r => r.request().method() === 'GET' ? r.fulfill({ json: { available: false } }) : r.abort())
+  const mine = { weekends: 23, live: true, sessions: { practice: false, qualifying: true, sprint: false, race: true }, driverPodium: ['NOR', 'LEC', 'SAI'], racePodium: [1, 2, 3] }
+  await page.addInitScript(s => { if (!localStorage.getItem('f1b-fan-wrapped-2026')) localStorage.setItem('f1b-fan-wrapped-2026', s) }, finished(mine, 999))
+  const code = Buffer.from(JSON.stringify({ k: 'prophet', d: 'NOR', r: 2, w: 12 })).toString('base64url')
+  await page.goto('/wrapped/fans?vs=' + code)
+  const card = page.locator('article[data-chapter=friend]')
+  await expect(card).toBeVisible()
+  await expect(card).toContainText('You both picked Norris. You disagree on the race.')
+  await expect(card.getByRole('table')).toContainText('Weekends watched')
+  expect(page.url()).not.toContain('vs=')
+  for (let i = 0; i < 3 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
+  await expect(page.getByText('Your friend is The Prophet.')).toBeVisible()
+  await expect(page.getByText('See you on the grid.')).toBeVisible()
+  await expect(page.getByText(/2027 starts in Bahrain on 14 March\./)).toBeVisible()
+  // The challenge link this fan sends carries their picks, never the id that can delete their answers.
+  await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); (window as typeof window & { copied?: string }).copied = ''; navigator.clipboard.writeText = async (t: string) => { (window as typeof window & { copied?: string }).copied = t } })
+  await page.getByRole('button', { name: 'Challenge a friend' }).click()
+  const copied = await page.evaluate(() => (window as typeof window & { copied?: string }).copied ?? '')
+  const id = await page.evaluate(() => JSON.parse(localStorage.getItem('f1b-fan-wrapped-2026')!).id)
+  expect(copied).toMatch(/\/wrapped\/fans\?vs=[A-Za-z0-9_-]+$/)
+  const sent = JSON.parse(Buffer.from(copied.split('vs=')[1], 'base64url').toString())
+  expect(sent).toMatchObject({ d: 'NOR', r: 1, w: 23 })
+  expect(copied).not.toContain(id)
+})
+
+test('any story card saves as a 9:16 image, and the fan type as a story and a post', async ({ page }) => {
+  await page.route('**/api/wrapped/fans', r => r.request().method() === 'GET' ? r.fulfill({ json: { available: false } }) : r.abort())
+  await page.addInitScript(s => localStorage.setItem('f1b-fan-wrapped-2026', s), finished({ weekends: 23, live: true, sessions: { practice: true, qualifying: true, sprint: true, race: true }, driverPodium: ['NOR', 'LEC', 'SAI'] }))
+  await page.goto('/wrapped/fans')
+  await expect(page.locator('article[data-chapter=hours]')).toBeVisible()
+  let download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Share this card' }).click()
+  let file = await download
+  expect(file.suggestedFilename()).toBe('fan-wrapped-2026-hours.png')
+  const { readFileSync } = await import('node:fs')
+  expect(pngSize(readFileSync((await file.path())!))).toEqual({ width: 1080, height: 1920 })
+  for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
+  for (const [name, size] of [['Story', { width: 1080, height: 1920 }], ['Post', { width: 1080, height: 1350 }]] as const) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
+    download = page.waitForEvent('download')
+    await page.getByRole('button', { name, exact: true }).click()
+    file = await download
+    expect(pngSize(readFileSync((await file.path())!))).toEqual(size)
+  }
+})

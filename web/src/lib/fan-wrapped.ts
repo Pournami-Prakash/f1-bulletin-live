@@ -508,7 +508,8 @@ export function fanGradeAverages(results: FanResults): Record<string, number> {
   return Object.fromEntries(Object.entries(results.grades).filter(([team]) => (results.gradeCounts?.[team] ?? 0) >= MIN_VOTES))
 }
 /** Per-question counts from every answer set; the page shows shares only past MIN_VOTES. */
-export function aggregate(sets: Answers[]): FanResults {
+/** `typeOf` gives each answer set its fan type, so the results can say how common each type is. */
+export function aggregate(sets: Answers[], typeOf?: (a: Answers) => string | undefined): FanResults {
   const counts: Record<string, Record<string, number>> = {}
   const add = (q: string, k: string | undefined) => { if (!k) return; (counts[q] ??= {})[k] = (counts[q][k] ?? 0) + 1 }
   const gradeSum: Record<string, [number, number]> = {}
@@ -527,6 +528,9 @@ export function aggregate(sets: Answers[]): FanResults {
     for (const [code, l] of Object.entries(a.luck ?? {})) add('luck:' + code, l)
     for (const [team, g] of Object.entries(a.grades ?? {})) { const s = gradeSum[team] ??= [0, 0]; s[0] += g; s[1]++ }
     if (a.driverPodium || a.teamPodium || a.racePodium) add('answered', 'podiums')
+    add('teamP1', a.teamPodium?.[0]); add('raceP1', a.racePodium?.[0] === undefined ? undefined : String(a.racePodium[0]))
+    add('weekends', a.weekends === undefined ? undefined : String(a.weekends))
+    if (typeOf) { try { add('type', typeOf(a)) } catch { /* an answer set that can't be typed is simply not counted */ } }
   }
   return {
     total: sets.length, counts, podiumCounts,
@@ -537,4 +541,98 @@ export function aggregate(sets: Answers[]): FanResults {
     },
     grades: Object.fromEntries(Object.entries(gradeSum).map(([t, [s, n]]) => [t, Math.round(s / n * 10) / 10])),
   }
+}
+
+// ------------------------------------------------------------------ You and the other fans
+
+const total = (c: Record<string, number> = {}) => Object.values(c).reduce((x, y) => x + y, 0)
+
+/** How common a fan type is, once at least MIN_VOTES fans have been typed. */
+export function typeShare(results: FanResults, key: string): number | null {
+  const c = results.counts.type
+  return fanQuestionReady(results, 'type') ? Math.max(1, Math.round((c?.[key] ?? 0) / total(c) * 100)) : null
+}
+
+export type CrowdStat = { id: string; big: string; text: string; pct: number }
+
+/** The Wrapped hook: where your answers sit among everyone else's, rarest first. Nothing shows below MIN_VOTES answers. */
+export function crowdStats(a: Answers, results: FanResults, raceName: (r: number) => string): CrowdStat[] {
+  const out: CrowdStat[] = []
+  const pick = (id: string, q: string, key: string | undefined, label: string) => {
+    if (key === undefined || !fanQuestionReady(results, q)) return
+    const pct = Math.max(1, Math.round((results.counts[q]?.[key] ?? 0) / total(results.counts[q]) * 100))
+    out.push(pct <= 20
+      ? { id, big: `Only ${pct}%`, text: `of fans picked ${label} first.`, pct }
+      : { id, big: `${pct}%`, text: `of fans picked ${label} first, too.`, pct })
+  }
+  if (a.weekends !== undefined && fanQuestionReady(results, 'weekends')) {
+    const c = results.counts.weekends, n = total(c)
+    const atLeast = Object.entries(c).filter(([w]) => Number(w) >= a.weekends!).reduce((x, [, k]) => x + k, 0)
+    const more = Object.entries(c).filter(([w]) => Number(w) > a.weekends!).reduce((x, [, k]) => x + k, 0)
+    const top = Math.max(1, Math.round(atLeast / n * 100))
+    out.push(top <= 50
+      ? { id: 'weekends', big: `Top ${top}%`, text: 'for race weekends watched.', pct: top }
+      : { id: 'weekends', big: `${Math.round(more / n * 100)}%`, text: 'of fans watched more weekends than you.', pct: top })
+  }
+  pick('race', 'raceP1', a.racePodium?.[0] === undefined ? undefined : String(a.racePodium[0]), a.racePodium?.[0] === undefined ? '' : `the ${raceName(a.racePodium[0])}`)
+  pick('team', 'teamP1', a.teamPodium?.[0], a.teamPodium?.[0] ?? '')
+  return out.sort((x, y) => x.pct - y.pct)
+}
+
+// ------------------------------------------------------------------ Compare with a friend
+
+/** What a challenge link carries: the type and the top picks. No id, nothing that can change or delete the sender's answers. */
+export type FriendCard = { k: FanTypeKey; d?: string; t?: string; r?: number; w?: number; s?: string }
+const toB64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const fromB64 = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))
+
+export function encodeFriend(card: FriendCard): string {
+  return toB64(JSON.stringify(Object.fromEntries(Object.entries(card).filter(([, v]) => v !== undefined))))
+}
+
+/** Reads a challenge link, keeping only values this season knows about. Anything else is dropped, not trusted. */
+export function decodeFriend(code: string | null | undefined, known: { drivers: Set<string>; teams: Set<string>; rounds: Set<number> }): FriendCard | null {
+  if (!code || code.length > 400) return null
+  let raw: Record<string, unknown>
+  try { raw = JSON.parse(fromB64(code)) } catch { return null }
+  if (!raw || typeof raw !== 'object' || !FAN_TYPES.some(([key]) => key === raw.k)) return null
+  const card: FriendCard = { k: raw.k as FanTypeKey }
+  if (typeof raw.d === 'string' && known.drivers.has(raw.d)) card.d = raw.d
+  if (typeof raw.t === 'string' && known.teams.has(raw.t)) card.t = raw.t
+  if (typeof raw.r === 'number' && known.rounds.has(raw.r)) card.r = raw.r
+  if (Number.isInteger(raw.w) && (raw.w as number) >= 0 && (raw.w as number) <= 30) card.w = raw.w as number
+  if (typeof raw.s === 'string' && RELATIONSHIPS.includes(raw.s)) card.s = raw.s
+  return card
+}
+
+export type FriendRow = { id: string; label: string; mine?: string; theirs?: string; same: boolean }
+
+/** Side by side, plus one sentence: the first thing you agree on and the first thing you don't. */
+export function compareFriend(me: FriendCard, them: FriendCard, label: { driver: (c: string) => string; race: (r: number) => string }) {
+  const rows: FriendRow[] = [
+    { id: 'driver', label: 'Driver of the year', mine: me.d && label.driver(me.d), theirs: them.d && label.driver(them.d), same: false },
+    { id: 'team', label: 'Team of the year', mine: me.t, theirs: them.t, same: false },
+    { id: 'race', label: 'Race of the year', mine: me.r === undefined ? undefined : label.race(me.r), theirs: them.r === undefined ? undefined : label.race(them.r), same: false },
+    { id: 'weekends', label: 'Weekends watched', mine: me.w === undefined ? undefined : String(me.w), theirs: them.w === undefined ? undefined : String(them.w), same: false },
+    { id: 'status', label: 'Grid status', mine: me.s, theirs: them.s, same: false },
+  ].filter(r => r.mine !== undefined && r.theirs !== undefined).map(r => ({ ...r, same: r.mine === r.theirs }))
+  const same = rows.filter(r => r.same), apart = rows.filter(r => !r.same)
+  const noun: Record<string, string> = { driver: 'the driver', team: 'the team', race: 'the race', weekends: 'how much to watch', status: 'your grid status' }
+  const agree = same[0] && (same[0].id === 'weekends' ? `You both watched ${same[0].mine} weekends.` : same[0].id === 'status' ? `You’re both ${same[0].mine}.` : `You both picked ${same[0].mine}.`)
+  const line = !rows.length ? 'Not enough picks to compare yet.'
+    : !apart.length ? 'Same picks across the board. Suspicious.'
+    : !same.length ? 'You agree on nothing. Perfect.'
+    : `${agree} You disagree on ${noun[apart[0].id]}.`
+  return { rows, same: same.length, line }
+}
+
+// ------------------------------------------------------------------ The sign-off
+
+/** The next season opener (2027 calendar: Bahrain, round 1, Sunday 14 March). */
+export const NEXT_SEASON = { year: 2027, race: 'Bahrain Grand Prix', place: 'Bahrain', date: '2027-03-14' }
+
+/** Whole days until a race day (UTC), never negative. */
+export function daysUntil(date: string, now = new Date()) {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  return Math.max(0, Math.round((Date.parse(date + 'T00:00:00Z') - today) / 86_400_000))
 }
