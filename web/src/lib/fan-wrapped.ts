@@ -366,12 +366,14 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const saw = a.lifeKeep?.length ?? 0, judged = saw + (a.lifeSkip?.length ?? 0), seer = judged >= 5 && saw / judged >= 0.6
   scores.prophet = [clamp((off === 0 ? 0.65 : off === 1 ? 0.45 : champion ? 0.35 : 0) + (seer ? 0.35 : 0)), [off <= 1 && tipped ? `You guessed ${surname(tipped.name)} would finish ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}.` : '', champion ? 'You say you backed the champion for a top-three finish.' : '', seer ? `You saw ${saw} of ${judged} off-track moments coming.` : ''].filter(Boolean)]
 
-  // People-first engagement, not a proxy based on attendance, surprise or a derived relationship.
-  const slots = SLOTS.filter(([key]) => a.slots?.[key]).length
-  scores.heart = [clamp((slots >= 2 ? 0.45 : 0) + (judged >= 5 && slots >= 2 ? 0.25 : 0) + (a.radio && slots >= 2 ? 0.15 : 0)), [
-    slots >= 2 ? `You picked paddock company for ${slots} off-track plans.` : '',
-    judged >= 5 && slots >= 2 ? `You weighed in on ${judged} off-track moments, too.` : '',
-    a.radio && slots >= 2 ? 'You had a radio message worth keeping.' : '',
+  // People-first: the drivers you'd spend a day with are not just the ones you rank fastest.
+  // Answering the off-track questions is not evidence on its own; everyone who finishes the quiz does that.
+  const onPodium = new Set(a.driverPodium ?? [])
+  const company = new Set(SLOTS.map(([key]) => a.slots?.[key]).filter((c): c is string => !!c))
+  const beyond = [...company].filter(c => !onPodium.has(c)).length
+  scores.heart = [beyond >= 2 ? clamp(0.25 + beyond * 0.15 + (judged >= 5 ? 0.1 : 0)) : 0, [
+    beyond >= 2 ? `${beyond} of the drivers you’d spend a day with aren’t on your podium.` : '',
+    beyond >= 2 && judged >= 5 ? `You weighed in on ${judged} off-track moments, too.` : '',
   ].filter(Boolean)]
 
   // A type is only claimed with evidence: a real score and at least one reason drawn from the answers.
@@ -568,11 +570,9 @@ export function crowdStats(a: Answers, results: FanResults, raceName: (r: number
   if (a.weekends !== undefined && fanQuestionReady(results, 'weekends')) {
     const c = results.counts.weekends, n = total(c)
     const atLeast = Object.entries(c).filter(([w]) => Number(w) >= a.weekends!).reduce((x, [, k]) => x + k, 0)
-    const more = Object.entries(c).filter(([w]) => Number(w) > a.weekends!).reduce((x, [, k]) => x + k, 0)
     const top = Math.max(1, Math.round(atLeast / n * 100))
-    out.push(top <= 50
-      ? { id: 'weekends', big: `Top ${top}%`, text: 'for race weekends watched.', pct: top }
-      : { id: 'weekends', big: `${Math.round(more / n * 100)}%`, text: 'of fans watched more weekends than you.', pct: top })
+    // Only worth saying when it's rare: "top 50%" is just watching every race, like half the fans.
+    if (top <= 25) out.push({ id: 'weekends', big: `Top ${top}%`, text: 'for race weekends watched.', pct: top })
   }
   pick('race', 'raceP1', a.racePodium?.[0] === undefined ? undefined : String(a.racePodium[0]), a.racePodium?.[0] === undefined ? '' : `the ${raceName(a.racePodium[0])}`)
   pick('team', 'teamP1', a.teamPodium?.[0], a.teamPodium?.[0] ?? '')

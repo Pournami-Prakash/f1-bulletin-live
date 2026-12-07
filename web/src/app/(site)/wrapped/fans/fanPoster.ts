@@ -1,78 +1,4 @@
-import type { Answers, FanTypeResult } from '@/lib/fan-wrapped'
-
-type PosterInput = {
-  answers: Answers; main: FanTypeResult; dash?: FanTypeResult; hours: number; color: string
-  receipt: { id: string; title: string; items: string[] }[]
-}
-
-/** Full-resolution, content-sized season receipt. Every quiz choice is retained. */
-export async function drawFanPoster({ answers, main, dash, hours, color, receipt }: PosterInput) {
-  await document.fonts.ready
-  const canvas = document.createElement('canvas'); canvas.width = 1600
-  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Poster rendering unavailable')
-  const display = getComputedStyle(document.documentElement).getPropertyValue('--font-bebas').trim() || 'sans-serif'
-  const ink = '#15151e', margin = 80, contentWidth = canvas.width - margin * 2
-  const font = (size: number, face = 'sans-serif') => { ctx.font = `${size}px ${face}` }
-  const wrap = (text: string, width: number, size: number, face = 'sans-serif') => {
-    font(size, face)
-    const lines: string[] = []; let line = ''
-    for (const word of text.split(/\s+/)) {
-      if (ctx.measureText(line ? `${line} ${word}` : word).width > width && line) { lines.push(line); line = '' }
-      if (ctx.measureText(word).width > width) {
-        for (const char of word) {
-          if (ctx.measureText(line + char).width > width && line) { lines.push(line); line = '' }
-          line += char
-        }
-      } else line += (line ? ' ' : '') + word
-    }
-    if (line) lines.push(line)
-    return lines
-  }
-  // Keep the original bold, single-column receipt; grow it to retain every pick.
-  const hasHours = answers.weekends !== undefined && answers.sessions
-  let end = hasHours ? 540 : 470
-  const blocks = receipt.map(row => {
-    const y = end
-    const heading = wrap(row.title.toUpperCase(), contentWidth, 30)
-    const items = (row.items.length ? row.items : ['Not answered']).map(item => wrap(item, contentWidth, 56, display))
-    const height = 30 + heading.length * 38 + 20 + items.reduce((n, lines) => n + lines.length * 65 + 12, 0) + 26
-    end += height
-    return { y, heading, items }
-  })
-  canvas.height = Math.max(1600, end + 130)
-  ctx.fillStyle = color === '#888888' ? '#f4f3ef' : color
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.fillStyle = '#ffffff40'; ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.fillStyle = ink
-  for (let x = 0; x < 20; x++) for (let y = 0; y < 2; y++) {
-    if ((x + y) % 2 === 0) ctx.fillRect(x * 80, y * 20, 80, 20)
-  }
-  ctx.fillStyle = ink
-  const text = (value: string, x: number, y: number, size: number, face = 'sans-serif') => { font(size, face); ctx.fillText(value, x, y) }
-  text('F1 BULLETIN / FAN WRAPPED 2026', margin, 110, 26)
-  let size = 126
-  font(size, display)
-  while (ctx.measureText(main.title.toUpperCase()).width > contentWidth && size > 40) { size -= 2; font(size, display) }
-  text(main.title.toUpperCase(), margin - 3, 270, size, display)
-  if (dash) text(`WITH A DASH OF ${dash.title.toUpperCase()}`, margin, 330, 38, display)
-  for (const [i, line] of wrap(main.line, contentWidth, 38).entries()) text(line, margin, 395 + i * 46, 38)
-  if (hasHours) text(`~${hours} HOURS OF F1`, margin, 470, 48, display)
-  for (const block of blocks) {
-    ctx.fillStyle = ink; ctx.fillRect(margin, block.y, contentWidth, 3)
-    let y = block.y + 42
-    for (const line of block.heading) { text(line, margin, y, 30); y += 38 }
-    y += 14
-    ctx.fillStyle = ink
-    for (const lines of block.items) {
-      for (const line of lines) { text(line, margin, y, 56, display); y += 65 }
-      y += 12
-    }
-  }
-  ctx.fillStyle = ink
-  text('YOUR SEASON. YOUR PICKS.   f1bulletin.vercel.app/wrapped/fans', margin, canvas.height - 40, 24)
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Export failed')), 'image/png'))
-  return URL.createObjectURL(blob)
-}
+import type { FanTypeResult } from '@/lib/fan-wrapped'
 
 /** Download a poster or share card URL made above. */
 export function savePoster(url: string, file = 'fan-wrapped-2026.png') {
@@ -80,12 +6,12 @@ export function savePoster(url: string, file = 'fan-wrapped-2026.png') {
   link.href = url; link.download = file; link.click()
 }
 
-type ShareInput = { main: FanTypeResult; dash?: FanTypeResult; color: string; tile: number; rows: { label: string; value: string }[]; format?: 'post' | 'story' }
+type ShareInput = { main: FanTypeResult; dash?: FanTypeResult; color: string; tile: number; said: string[]; format?: 'post' | 'story' }
 const SPRITE = '/images/wrapped/fan-sculptures-v1.webp'
-// Post is 4:5 (feeds on Instagram, X and Threads); story is 9:16 (Instagram and WhatsApp stories).
+// Post is 4:5 (feeds on Instagram, X and Threads); story is 9:16 (Instagram and WhatsApp stories, and the poster).
 const LAYOUT = {
-  post: { H: 1350, brand: 96, artY: 120, art: 400, title: 680, titleSize: 150, line: 748, dash: 800, grid: 870, cellH: 180, label: 58, value: 140, valueSize: 76, foot: 44 },
-  story: { H: 1920, brand: 150, artY: 220, art: 540, title: 950, titleSize: 160, line: 1030, dash: 1090, grid: 1200, cellH: 250, label: 80, value: 190, valueSize: 96, foot: 90 },
+  post: { H: 1350, brand: 96, artY: 120, art: 400, title: 680, titleSize: 150, line: 748, dash: 800, rule: 860, said: 960, gap: 100, saidSize: 64, foot: 44 },
+  story: { H: 1920, brand: 150, artY: 220, art: 540, title: 950, titleSize: 160, line: 1030, dash: 1090, rule: 1180, said: 1320, gap: 140, saidSize: 84, foot: 90 },
 }
 const W = 1080, ink = '#15151e'
 const displayFont = () => getComputedStyle(document.documentElement).getPropertyValue('--font-bebas').trim() || 'sans-serif'
@@ -121,8 +47,8 @@ function canvasFor(H: number) {
   return { ctx, text, wrap, sprite, checker, png }
 }
 
-/** The fan-type card in post (1080×1350) or story (1080×1920) size: the object, the type, four favourites. */
-export async function drawShareCard({ main, dash, color, tile, rows, format = 'post' }: ShareInput) {
+/** The poster, in post (1080×1350) or story (1080×1920) size: the object, the type, and three things you'd say about your season. */
+export async function drawShareCard({ main, dash, color, tile, said, format = 'post' }: ShareInput) {
   await document.fonts.ready
   const L = LAYOUT[format], margin = 72, full = W - margin * 2, display = displayFont()
   const { ctx, text, sprite, checker, png } = canvasFor(L.H)
@@ -135,19 +61,9 @@ export async function drawShareCard({ main, dash, color, tile, rows, format = 'p
   text(main.title.toUpperCase(), margin, L.title, L.titleSize, display, full, true)
   text(main.line, margin, L.line, 34, 'sans-serif', full, true)
   if (dash) text(`+ A DASH OF ${dash.title.toUpperCase()}`, margin, L.dash, 30, display, full, true)
-  // Up to four favourites, never the same name twice. A lone or odd last favourite takes the full width.
-  const seen = new Set<string>()
-  const shown = rows.filter(r => !seen.has(r.value) && seen.add(r.value)).slice(0, 4)
-  const half = full / 2
-  if (shown.length) ctx.fillRect(margin, L.grid, full, 3)
-  shown.forEach(({ label, value }, i) => {
-    const wide = i === shown.length - 1 && i % 2 === 0
-    const w = wide ? full : half, x = margin + (wide ? 0 : (i % 2) * half), y = L.grid + Math.floor(i / 2) * L.cellH
-    if (i % 2) ctx.fillRect(x - 1, y + 24, 2, L.cellH - 48)
-    if (i >= 2 && i % 2 === 0) ctx.fillRect(margin, y, full, 2)
-    text(label.toUpperCase(), x + 24, y + L.label, 22, 'sans-serif', w - 48, wide)
-    text(value.toUpperCase(), x + 24, y + L.value, L.valueSize, display, w - 48, wide)
-  })
+  const lines = said.slice(0, 3)
+  if (lines.length) ctx.fillRect(W / 2 - 60, L.rule, 120, 4)
+  lines.forEach((l, i) => text(l.toUpperCase(), margin, L.said + i * L.gap, L.saidSize, display, full, true))
   text('f1bulletin.vercel.app/wrapped/fans', margin, L.H - L.foot, 22, 'sans-serif', full, true)
   return png()
 }

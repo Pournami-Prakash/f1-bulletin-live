@@ -414,7 +414,7 @@ test('the results count weekends, team and race picks, and fan types, without ra
   assert.equal(f.aggregate([{}], () => { throw new Error('bad set') }).counts.type, undefined)
 })
 
-test('crowd stats need ten answers, lead with the rarest, and never say "top 80%"', () => {
+test('crowd stats need ten answers, lead with the rarest, and only mention weekends when rare', () => {
   const sets = Array.from({ length: 20 }, (_, i) => ({ weekends: i + 4, racePodium: [i === 0 ? 1 : 2], teamPodium: [i < 12 ? 'Mercedes' : 'Ferrari'] }))
   const r = f.aggregate(sets, () => 'analyst')
   const stats = f.crowdStats({ weekends: 22, racePodium: [1], teamPodium: ['Mercedes'] }, r, n => n === 1 ? 'Australian GP' : 'Chinese GP')
@@ -423,9 +423,9 @@ test('crowd stats need ten answers, lead with the rarest, and never say "top 80%
   assert.match(stats[0].text, /the Australian GP first/)
   assert.equal(stats[1].big, 'Top 10%')
   assert.equal(stats[2].big, '60%')
-  const low = f.crowdStats({ weekends: 4 }, r, String)[0]
-  assert.equal(low.big, '95%')
-  assert.match(low.text, /watched more weekends than you/)
+  // Common answers aren't a stat: watching as much as most fans says nothing.
+  assert.deepEqual(f.crowdStats({ weekends: 4 }, r, String), [])
+  assert.deepEqual(f.crowdStats({ weekends: 18 }, r, String), [])
   assert.deepEqual(f.crowdStats({ weekends: 22 }, f.aggregate(sets.slice(0, 9)), String), [])
   assert.equal(f.typeShare(r, 'analyst'), 100)
   assert.equal(f.typeShare(f.aggregate(sets.slice(0, 9), () => 'owl'), 'owl'), null)
@@ -459,4 +459,15 @@ test('the sign-off counts whole days to the next opener, and never goes negative
   assert.equal(f.daysUntil('2027-03-14', new Date('2026-12-07T23:59:00Z')), 97)
   assert.equal(f.daysUntil('2027-03-14', new Date('2027-03-14T08:00:00Z')), 0)
   assert.equal(f.daysUntil('2027-03-14', new Date('2027-04-01T00:00:00Z')), 0)
+})
+
+test('Big Heart needs company beyond the podium, not just a finished quiz', () => {
+  const done = { lifeKeep: ['a', 'b'], lifeSkip: ['c', 'd', 'e'], radio: 'r01' }
+  const same = f.fanTypes({ ...done, driverPodium: ['AAA', 'BBB', 'CCC'], slots: { roadTrip: 'AAA', karaoke: 'BBB', quiz: 'CCC' } }, props)
+  assert.ok(!same.some(t => t.key === 'heart'))
+  const one = f.fanTypes({ ...done, driverPodium: ['AAA'], slots: { roadTrip: 'BBB', karaoke: 'BBB', quiz: 'AAA' } }, props)
+  assert.ok(!one.some(t => t.key === 'heart'))
+  const wide = f.fanTypes({ ...done, driverPodium: ['AAA'], slots: { roadTrip: 'BBB', karaoke: 'CCC', quiz: 'AAA' } }, props).find(t => t.key === 'heart')
+  assert.equal(wide.score, 0.65)
+  assert.match(wide.reasons[0], /2 of the drivers you’d spend a day with aren’t on your podium/)
 })

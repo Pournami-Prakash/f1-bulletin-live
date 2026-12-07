@@ -267,17 +267,15 @@
 .podiumColumns h3{font-size:13px;letter-spacing:.02em;font-weight:600}
 .slope text{font-family:var(--sans,ui-sans-serif,system-ui,sans-serif);font-size:10.5px}.slope .axis{font-family:var(--font-mono);font-size:8px}
 
-/* ---------- story cards: art, texture and a racing strip so each chapter has something to look at ---------- */
+/* ---------- story cards: texture and a racing strip ---------- */
 .storySlide{isolation:isolate;padding-top:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,#fff 22%,transparent),transparent 60%)}
 .storySlide::before{content:'';position:absolute;inset:0 0 auto;height:12px;z-index:-1;opacity:.9;background:repeating-conic-gradient(var(--fg) 0 25%,transparent 0 50%) 0 0/12px 12px}
-.storyArt{position:absolute;right:-34px;top:26px;width:clamp(170px,30vw,270px);height:auto;z-index:-1;color:var(--fg);opacity:.16;transform:rotate(-12deg);animation:artFloat 7s ease-in-out infinite;pointer-events:none}
-@keyframes artFloat{0%,100%{transform:rotate(-12deg) translateY(0)}50%{transform:rotate(-7deg) translateY(-10px)}}
 .storyEyebrow{align-self:flex-start;justify-self:start;width:fit-content;display:inline-flex;align-items:center;gap:10px;opacity:1;background:var(--fg);color:var(--bg);padding:7px 12px 6px;border-radius:999px;max-width:100%}
 .yardsticks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .yardsticks li{display:flex;flex-direction:column;gap:4px;padding:12px 12px 10px;background:color-mix(in srgb,var(--fg) 12%,transparent);border-radius:10px;transform:rotate(-1.2deg);animation:fadeUp .5s both}
 .yardsticks li:nth-child(2){transform:rotate(1deg);animation-delay:.12s}.yardsticks li:nth-child(3){transform:rotate(-.6deg);animation-delay:.24s}
 .yardsticks b{font:400 34px/1 var(--font-bebas)}.yardsticks span{font:400 12px/1.3 var(--sans);opacity:.85}
-@media(prefers-reduced-motion:reduce){.storyArt,.yardsticks li{animation:none}}
+@media(prefers-reduced-motion:reduce){.yardsticks li{animation:none}}
 
 /* Object-led reveals, inspired by Wrapped's collectible relationship sculptures. */
 .storySlide[data-tone=night]{--bg:#15151e;--fg:#f4f3ef;background-image:radial-gradient(ellipse at 50% 55%,#65131e55,transparent 65%)}
@@ -386,10 +384,10 @@
 .posterOpen{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0;min-height:46px;border:0;background:none;color:inherit;cursor:pointer;text-align:left}
 .posterOpen b{font:400 25px/1 var(--font-bebas)}.posterOpen span{font:12px/1.4 var(--font-mono)}
 .posterOpen:focus-visible{outline:3px solid #e10600;outline-offset:4px}
-.posterDialog{width:min(1100px,95vw);max-width:95vw;max-height:92svh;padding:16px;border:0;background:#f4f3ef;color:#15151e;overflow:auto}
+.posterDialog{width:min(520px,95vw);max-width:95vw;max-height:92svh;padding:16px;border:0;background:#f4f3ef;color:#15151e;overflow:auto}
 .posterDialog::backdrop{background:#09090ed9}
 .posterDialog .closePoster{position:sticky;top:0;z-index:1;display:block;margin:0 0 14px auto;min-height:44px;padding:10px 18px;background:#15151e;color:#f4f3ef;border:0;font:13px var(--font-mono);cursor:pointer}
-.posterDialog>img{display:block;width:100%;height:auto;max-width:none;box-shadow:none;transform:none}
+.posterDialog>img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(92svh - 100px);margin:0 auto;box-shadow:none;transform:none}
 .identityMetrics>div{flex:1}
 @media(min-width:700px){.identityRow .lede{font-size:24px}}
 
@@ -421,7 +419,7 @@
 /* Finale: the share card as a thumbnail beside the receipt link, and both saves side by side. */
 .posterOpen{flex-direction:row;align-items:center;gap:16px}
 .posterOpen>span{display:flex;flex-direction:column;gap:4px}.posterOpen>span>span{font:12px/1.4 var(--font-mono)}
-.posterOpen img{width:44px;height:55px;object-fit:cover;box-shadow:0 6px 14px #15151e40;transform:rotate(-2deg)}
+.posterOpen img{width:36px;height:64px;object-fit:cover;box-shadow:0 6px 14px #15151e40;transform:rotate(-2deg)}
 .posterSaves{display:flex;gap:8px;width:100%}.posterSaves>*{flex:1}
 
 /* Hours: the punchline and the estimate note stay compact so Next stays on screen. */
@@ -429,7 +427,7 @@
 .storySlide[data-chapter=hours] .storyNote{font:400 11px/1.4 var(--sans);opacity:.8;margin:0}
 @media(min-width:601px){.storySlide[data-chapter=hours] .storyBig{font-size:clamp(72px,9vw,100px)}}
 .posterSaves .primary{padding-inline:10px;white-space:nowrap}
-@media(max-width:600px){.posterOpen{min-height:0;gap:12px}.posterOpen img{width:36px;height:45px}.posterOpen b{font-size:21px}.finish .posterPreview{gap:6px}}
+@media(max-width:600px){.posterOpen{min-height:0;gap:12px}.posterOpen img{width:24px;height:43px}.posterOpen b{font-size:21px}.finish .posterPreview{gap:6px}}
 /* The object scales with screen height, so the evidence lines and Next stay on screen. */
 .relationshipReveal{gap:12px}.relationshipReveal .sculptureStage{width:clamp(170px,26svh,300px)}
 
@@ -464,3 +462,4 @@
 @media(max-width:600px){.signOff{margin:6px -18px -12px;padding:16px 18px}.signOff b{font-size:26px}.signOff strong{font-size:46px}}
 .posterSaves .primary{gap:6px}
 @media(max-width:600px){.navWord{display:none}}
+.posterSaves .primary small{font-size:10px;opacity:.6;margin-left:2px}

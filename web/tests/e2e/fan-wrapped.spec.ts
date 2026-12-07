@@ -161,7 +161,7 @@ test('podium comparisons distinguish fan votes, season evidence includes missing
   const poster = page.getByRole('img', { name: /Your Fan Wrapped poster/ })
   await expect(page.getByRole('button', { name: 'Save my poster' })).toBeEnabled()
   await expect(poster).not.toBeVisible()
-  await page.getByText('Preview all your picks', { exact: false }).click()
+  await page.getByText('Tap to see it', { exact: false }).click()
   await expect(poster).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
 })
@@ -239,10 +239,8 @@ test('fan type reveals its object and secondary type without listing reasons', a
   const posterWords = await page.evaluate(() => (window as typeof window & { posterWords: string[] }).posterWords)
   expect(posterWords).toContain('THE ANALYST')
   expect(posterWords.join(' ')).not.toMatch(/RELATIONSHIP|FREE AGENT|GRID STATUS/)
-  expect(posterWords.join(' ')).toContain('Road trip:')
-  expect(posterWords.join(' ')).toContain('Karaoke night:')
-  expect(posterWords.join(' ')).toContain('Pub quiz:')
-  expect(posterWords.join(' ')).toContain('Not answered')
+  expect(posterWords.join(' ')).toContain('ROAD TRIP WITH ANTONELLI? YES PLEASE.')
+  expect(posterWords.join(' ')).not.toMatch(/Karaoke|Pub quiz|Not answered/i)
   await expect(page.getByText('Your full quiz receipt', { exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('fan-type.png'), fullPage: true, animations: 'disabled' })
@@ -276,7 +274,7 @@ test('hours and driver results fit the viewport with metrics instead of oversize
   await page.screenshot({ path: testInfo.outputPath('driver.png'), fullPage: true, animations: 'disabled' })
 })
 
-test('the complete poster retains every pick and keeps all drawn text inside its canvas', async ({ page }, testInfo) => {
+test('the poster is a 9:16 card with three short lines, not every answer, and keeps its text inside the canvas', async ({ page }, testInfo) => {
   const { readFileSync } = await import('node:fs')
   const lists = JSON.parse(readFileSync(new URL('../../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
   const life = lists.life.filter((item: { approved: boolean }) => item.approved).slice(0, 10)
@@ -309,14 +307,16 @@ test('the complete poster retains every pick and keeps all drawn text inside its
   await expect(finale.locator('dl')).not.toContainText('teams graded')
   const marks = await page.evaluate(() => (window as typeof window & { posterMarks: { text: string; x: number; y: number; width: number; canvasWidth: number; canvasHeight: number }[] }).posterMarks)
   const text = marks.map(mark => mark.text).join(' ')
-  for (const value of ['P3: Carlos Sainz', 'P3: Williams', 'McLaren: 10/10', 'Haas: 5/10', 'Saw it coming:', 'No way:', 'Karaoke night:', radio.text]) expect(text).toContain(value)
-  expect(text).not.toMatch(/GRID STATUS|RELATIONSHIP WITH F1/)
+  for (const value of ['RIDING WITH NORRIS ALL YEAR.', 'MCLAREN, ALWAYS.']) expect(text).toContain(value)
+  expect(text).toMatch(/STILL NOT OVER THE .+ GP\./)
+  expect(text).not.toMatch(/GRID STATUS|RELATIONSHIP WITH F1|P3:|10\/10|Karaoke|Saw it coming/)
+  expect(text).not.toContain(radio.text)
   for (const mark of marks) {
     expect(mark.x).toBeGreaterThanOrEqual(0)
     expect(mark.x + mark.width).toBeLessThanOrEqual(mark.canvasWidth)
     expect(mark.y).toBeLessThan(mark.canvasHeight)
   }
-  await page.getByText('Preview all your picks', { exact: false }).click()
+  await page.getByText('Tap to see it', { exact: false }).click()
   const poster = page.getByRole('img', { name: /Your Fan Wrapped poster/ })
   await expect(poster).toBeVisible()
   await page.getByRole('button', { name: 'Close poster ×', exact: true }).click()
@@ -324,7 +324,9 @@ test('the complete poster retains every pick and keeps all drawn text inside its
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save my poster' }).click()
   const download = await downloadPromise
-  await download.saveAs(testInfo.outputPath('complete-poster.png'))
+  const file = testInfo.outputPath('poster.png')
+  await download.saveAs(file)
+  expect(pngSize(readFileSync(file))).toEqual({ width: 1080, height: 1920 })
 })
 
 const pngSize = (bytes: Buffer) => ({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) })
@@ -387,7 +389,9 @@ test('any story card saves as a 9:16 image, and the fan type as a story and a po
   expect(pngSize(readFileSync((await file.path())!))).toEqual({ width: 1080, height: 1920 })
   for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
-  for (const [name, size] of [['Story', { width: 1080, height: 1920 }], ['Post', { width: 1080, height: 1350 }]] as const) {
+  await expect(page.getByRole('button', { name: 'Story' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Share image' }).click()
+  for (const [name, size] of [['Story 9:16', { width: 1080, height: 1920 }], ['Post 4:5', { width: 1080, height: 1350 }]] as const) {
     await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
     download = page.waitForEvent('download')
     await page.getByRole('button', { name, exact: true }).click()
