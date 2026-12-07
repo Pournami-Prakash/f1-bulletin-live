@@ -1,43 +1,77 @@
-import { ordinal, surname } from '@/lib/wrapped'
-import { letter, type Answers, type FanTypeResult } from '@/lib/fan-wrapped'
+import type { Answers, FanTypeResult } from '@/lib/fan-wrapped'
 
-type PosterInput = { answers: Answers; main: FanTypeResult; dash?: FanTypeResult; hours: number; names: (c: string) => string; race: (r: number) => string; color: string }
+type PosterInput = {
+  answers: Answers; main: FanTypeResult; dash?: FanTypeResult; hours: number; color: string
+  receipt: { id: string; title: string; items: string[] }[]
+}
 
-/** 4:5 PNG drawn on a canvas in the fan's P1 team colour (spec §5). No photos. */
-export async function drawFanPoster({ answers: a, main, dash, hours, names, race, color }: PosterInput) {
+/** Full-resolution, content-sized season receipt. Every quiz choice is retained. */
+export async function drawFanPoster({ answers, main, dash, hours, color, receipt }: PosterInput) {
   await document.fonts.ready
-  const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1350
+  const canvas = document.createElement('canvas'); canvas.width = 1600
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Poster rendering unavailable')
   const display = getComputedStyle(document.documentElement).getPropertyValue('--font-bebas').trim() || 'sans-serif'
-  const ink = '#15151e'
-  ctx.fillStyle = color === '#888888' ? '#f4f3ef' : color; ctx.fillRect(0, 0, 1080, 1350)
-  ctx.fillStyle = '#ffffff40'; ctx.fillRect(0, 0, 1080, 1350); ctx.fillStyle = ink
-  for (let x = 0; x < 18; x++) for (let y = 0; y < 2; y++) if ((x + y) % 2 === 0) ctx.fillRect(x * 60, y * 20, 60, 20)
-  const text = (v: string, x: number, y: number, size: number, font = 'sans-serif', max = 970) => { ctx.font = `${size}px ${font}`; ctx.fillText(v, x, y, max) }
-  text('F1 BULLETIN / FAN WRAPPED 2026', 54, 96, 22)
-  text(main.title.toUpperCase(), 50, 250, 128, display)
-  if (dash) text('WITH A DASH OF ' + dash.title.toUpperCase(), 54, 320, 44, display)
-  text(main.line, 54, 380, 30)
-  const rows: [string, string][] = []
-  if (a.driverPodium?.length) rows.push(['MY DRIVER PODIUM', a.driverPodium.map((c, i) => `P${i + 1} ${surname(names(c))}`).join('   ')])
-  if (a.racePodium?.length) rows.push(['MY RACE OF THE YEAR', race(a.racePodium[0])])
-  if (hours) rows.push(['HOURS OF F1', `About ${hours}`])
-  const harsh = Object.entries(a.grades ?? {}).sort((x, y) => x[1] - y[1])[0]
-  if (harsh) rows.push(['HARSHEST GRADE', `${harsh[0]}: ${harsh[1]} (${letter(harsh[1])})`])
-  if (a.relF1) rows.push(['RELATIONSHIP WITH F1', a.relF1])
-  if (a.tip) rows.push(['PRE-SEASON PICK', `${surname(names(a.tip.driver))}, guessed ${ordinal(a.tip.guess)}`])
-  rows.slice(0, 6).forEach(([label, value], i) => {
-    const y = 500 + i * 128
-    ctx.fillRect(54, y - 52, 972, 2)
-    text(label, 54, y - 14, 20)
-    text(value.toUpperCase(), 54, y + 46, 58, display)
+  const ink = '#15151e', paper = '#f4f3ef', margin = 64, gap = 56, colWidth = (1600 - margin * 2 - gap) / 2
+  const font = (size: number, face = 'sans-serif') => { ctx.font = `${size}px ${face}` }
+  const wrap = (text: string, width: number, size: number, face = 'sans-serif') => {
+    font(size, face)
+    const lines: string[] = []; let line = ''
+    for (const word of text.split(/\s+/)) {
+      if (ctx.measureText(line ? `${line} ${word}` : word).width > width && line) { lines.push(line); line = '' }
+      if (ctx.measureText(word).width > width) {
+        for (const char of word) {
+          if (ctx.measureText(line + char).width > width && line) { lines.push(line); line = '' }
+          line += char
+        }
+      } else line += (line ? ' ' : '') + word
+    }
+    if (line) lines.push(line)
+    return lines
+  }
+  // Balance complete sections across two columns rather than dropping picks to fit a fixed canvas.
+  const ends = [390, 390]
+  const blocks = receipt.map((row, i) => {
+    const column = ends[0] <= ends[1] ? 0 : 1, y = ends[column]
+    const heading = wrap(`${String(i + 1).padStart(2, '0')} / ${row.title.toUpperCase()}`, colWidth, 30, display)
+    const items = (row.items.length ? row.items : ['Not answered']).map(item => wrap(item, colWidth, 38))
+    const height = 30 + heading.length * 36 + 18 + items.reduce((n, lines) => n + lines.length * 49 + 16, 0) + 22
+    ends[column] += height + 26
+    return { x: margin + column * (colWidth + gap), y, heading, items, empty: !row.items.length }
   })
-  text('What kind of F1 fan are you? f1bulletin.vercel.app/wrapped/fans', 54, 1310, 22)
+  canvas.height = Math.max(1100, ...ends) + 90
+  ctx.fillStyle = paper; ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = color; ctx.fillRect(0, 0, canvas.width, 324)
+  ctx.fillStyle = ink
+  const text = (value: string, x: number, y: number, size: number, face = 'sans-serif') => { font(size, face); ctx.fillText(value, x, y) }
+  text('F1 BULLETIN / FAN WRAPPED 2026', margin, 62, 26)
+  let size = 126
+  font(size, display)
+  while (ctx.measureText(main.title.toUpperCase()).width > 1472 && size > 40) { size -= 2; font(size, display) }
+  text(main.title.toUpperCase(), margin - 3, 190, size, display)
+  if (dash) text(`WITH A DASH OF ${dash.title.toUpperCase()}`, margin, 242, 38, display)
+  const stats = [
+    ...(answers.weekends !== undefined ? [`${answers.weekends} WEEKENDS`] : []),
+    ...(answers.weekends !== undefined && answers.sessions ? [`~${hours} HOURS OF F1`] : []),
+    'YOUR COMPLETE SEASON PICKS',
+  ]
+  text(stats.join('   /   '), margin, 290, 24)
+  for (const block of blocks) {
+    ctx.fillStyle = ink; ctx.fillRect(block.x, block.y, colWidth, 3)
+    let y = block.y + 42
+    for (const line of block.heading) { text(line, block.x, y, 30, display); y += 36 }
+    y += 14
+    ctx.fillStyle = block.empty ? '#75727b' : ink
+    for (const lines of block.items) {
+      for (const line of lines) { text(line, block.x, y, 38); y += 49 }
+      y += 16
+    }
+  }
+  ctx.fillStyle = ink
+  text('YOUR SEASON. YOUR PICKS.   f1bulletin.vercel.app/wrapped/fans', margin, canvas.height - 40, 24)
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Export failed')), 'image/png'))
   return URL.createObjectURL(blob)
 }
 
-/** Download a poster URL made by drawFanPoster. */
 export function savePoster(url: string) {
   const link = document.createElement('a')
   link.href = url; link.download = 'fan-wrapped-2026.png'; link.click()

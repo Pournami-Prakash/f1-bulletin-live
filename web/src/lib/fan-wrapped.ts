@@ -57,7 +57,8 @@ export type Answers = {
   relF1?: string; relTeam?: { team: string; status: string }; slots?: Record<string, string>; duo?: string[]
 }
 
-export const RELATIONSHIPS = ['In love', 'It’s complicated', 'Thinking of leaving', 'Here for the drama', 'Just met']
+// Legacy values remain valid for saved anonymous answers; new results use F1-specific labels.
+export const RELATIONSHIPS = ['In love', 'It’s complicated', 'Thinking of leaving', 'Here for the drama', 'Just met', 'Committed, on catch-up', 'On your own terms', 'Watching from the sidelines', 'Keeping us guessing', 'Open relationship', 'Long-distance relationship', 'Race-day romance', 'Garage Exclusive', 'Under Investigation', 'Free Agent', 'Flyaway Faithful', 'Chaos Contract', 'Sunday Seat', 'Flexible Contract', 'Pit Wall Observer', 'Contract Undisclosed']
 export const SLOTS = [['roadTrip', 'Road trip'], ['karaoke', 'Karaoke night'], ['quiz', 'Pub quiz']] as const
 export const PODIUM_POINTS = [25, 18, 15]
 const RACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
@@ -233,23 +234,42 @@ export function biggestDisagreement(grades: Record<string, number>, standings: F
 
 /** Your status with F1 and with your team, worked out from how you watched and how you graded (never asked directly). */
 export function relationship(a: Answers, p: Pick<FanProps, 'calendar' | 'drivers' | 'season'>) {
-  const all = p.calendar.filter(c => c.raced).length || p.calendar.length || 1, w = a.weekends ?? -1, share = w / all
-  const wild = chaosRaces(p.season.races), drama = (a.racePodium ?? []).filter(r => wild.has(r)).length >= 2
-  const [f1, f1Why] = w < 0 ? ['It’s complicated', 'You never told us how much you watched. Suspicious.']
-    : share >= 0.9 && a.live !== false ? ['In love', `${w} of ${all} weekends, mostly live.`]
-    : w <= 5 && share < 0.5 ? ['Just met', `${w} ${w === 1 ? 'weekend' : 'weekends'} this year. Welcome.`]
-    : drama ? ['Here for the drama', 'Your races of the year were the wild ones.']
-    : share < 0.5 ? ['Thinking of leaving', `You skipped ${all - w} weekends.`]
-    : ['It’s complicated', `${w} of ${all} weekends${a.live === false ? ', mostly on catch-up' : ''}.`]
-  const team = p.drivers.find(d => d.code === a.driverPodium?.[0])?.team ?? a.teamPodium?.[0]
+  const all = p.calendar.filter(c => c.raced).length || p.calendar.length
+  const w = a.weekends === undefined ? undefined : Math.max(0, Math.min(a.weekends, all))
+  const teamOf = (code?: string) => p.drivers.find(d => d.code === code)?.team
+  const team = a.teamPodium?.[0] ?? teamOf(a.driverPodium?.[0])
+  const g = team ? a.grades?.[team] : undefined
+  // Attendance is not affection. Only independent, explicit picks establish a garage attachment.
+  const core = [teamOf(a.driverPodium?.[0]), a.teamPodium?.[0], teamOf(a.tip?.driver)].filter(Boolean)
+  const aligned = team ? core.filter(t => t === team).length : 0
+  const spread = new Set([...(a.driverPodium ?? []).map(teamOf), ...(a.teamPodium ?? []), a.social].filter(Boolean)).size
+  const wild = chaosRaces(p.season.races)
+  const drama = (a.racePodium ?? []).filter(r => wild.has(r)).length >= 2
+  const nights = a.tz && a.live === true && a.sessions?.race === true && w && all
+    ? Math.round(alarms(p.calendar.filter(c => c.raced), a.tz) * w / all) : 0
+  const [f1, f1Why] = team && g !== undefined && g <= 4 && aligned >= 1
+    ? ['Under Investigation', `You put ${team} on top, but gave them ${g}/10.`]
+    : aligned >= 3 && g !== undefined && g >= 7
+    ? ['Garage Exclusive', `Your driver, team and pre-season picks all point to ${team}, and you gave them ${g}/10.`]
+    : spread >= 4
+    ? ['Free Agent', `Your driver, team and social picks span ${spread} garages.`]
+    : nights >= 3
+    ? ['Flyaway Faithful', `About ${nights} of your live race starts fell between 11 pm and 6 am.`]
+    : drama
+    ? ['Chaos Contract', 'At least two of your race picks were among the busiest for Safety Cars and lead changes.']
+    : w === 0
+    ? ['Pit Wall Observer', 'No race weekends watched. You can still have opinions.']
+    : w !== undefined && w > 0 && a.sessions?.race && !a.sessions.practice && !a.sessions.qualifying && !a.sessions.sprint
+    ? ['Sunday Seat', 'You selected the races, without the other weekend sessions.']
+    : core.length > 0 || w !== undefined
+    ? ['Flexible Contract', 'Your answers don’t establish one exclusive attachment.']
+    : ['Contract Undisclosed', 'You haven’t given us enough signals to read this yet.']
   if (!team) return { f1, f1Why, team: undefined, status: undefined, why: '' }
-  const pos = p.season.team_standings.find(t => t.team === team)?.position ?? 99, g = a.grades?.[team]
-  const [status, why] = g === undefined ? ['It’s complicated', `You put a ${team} driver on top.`]
-    : g >= 8 && pos > 4 ? ['In love', `A ${g} for a team that finished ${ordinal(pos)}. That’s love.`]
-    : g >= 8 ? ['In love', `You gave them a ${g}.`]
-    : g <= 4 ? ['Thinking of leaving', `Only a ${g} from you.`]
-    : pos <= 3 && g <= 6 ? ['It’s complicated', `They finished ${ordinal(pos)} and still only got a ${g}.`]
-    : ['Here for the drama', `A ${g}. You’re watching, not committing.`]
+  const picked = a.teamPodium?.[0] ? `Your team of the year: ${team}.` : `Your driver of the year raced for ${team}.`
+  const [status, why] = g === undefined ? ['Contract Undisclosed', `${picked} You didn’t give them a grade.`]
+    : g >= 8 ? ['Garage Exclusive', `${picked} You gave them ${g}/10.`]
+    : g <= 4 ? ['Under Investigation', `${picked} But only ${g}/10. High expectations.`]
+    : ['Flexible Contract', `${picked} A ${g}/10: appreciation, with room for improvement.`]
   return { f1, f1Why, team, status, why }
 }
 
@@ -264,16 +284,16 @@ export function duoFact(a: FanDriver, b: FanDriver, pairLaps: Record<string, num
 // ------------------------------------------------------------------ Fan types (spec §3.4)
 
 export const FAN_TYPES = [
-  ['loyalist', 'The Loyalist', 'One team. Every weekend. No notes.'],
+  ['loyalist', 'The Loyalist', 'Your picks keep coming back to the same garage.'],
   ['chaos', 'The Chaos Enjoyer', 'You don’t want a procession. You want a plot twist.'],
   ['optimist', 'The Optimist', 'Every team is one upgrade away. You believe.'],
   ['tough', 'The Tough Marker', 'An 8 from you is a championship.'],
   ['neutral', 'The Neutral', 'You just love good racing.'],
-  ['analyst', 'The Analyst', 'You watched FP2. On purpose.'],
+  ['analyst', 'The Analyst', 'You watch practice. On purpose.'],
   ['owl', 'The Night Owl', 'Your sleep schedule has a championship of its own.'],
   ['underdog', 'The Underdog Backer', 'You back the midfield. Respect.'],
-  ['prophet', 'The Prophet', 'You saw it coming. Insufferable, but correct.'],
-  ['heart', 'The Big Heart', 'You’re here for the people, not just the points.'],
+  ['prophet', 'The Prophet', 'According to your answers, you called it. Go on, take the credit.'],
+  ['heart', 'The Big Heart', 'The people in the paddock are part of your Sunday, too.'],
   ['mystery', 'The Mystery Fan', 'You kept your cards close. Answer a few more and we’ll read you properly.'],
 ] as const
 export type FanTypeKey = typeof FAN_TYPES[number][0]
@@ -284,6 +304,7 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x))
 /** The wildest third of the season: most Safety Car laps plus lead changes (almost every race had one or the other). */
 export function chaosRaces(races: Record<string, FanRace>) {
   const ranked = Object.entries(races).map(([r, x]) => [Number(r), x.safety_car_laps.length + 2 * x.lead_changes.length] as const)
+    .filter(([, activity]) => activity > 0)
     .sort((x, y) => y[1] - x[1] || x[0] - y[0])
   return new Set(ranked.slice(0, Math.ceil(ranked.length / 3)).map(([r]) => r))
 }
@@ -291,22 +312,22 @@ export function chaosRaces(races: Record<string, FanRace>) {
 export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const driver = new Map(p.drivers.map(d => [d.code, d]))
   const teamOf = (code?: string) => code ? driver.get(code)?.team : undefined
-  const topTeams = new Set(p.season.team_standings.slice(0, 4).map(t => t.team))
+  const topTeams = new Set(p.season.team_standings.filter(t => t.position <= 4).map(t => t.team))
   const scores: Record<FanTypeKey, [number, string[]]> = {} as never
 
   // Loyalist: team-linked answers pointing at one team.
-  const linked = [teamOf(a.driverPodium?.[0]), teamOf(a.tip?.driver), a.teamPodium?.[0], a.relTeam?.team, a.social].filter((t): t is string => !!t)
+  const linked = [teamOf(a.driverPodium?.[0]), teamOf(a.tip?.driver), a.teamPodium?.[0], a.social].filter((t): t is string => !!t)
   const counts = new Map<string, number>(); linked.forEach(t => counts.set(t, (counts.get(t) ?? 0) + 1))
   const [fav, favN] = [...counts].sort((x, y) => y[1] - x[1])[0] ?? ['', 0]
-  scores.loyalist = [linked.length >= 3 ? clamp((favN - 2) / 2.5) : 0, favN >= 3 ? [`${favN} of your picks point to ${fav}.`] : []]
+  scores.loyalist = [linked.length >= 3 && favN / linked.length >= 0.75 ? clamp(0.6 + (favN - 3) * 0.3) : 0, favN >= 3 ? [`${favN} of your picks point to ${fav}.`] : []]
 
-  // Chaos Enjoyer: races of the year with Safety Cars, a comeback as the best moment, a shock picked.
+  // Chaos Enjoyer: busy races of the year and a comeback or drama moment.
   const wild = chaosRaces(p.season.races)
   const chaotic = (a.racePodium ?? []).filter(r => wild.has(r))
   const kind = p.shortlists?.moments.find(m => m.id === a.moment)?.kind ?? p.season.moments.find(m => m.id === a.moment)?.kind
   const comeback = kind === 'comeback' || kind === 'drama'
   scores.chaos = [clamp(chaotic.length / 3 * 0.7 + (comeback ? 0.3 : 0)), [
-    chaotic.length >= 2 ? `${chaotic.length} of your 3 races of the year were among the season’s wildest.` : '',
+    chaotic.length >= 2 ? `${chaotic.length} of your ${a.racePodium?.length} race picks were among the busiest for Safety Cars and lead changes.` : '',
     comeback ? 'Your best moment was pure chaos.' : ''].filter(Boolean)]
 
   // Optimist / Tough Marker: grades against the standings.
@@ -318,17 +339,17 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const podiumTeams = (a.driverPodium ?? []).map(teamOf).filter(Boolean)
   const spread = new Set([...podiumTeams, ...(a.teamPodium ?? [])]).size
   const repeat = podiumTeams.length !== new Set(podiumTeams).size
-  // Random picks already span ~5 teams, so it takes all six and no favourite to read as neutral.
-  scores.neutral = [repeat || favN >= 2 ? 0 : clamp((spread - 4) / 2) * 0.75, spread >= 5 && !repeat ? [`Your podiums span ${spread} different teams.`] : []]
+  // Wide podiums support neutrality; one overlap between a driver and team pick is normal.
+  scores.neutral = [repeat || favN >= 3 ? 0 : clamp((spread - 4) / 2) * 0.75, spread >= 5 && !repeat ? [`Your podiums span ${spread} different teams.`] : []]
 
-  // Analyst: practice and qualifying, and an odds guess close to the model.
-  const homework = a.sessions?.practice && a.sessions?.qualifying, done = p.calendar.filter(c => c.raced).length, every = done > 0 && (a.weekends ?? 0) >= done
-  scores.analyst = [clamp((homework ? 0.65 : 0) + (homework && every ? 0.35 : 0)), [homework ? 'You watch practice and qualifying.' : '', homework && every ? 'Every single weekend.' : ''].filter(Boolean)]
+  // Analyst: actual practice and qualifying viewing, with extra weight for a full season.
+  const homework = a.sessions?.practice && a.sessions?.qualifying && (a.weekends ?? 0) > 0, done = p.calendar.filter(c => c.raced).length, every = done > 0 && (a.weekends ?? 0) >= done
+  scores.analyst = [clamp((homework ? 0.6 : 0) + (homework && every ? 0.25 : 0)), [homework ? 'You watch practice and qualifying.' : '', homework && every ? 'Every single weekend.' : ''].filter(Boolean)]
 
   // Night Owl: race starts between 23:00 and 06:00 local, but only if you actually got up for them: races watched, live.
   const raced = p.calendar.filter(c => c.raced)
   const watchShare = raced.length && a.weekends !== undefined ? Math.min(1, a.weekends / raced.length) : 0
-  const night = a.tz ? alarms(raced, a.tz) : 0, upForIt = a.live !== false && a.sessions?.race !== false
+  const night = a.tz ? alarms(raced, a.tz) : 0, upForIt = a.live === true && a.sessions?.race === true
   const nightsUp = Math.round(night * watchShare)
   scores.owl = [upForIt ? clamp(nightsUp / 6) : 0, upForIt && nightsUp >= 3 ? [`About ${nightsUp} of the races you watched started between 11 pm and 6 am for you.`] : []]
 
@@ -343,23 +364,68 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const off = tipped && a.tip ? Math.abs(tipped.position - a.tip.guess) : 99
   const champion = tipped?.position === 1 && a.tip!.guess <= 3  // backing the champion means expecting them near the front
   const saw = a.lifeKeep?.length ?? 0, judged = saw + (a.lifeSkip?.length ?? 0), seer = judged >= 5 && saw / judged >= 0.6
-  scores.prophet = [clamp((off <= 1 ? 1 : champion ? 0.8 : clamp(1 - off / 6) * 0.5) + (seer ? 0.45 : 0)), [off <= 1 && tipped ? `You guessed ${surname(tipped.name)} would finish ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}.` : '', champion ? 'You backed the champion before a wheel turned.' : '', seer ? `You saw ${saw} of ${judged} off-track moments coming.` : ''].filter(Boolean)]
+  scores.prophet = [clamp((off === 0 ? 0.65 : off === 1 ? 0.45 : champion ? 0.35 : 0) + (seer ? 0.35 : 0)), [off <= 1 && tipped ? `You guessed ${surname(tipped.name)} would finish ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}.` : '', champion ? 'You say you backed the champion for a top-three finish.' : '', seer ? `You saw ${saw} of ${judged} off-track moments coming.` : ''].filter(Boolean)]
 
-  // Big Heart: in love with the sport and your team, and here for the people (the off-track moments and the who-would-you-take slots).
-  const rel = relationship(a, p), slots = Object.keys(a.slots ?? {}).length
-  const surprised = judged >= 5 && (a.lifeSkip?.length ?? 0) / judged >= 0.6
-  scores.heart = [clamp((rel.f1 === 'In love' ? 0.35 : 0) + (rel.status === 'In love' ? 0.25 : 0) + (slots >= 3 ? 0.15 : 0) + (surprised ? 0.25 : 0)), [rel.f1 === 'In love' ? 'You’re in love with F1. Still.' : '', rel.status === 'In love' && rel.team ? `You’re in love with ${rel.team}${rel.f1 === 'In love' ? ', too' : ''}.` : '', surprised ? 'The off-track moments still surprised you. Good.' : ''].filter(Boolean)]
+  // People-first engagement, not a proxy based on attendance, surprise or a derived relationship.
+  const slots = SLOTS.filter(([key]) => a.slots?.[key]).length
+  scores.heart = [clamp((slots >= 2 ? 0.45 : 0) + (judged >= 5 && slots >= 2 ? 0.25 : 0) + (a.radio && slots >= 2 ? 0.15 : 0)), [
+    slots >= 2 ? `You picked paddock company for ${slots} off-track plans.` : '',
+    judged >= 5 && slots >= 2 ? `You weighed in on ${judged} off-track moments, too.` : '',
+    a.radio && slots >= 2 ? 'You had a radio message worth keeping.' : '',
+  ].filter(Boolean)]
 
   // A type is only claimed with evidence: a real score and at least one reason drawn from the answers.
   const ranked = FAN_TYPES.filter(([key]) => key !== 'mystery')
-    .map(([key, title, line], order) => ({ key, title, line, score: scores[key][0], reasons: scores[key][1], order }))
+    .map(([key, title, line], order) => ({ key, title, line, score: Math.round(scores[key][0] * 100) / 100, reasons: scores[key][1], order }))
     .filter(t => t.score >= MIN_TYPE_SCORE && t.reasons.length > 0)
-    .sort((x, y) => y.score - x.score || x.order - y.order)
+    .sort((x, y) => y.score - x.score || y.reasons.length - x.reasons.length || x.order - y.order)
     .map(({ key, title, line, score, reasons }) => ({ key, title, line, score, reasons }))
   if (ranked.length) return ranked
+  const answered = [
+    a.weekends !== undefined, (a.driverPodium?.length ?? 0) > 0, !!a.tip,
+    (a.teamPodium?.length ?? 0) > 0, (a.racePodium?.length ?? 0) > 0,
+    !!a.moment, !!a.shock, !!a.radio, judged > 0, !!a.social,
+    Object.keys(a.grades ?? {}).length > 0, Object.keys(a.slots ?? {}).length > 0,
+  ].filter(Boolean).length
+  if (answered >= 4) return [{
+    key: 'neutral', title: 'The Neutral', line: 'Your season doesn’t fit one box. There’s room for all of it.', score: MIN_TYPE_SCORE,
+    reasons: ['Your answers mix several interests without one dominant pattern.'],
+  }]
   const [key, title, line] = FAN_TYPES.find(t => t[0] === 'mystery')!
   return [{ key, title, line, score: 0, reasons: ['Not enough of your answers point one way yet.'] }]
 }
+/** A literal receipt of quiz selections, independent of either inferred result. */
+export function quizReceipt(a: Answers, p: FanProps): { id: string; title: string; items: string[] }[] {
+  const name = (code: string) => p.drivers.find(d => d.code === code)?.name ?? code
+  const race = (round: number) => p.raceNames[round] ?? `Round ${round}`
+  const podium = (picks: string[] = []) => picks.map((pick, i) => `P${i + 1}: ${pick}`)
+  const shock = a.shock && p.drivers.flatMap(d => d.shocks).find(s => s.id === a.shock!.id)
+  const moment = a.moment && p.shortlists?.moments.find(m => m.id === a.moment)
+  const radio = a.radio && p.shortlists?.radio.find(r => r.id === a.radio)
+  const life = (ids: string[] = [], verdict: string) => ids.map(id => `${verdict}: ${p.shortlists?.life.find(l => l.id === id)?.text ?? 'Selection no longer available'}`)
+  const sessionLabels: Record<keyof Sessions, string> = { practice: 'Practice', qualifying: 'Qualifying', sprint: 'Sprints', race: 'Grands Prix' }
+  const viewing = [
+    ...(a.sessions ? [(Object.keys(sessionLabels) as (keyof Sessions)[]).filter(key => a.sessions?.[key]).map(key => sessionLabels[key]).join(', ') || 'No sessions selected'] : []),
+    ...(a.weekends !== undefined ? [`${a.weekends} race weekends`] : []),
+    ...(a.live !== undefined ? [a.live ? 'Mostly live' : 'Mostly catch-up'] : []),
+  ]
+  return [
+    { id: 'weekend', title: 'Build your race weekend', items: viewing },
+    { id: 'clock', title: 'Where do you watch from?', items: a.tz ? [a.tz] : [] },
+    { id: 'drivers', title: 'Driver of the year', items: podium(a.driverPodium?.map(name)) },
+    { id: 'tip', title: 'Before the season, who did you back?', items: a.tip ? [`${name(a.tip.driver)}: predicted ${ordinal(a.tip.guess)}`] : [] },
+    { id: 'teams', title: 'Team of the year', items: podium(a.teamPodium) },
+    { id: 'races', title: 'Race of the year', items: podium(a.racePodium?.map(race)) },
+    { id: 'moment', title: 'Moment of the season', items: a.moment ? [moment ? `${race(moment.round)}: ${moment.stat}. ${moment.text}` : 'Selection no longer available'] : [] },
+    { id: 'shock', title: 'The result you didn’t see coming', items: a.shock ? [shock ? `${name(shock.driver)} ${shock.outcome === 'win' ? 'wins' : 'on the podium'}: ${race(shock.round)}` : 'Selection no longer available'] : [] },
+    { id: 'radio', title: 'Radio message of the year', items: a.radio ? [radio ? `“${radio.text}”${radio.speaker ? ` — ${radio.speaker}` : ''}` : 'Selection no longer available'] : [] },
+    { id: 'life', title: 'Off the track: did you see it coming?', items: [...life(a.lifeKeep, 'Saw it coming'), ...life(a.lifeSkip, 'No way')] },
+    { id: 'social', title: 'Best social media team', items: a.social ? [a.social] : [] },
+    { id: 'grades', title: 'Grade the teams', items: Object.entries(a.grades ?? {}).map(([team, grade]) => `${team}: ${grade}/10`) },
+    { id: 'slots', title: 'Who would you take…', items: SLOTS.filter(([key]) => a.slots?.[key]).map(([key, label]) => `${label}: ${name(a.slots![key])}`) },
+  ]
+}
+
 /** Below this, a type is a guess, not a reading. */
 export const MIN_TYPE_SCORE = 0.25
 

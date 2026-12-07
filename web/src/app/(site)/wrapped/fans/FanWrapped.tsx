@@ -2,9 +2,9 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { shareSiteUrl } from '@/lib/site-metadata'
-import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Mic, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Timer, Trash2, Trophy, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Mic, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Trash2, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter,
+  alarms, biggestDisagreement, duoFact, fanShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter, quizReceipt,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
   type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type Sessions,
 } from '@/lib/fan-wrapped'
@@ -18,10 +18,10 @@ type Saved = { id: string; answers: Answers; step: number; locked: string[]; car
 const TONE_CYCLE = ['red', 'ink', 'lilac', 'paper', 'orange', 'mint', 'yellow']
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'off' | 'error'
 const LAP_NAMES = ['', 'Your weekends', 'Your podiums', 'The racing', 'Off the track', 'The verdicts', 'The people']
-const TYPE_COLORS: Partial<Record<FanTypeKey, string>> = { prophet: '#c6b5f1', chaos: '#ff8000', owl: '#3671c6', heart: '#ff87bc', analyst: '#27f4d2', optimist: '#dfff58', tough: '#b6babd', neutral: '#f4f3ef', underdog: '#64c4ff' }
+const TYPE_COLORS: Record<FanTypeKey, string> = { loyalist: '#ff675d', mystery: '#f4f3ef', prophet: '#c6b5f1', chaos: '#ff8000', owl: '#9bbbe8', heart: '#ff87bc', analyst: '#27f4d2', optimist: '#dfff58', tough: '#b6babd', neutral: '#f4f3ef', underdog: '#64c4ff' }
 type Question = { id: string; lap: number; title: string; hint?: string; play: ReactNode; ready: boolean; skip?: boolean; onNext?: () => void }
 // Each chapter's background illustration: decoration only, hidden from screen readers.
-const ART: Record<string, LucideIcon> = { hours: Timer, alarms: AlarmIcon, drivers: Trophy, tip: Sparkles, teams: Flag, race: Gauge, moment: Star,
+const ART: Record<string, LucideIcon> = { alarms: AlarmIcon, tip: Sparkles, teams: Flag, race: Gauge, moment: Star,
   shock: Zap, radio: Radio, life: Eye, social: Smartphone, circumstances: Wrench, grades: ClipboardCheck, slots: Mic, duo: Users }
 type Result = { id: string; tone: string; eyebrow: string; big: ReactNode; line?: ReactNode; body?: ReactNode }
 
@@ -180,16 +180,15 @@ export default function FanWrapped(p: FanProps) {
   const fanDuo = open && fanQuestionReady(open, 'duo') ? Object.entries(open.counts.duo ?? {}).sort((m, n) => n[1] - m[1])[0]?.[0] : undefined
 
   const cards: Result[] = ([
-    a.weekends !== undefined && a.sessions && { id: 'hours', tone: 'red', eyebrow: 'Your 2026 so far, in hours', big: <><CountUp to={hours} /><small>hours, roughly</small></>, line: hoursComparison(hours, raceHours),
+    a.weekends !== undefined && a.sessions && { id: 'hours', tone: 'red', eyebrow: 'Your season, on the clock', big: <><span>~{hours}</span><small>hours of F1</small></>,
       body: <><ul className={styles.yardsticks} aria-label="Your hours, measured in racing">{hoursYardsticks(hours, raceHours).map(y => <li key={y.label}><b>{y.value}</b><span>{y.label}</span></li>)}</ul><dl className={styles.sessionBreakdown} aria-label="Estimated hours by session">{sessionRows.map(row => <div key={row.key}>
         <dt>{row.label}</dt><dd>{(row.minutes / 60).toLocaleString('en-GB', { maximumFractionDigits: 1 })} h</dd>
         <span aria-hidden="true"><i style={{ width: `${estimatedMinutes ? row.minutes / estimatedMinutes * 100 : 0}%` }} /></span>
-      </div>)}</dl><p className={styles.storyNote}>Estimated from {weekends} of {raced.length} weekends so far, mostly {a.live === false ? 'on catch-up' : 'live'}. Session totals are rounded; partial seasons use your share of weekends, not individual races.</p></> },
+      </div>)}</dl></> },
     a.tz && { id: 'alarms', tone: 'ink', eyebrow: `Race starts so far, in ${tz.replace(/_/g, ' ')}`, big: <><CountUp to={night} /><small>{night === 1 ? 'alarm' : 'alarms'}</small></>, line: night >= 5 ? 'Your alarm deserves a podium.' : night ? 'Your sleep mostly survived.' : 'Every race at a civilised hour. Lucky you.',
       body: <AlarmClock calendar={raced} tz={tz} quiet /> },
-    top && { id: 'drivers', tone: 'team', eyebrow: 'Your driver of the year', big: surname(top.name), line: <>{top.position === 1 ? 'The champion too. ' : `Finished ${ordinal(top.position)} in the championship. `}Their season in one line: {top.hook}.</>,
-      body: <><PodiumComparison picks={a.driverPodium!} fans={open?.tables.drivers} votes={open?.podiumCounts?.drivers} actual={[...p.drivers].sort((x, y) => x.position - y.position).slice(0, 3).map(d => ({ id: d.code, points: d.points }))} label={c => surname(name(c))} />
-        {fanNote(pctLine(share('driverP1', top.code), n => `You and ${n}% of fans put ${surname(top.name)} on top.`))}
+    top && { id: 'drivers', tone: 'team', eyebrow: 'Your driver of the year', big: surname(top.name), line: top.hook,
+      body: <><dl className={styles.driverNumbers}><div><dt>Championship</dt><dd>P{top.position}</dd></div><div><dt>Season points</dt><dd>{top.points}</dd></div>{share('driverP1', top.code) !== null && <div><dt>Fans’ P1 vote</dt><dd>{share('driverP1', top.code)}%</dd></div>}</dl><PodiumComparison picks={a.driverPodium!} fans={open?.tables.drivers} votes={open?.podiumCounts?.drivers} actual={[...p.drivers].sort((x, y) => x.position - y.position).slice(0, 3).map(d => ({ id: d.code, points: d.points }))} label={c => surname(name(c))} />
         <Link className={styles.action} href={`/wrapped/${top.slug}`}>Open {surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link></> },
     tipped && { id: 'tip', tone: 'lilac', eyebrow: 'Your pre-season call', big: tipOff === 0 ? 'Called it' : `Off by ${tipOff}`, line: <>You backed {surname(tipped.name)} to finish {ordinal(a.tip!.guess)}. They finished <b>{ordinal(tipped.position)}</b>.{tipOff === 0 ? ' Exactly.' : tipOff <= 2 ? ' Close.' : ' Bold, though.'}</> },
     a.teamPodium?.length === 3 && { id: 'teams', tone: 'paper', eyebrow: 'Your team of the year', big: a.teamPodium[0],
@@ -212,10 +211,8 @@ export default function FanWrapped(p: FanProps) {
     !setback && top?.setbacks && top.setbacks.results.every(r => ['Finished', 'Lapped', 'Did not start'].includes(r.status)) && { id: 'circumstances', tone: 'paper', eyebrow: `${surname(top.name)}’s reliability`, big: 'Never out', line: `${surname(top.name)} finished every Grand Prix they started this season.` },
     a.grades && Object.keys(a.grades).length > 0 && { id: 'grades', tone: 'mint', eyebrow: 'Your team grades', big: worst ? worst.team : 'Fair judge', line: worst?.line ?? 'Your grades line up with the standings.',
       body: <GradeReveal grades={a.grades} fans={open ? fanGradeAverages(open) : undefined} standings={standings} highlight={worst?.team} /> },
-    (a.weekends !== undefined || rel.team) && { id: 'status', tone: 'night', eyebrow: 'Your F1 status', big: rel.f1,
-      body: <><StatusArt status={rel.f1} /><p className={styles.statusWhy}>{emphasise(rel.f1Why)}</p>
-        {rel.team && rel.status && <p className={styles.statusTeam} style={{ '--status': teamColor(rel.team) } as CSSProperties}>
-          <i aria-hidden="true" />{rel.status === rel.f1 ? <>Same story with <b>{rel.team}</b>. </> : <>With <b>{rel.team}</b>: {rel.status.toLowerCase()}. </>}{emphasise(rel.why)}</p>}</> },
+    (a.weekends !== undefined || rel.team) && { id: 'status', tone: 'night', eyebrow: 'Your grid status', big: rel.f1,
+      body: <RelationshipReveal rel={rel} /> },
     SLOTS.some(([k]) => a.slots?.[k]) && { id: 'slots', tone: 'yellow', eyebrow: 'Who you’d take', big: surname(name(a.slots![SLOTS.find(([k]) => a.slots?.[k])![0]])),
       body: <ul className={styles.storyList}>{SLOTS.filter(([k]) => a.slots?.[k]).map(([k, label]) => { const fav = open && fanQuestionReady(open, 'slot:' + k) ? Object.entries(open.counts['slot:' + k] ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] : undefined; return <li key={k}><span>{label}</span><b>{surname(name(a.slots![k]))}</b>{fav && <small>Fans: {surname(name(fav))}</small>}</li> })}</ul> },
     duo && { id: 'duo', tone: 'team', eyebrow: 'Your top duo', big: `${duo[0].code} + ${duo[1].code}`, line: duoFact(duo[0], duo[1], p.season.pair_laps),
@@ -264,12 +261,12 @@ export default function FanWrapped(p: FanProps) {
     </section>
   } else if (card < cards.length) {
     const c = cards[card], tone = c.tone === 'team' ? undefined : c.tone
-    body = <section className={styles.story} aria-roledescription="story" aria-label="Your Fan Wrapped">
+    body = <section className={styles.story} data-chapter={c.id} aria-roledescription="story" aria-label="Your Fan Wrapped">
       <article key={c.id} className={styles.storySlide} data-chapter={c.id} data-tone={tone ?? 'team'} aria-live="polite"
         onKeyDown={e => { if ((e.target as HTMLElement).closest('input,select,textarea,button,a,[role=slider]')) return; if (e.key === 'ArrowRight') toCard(card + 1); if (e.key === 'ArrowLeft') toCard(card - 1) }} tabIndex={0}>
         {(() => { const Art = ART[c.id]; return Art ? <Art className={styles.storyArt} strokeWidth={1.1} aria-hidden="true" /> : null })()}
         <p className={styles.storyEyebrow}>{c.eyebrow}</p>
-        <h2 className={styles.storyBig}>{c.big}</h2>
+        <h2 className={styles.storyBig} style={c.id === 'status' && typeof c.big === 'string' ? { fontSize: `clamp(24px, ${170 / c.big.length}cqw, 76px)` } : undefined}>{c.big}</h2>
         {c.line && <p className={styles.storyLine}>{c.line}</p>}
         {c.body && <div className={styles.storyBody}>{c.body}</div>}
       </article>
@@ -282,7 +279,7 @@ export default function FanWrapped(p: FanProps) {
   } else {
     const [main, dash] = fanTypes(a, p)
     const typeColor = TYPE_COLORS[main.key] ?? color
-    body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, names: name, race, color: typeColor })}>
+    body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} metrics={[...(a.weekends !== undefined ? [{ value: String(weekends), label: 'weekends watched' }] : []), ...(a.weekends !== undefined && a.sessions ? [{ value: `~${hours}`, label: 'hours of F1' }] : []), ...(a.grades && Object.keys(a.grades).length ? [{ value: String(Object.keys(a.grades).length), label: 'teams graded' }] : [])]} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, receipt: quizReceipt(a, p).filter(row => row.items.length > 0 || questions.some(q => q.id === row.id)), color: typeColor })}>
       <div className={styles.endActions}>
         <button type="button" className={styles.primary} onClick={async () => { const text = `I’m ${main.title}${dash ? ` with a dash of ${dash.title}` : ''}. What kind of F1 fan are you?`; const url = shareSiteUrl + '/wrapped/fans'; try { if (navigator.share) await navigator.share({ title: 'Fan Wrapped 2026', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); setMessage('Copied. Paste it anywhere.') } } catch { /* share closed */ } }}><Share2 size={16} /> Share</button>
         {top && <Link className={styles.action} href={`/wrapped/${top.slug}`}>{surname(top.name)}’s Wrapped <ArrowUpRight size={15} /></Link>}
@@ -332,17 +329,15 @@ function PodiumComparison({ picks, fans, votes = 0, actual, label }: { picks: st
   const top = ready ? fans!.slice(0, 3) : []
   const tied = ready && fans![0].points === fans![1]?.points
   const inReal = picks.filter(id => actual.some(r => r.id === id)).length
-  const verdict = actual[0]?.id === picks[0] ? 'You and the championship agree on P1.' : `The championship had ${label(actual[0]?.id ?? '')} on top.`
-  const fanVerdict = !ready ? null : tied ? 'The fan vote is tied at the top.' : top[0].id === picks[0] ? 'And the fans agree with you.' : `The fans put ${label(top[0].id)} first.`
   const col = (title: string, rows: { id: string; tag?: string; note?: string }[]) => <div><h3>{title}</h3><ol>{rows.map((r, i) => <li key={r.id} data-match={picks.includes(r.id) && title !== 'Your podium'}><b>{r.tag ?? `P${i + 1}`}</b><span>{label(r.id)}</span>{r.note && <small>{r.note}</small>}</li>)}</ol></div>
   return <section className={styles.podiumComparison} aria-label="Your podium compared with the championship and the fans">
-    <p className={styles.podiumVerdict}>{verdict}{fanVerdict && <> {fanVerdict}</>}</p>
+    <div className={styles.podiumScore}><b>{inReal}<small>/{picks.length}</small></b><span>of your picks made the<br />championship top three</span>{ready && <span className={styles.fanPick}>Fans’ P1 <strong>{tied ? 'Tied' : label(top[0].id)}</strong></span>}</div>
     <div className={styles.podiumColumns} data-cols={ready ? 3 : 2}>
       {col('Your podium', picks.map(id => ({ id })))}
       {col('Championship', actual.map(r => ({ id: r.id, note: `${r.points.toLocaleString('en-GB')} pts` })))}
       {ready && col('Fans’ vote', top.map((r, i) => ({ id: r.id, tag: `${fans!.some((o, j) => j < i && o.points === r.points) ? '=' : ''}P${fans!.findIndex(o => o.points === r.points) + 1}`, note: `${r.points.toLocaleString('en-GB')} vote pts` })))}
     </div>
-    <p className={styles.storyNote}>{inReal} of your 3 picks finished in the real top three.</p>
+
   </section>
 }
 
@@ -363,42 +358,29 @@ function GradeReveal({ grades, fans, standings, line, highlight }: { grades: Rec
   </>
 }
 
-/** Numbers in a sentence, highlighted the way a status screen calls out its one stat. */
-function emphasise(text: string) {
-  return text.split(/(\d+(?: of \d+)?(?:st|nd|rd|th)?)/).map((part, i) => i % 2 ? <b key={i}>{part}</b> : part)
+const STATUS_SCENES: Record<string, { tile: number; line: string }> = {
+  'Garage Exclusive': { tile: 0, line: 'Different questions. Same garage. That’s a long-term deal.' },
+  'Under Investigation': { tile: 2, line: 'Top of your picks. Bottom of your patience.' },
+  'Free Agent': { tile: 14, line: 'Your picks cross garage lines. No exclusive deal.' },
+  'Flyaway Faithful': { tile: 4, line: 'Wrong time zone. Right obsession.' },
+  'Chaos Contract': { tile: 3, line: 'You came for the racing. You stayed for the plot twists.' },
+  'Sunday Seat': { tile: 5, line: 'See you on Sunday. The rest can wait.' },
+  'Pit Wall Observer': { tile: 14, line: 'Not watching every lap. Still part of the conversation.' },
+  'Flexible Contract': { tile: 15, line: 'No exclusive contract. F1 fits around you.' },
+  'Contract Undisclosed': { tile: 6, line: 'Some things stay between you and the paddock.' },
 }
+const TYPE_SCENES: Record<FanTypeKey, number> = { loyalist: 7, chaos: 3, optimist: 12, tough: 13, neutral: 14, analyst: 8, owl: 4, underdog: 10, prophet: 9, heart: 11, mystery: 6 }
 
-// The status as a telemetry trace: one heartbeat per segment, its strength telling the story.
-const TRACE_BEATS: Record<string, number[]> = {
-  'In love': [1, 1, 1, 1, 1],
-  'It’s complicated': [1, 0.35, 0.85, 0.15, 0.7],
-  'Thinking of leaving': [1, 0.7, 0.45, 0.2, 0],
-  'Here for the drama': [1.25, 0.3, 1.3, 1.15, 0.45],
-  'Just met': [0, 0, 0.3, 0.65, 1],
+/** Original 3D object sprites; the status is always readable without the artwork. */
+function FanSculpture({ tile }: { tile: number }) {
+  return <div className={styles.sculptureStage} aria-hidden="true"><div className={styles.sculpture} style={{ backgroundPosition: `${tile % 4 * 100 / 3}% ${Math.floor(tile / 4) * 100 / 3}%` }} /></div>
 }
-function tracePath(beats: number[]) {
-  const y = (v: number) => Math.max(4, Math.min(116, 60 - v)).toFixed(1)
-  let d = 'M0 60', x = 0
-  for (const a of beats) {
-    d += ` L${x + 8} 60 L${x + 12} ${y(6 * a)} L${x + 16} 60 L${x + 22} 60 L${x + 25} ${y(-8 * a)} L${x + 29} ${y(44 * a)} L${x + 33} ${y(-22 * a)} L${x + 37} 60 L${x + 46} ${y(10 * a)} L${x + 54} 60 L${x + 64} 60`
-    x += 64
-  }
-  return d
-}
-
-/** The status screen's centrepiece: a telemetry trace of the fan's relationship with F1, drawn in once. */
-function StatusArt({ status }: { status: string }) {
-  const beats = TRACE_BEATS[status] ?? TRACE_BEATS['It’s complicated']
-  const last = beats[beats.length - 1]
-  return <figure className={styles.trace} aria-hidden="true">
-    <svg viewBox="-6 0 332 120">
-      {[20, 40, 60, 80, 100].map(y => <line key={y} x1="0" x2="320" y1={y} y2={y} className={y === 60 ? styles.traceAxis : styles.traceGrid} />)}
-      {[64, 128, 192, 256].map(x => <line key={x} x1={x} x2={x} y1="0" y2="120" className={styles.traceGrid} />)}
-      <path d={tracePath(beats)} pathLength={1} className={styles.traceLine} />
-      <circle cx="320" cy="60" r="4" className={styles.traceDot} data-flat={last < 0.1} />
-    </svg>
-    <figcaption><span>YOU × F1</span><span>2026 · LIVE TRACE</span></figcaption>
-  </figure>
+function RelationshipReveal({ rel }: { rel: ReturnType<typeof relationship> }) {
+  const scene = STATUS_SCENES[rel.f1] ?? STATUS_SCENES['Contract Undisclosed']
+  return <div className={styles.relationshipReveal}>
+    <FanSculpture tile={scene.tile} />
+    <p className={styles.statusCaption}>{scene.line}</p>
+  </div>
 }
 
 /** A headline number that counts up as its card arrives; static for reduced motion. */
@@ -418,39 +400,33 @@ function CountUp({ to }: { to: number }) {
 
 const noMotion = (cb: () => void) => { const m = window.matchMedia('(prefers-reduced-motion: reduce)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
 
-/** The chequered flag: a short build-up, then the fan type in its own colour, with the poster shown before it is saved. */
-function FanTypeReveal({ main, dash, typeColor, poster, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; children: ReactNode }) {
-  const reduced = useSyncExternalStore(noMotion, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false)
-  const [built, setBuilt] = useState(false)
+/** A bold object-led reveal; calculation stays behind the scenes. */
+function FanTypeReveal({ main, dash, typeColor, poster, metrics, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; metrics: { value: string; label: string }[]; children: ReactNode }) {
+  const posterDialog = useRef<HTMLDialogElement>(null)
   const [url, setUrl] = useState<string | null>(null), [failed, setFailed] = useState(false)
-  const ready = built || reduced
-  useEffect(() => { const t = window.setTimeout(() => setBuilt(true), 1600); return () => window.clearTimeout(t) }, [])
   const key = main.key + (dash?.key ?? '')
   useEffect(() => {
-    if (!ready) return
     let live = true, made: string | null = null
     poster().then(u => { made = u; if (live) setUrl(u); else URL.revokeObjectURL(u) }).catch(() => { if (live) setFailed(true) })
     return () => { live = false; if (made) URL.revokeObjectURL(made) }
-  }, [ready, key]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!ready) return <section className={`${styles.card} ${styles.building}`} aria-live="polite">
-    <p className={styles.eyebrow}>THE CHEQUERED FLAG</p>
-    <p className={styles.buildingText}>Calculating your fan type…</p>
-    <div className={styles.lights} aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} style={{ animationDelay: `${i * 0.25}s` }} />)}</div>
-  </section>
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return <section className={`${styles.card} ${styles.finish}`} aria-labelledby="fan-type" style={{ '--type': typeColor } as CSSProperties}>
     <div className={styles.typeBlock}>
-      <p className={styles.eyebrow}>THE CHEQUERED FLAG · YOUR FAN TYPE</p>
-      <h2 id="fan-type" className={styles.title}>{main.title}</h2>
-      <p className={styles.lede}>{main.line}</p>
-      {dash && <p className={styles.dash}>With a dash of <b>{dash.title}</b>.</p>}
+      <p className={styles.eyebrow}>YOUR FAN TYPE</p>
+      <h2 id="fan-type" className={styles.title} style={{ fontSize: `clamp(26px, ${170 / main.title.length}cqw, 128px)` }}>{main.title}</h2>
+      <div className={styles.identityRow}><FanSculpture tile={TYPE_SCENES[main.key]} /><div><p className={styles.lede}>{main.line}</p>
+      {dash && <p className={styles.typeMix}>With a dash of <b>{dash.title}</b>.</p>}</div></div>
+      {metrics.length > 0 && <dl className={styles.identityMetrics}>{metrics.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>}
     </div>
     <figure className={styles.posterPreview}>
-      {url ? <details className={styles.posterDisclosure}><summary>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL drawn in the browser */}
-        <img src={url} alt="" width={108} height={135} /><span><b>Your season, to keep.</b>Expand your poster ↗</span></summary>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a blob URL drawn in the browser */}
-        <img src={url} alt={`Your Fan Wrapped poster: ${main.title}`} width={1080} height={1350} />
-      </details> : <p role="status">{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</p>}
+      {url ? <>
+        <button type="button" className={styles.posterOpen} onClick={() => posterDialog.current?.showModal()}><b>Your whole season, to keep.</b><span>Preview all your picks ↗</span></button>
+        <dialog ref={posterDialog} className={styles.posterDialog} aria-label="Your complete Fan Wrapped poster">
+          <button type="button" className={styles.closePoster} onClick={() => posterDialog.current?.close()}>Close poster ×</button>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a local canvas export */}
+          <img src={url} alt={`Your Fan Wrapped poster: ${main.title}`} width={1600} />
+        </dialog>
+      </> : <p role="status">{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</p>}
       <figcaption><button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url)}><Download size={16} /> Save my poster</button></figcaption>
     </figure>
     {children}
