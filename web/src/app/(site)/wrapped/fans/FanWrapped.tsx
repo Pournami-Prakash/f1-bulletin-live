@@ -2,15 +2,15 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import { shareSiteUrl } from '@/lib/site-metadata'
-import { AlarmClock as AlarmIcon, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardCheck, Download, Eye, Flag, Gauge, Mic, Radio, RotateCcw, Share2, Smartphone, Sparkles, Star, Trash2, Users, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, compareFriend, crowdStats, daysUntil, decodeFriend, encodeFriend, duoFact, fanShare, FAN_TYPES, NEXT_SEASON, typeShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter, quizReceipt,
+  alarms, biggestDisagreement, compareFriend, crowdStats, daysUntil, decodeFriend, encodeFriend, duoFact, fanShare, FAN_TYPES, NEXT_SEASON, typeShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
   type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type FriendCard, type FriendRow, type Sessions,
 } from '@/lib/fan-wrapped'
 import { ordinal, percent, surname, teamColor } from '@/lib/wrapped'
 import { AlarmClock, Choice, OddsLadder, PodiumPicker, Replay, Slope, Stepper, type Option } from './widgets'
-import { drawFanPoster, drawShareCard, drawSlideCard, savePoster, shareImage } from './fanPoster'
+import { drawShareCard, drawSlideCard, savePoster, shareImage } from './fanPoster'
 import styles from './fan.module.css'
 
 const STORE = 'f1b-fan-wrapped-2026'
@@ -22,9 +22,6 @@ type SaveStatus = 'idle' | 'saving' | 'saved' | 'off' | 'error'
 const LAP_NAMES = ['', 'Your weekends', 'Your podiums', 'The racing', 'Off the track', 'The verdicts', 'The people']
 const TYPE_COLORS: Record<FanTypeKey, string> = { loyalist: '#ff675d', mystery: '#f4f3ef', prophet: '#c6b5f1', chaos: '#ff8000', owl: '#9bbbe8', heart: '#ff87bc', analyst: '#27f4d2', optimist: '#dfff58', tough: '#b6babd', neutral: '#f4f3ef', underdog: '#64c4ff' }
 type Question = { id: string; lap: number; title: string; hint?: string; play: ReactNode; ready: boolean; skip?: boolean; onNext?: () => void }
-// Each chapter's background illustration: decoration only, hidden from screen readers.
-const ART: Record<string, LucideIcon> = { alarms: AlarmIcon, tip: Sparkles, teams: Flag, race: Gauge, moment: Star,
-  shock: Zap, radio: Radio, life: Eye, social: Smartphone, circumstances: Wrench, grades: ClipboardCheck, slots: Mic, duo: Users }
 type Result = { id: string; tone: string; eyebrow: string; big: ReactNode; line?: ReactNode; body?: ReactNode }
 
 function load(): Saved {
@@ -291,7 +288,6 @@ export default function FanWrapped(p: FanProps) {
     body = <section className={styles.story} data-chapter={c.id} aria-roledescription="story" aria-label="Your Fan Wrapped">
       <article key={c.id} className={styles.storySlide} data-chapter={c.id} data-tone={tone ?? 'team'} aria-live="polite"
         onKeyDown={e => { if ((e.target as HTMLElement).closest('input,select,textarea,button,a,[role=slider]')) return; if (e.key === 'ArrowRight') toCard(card + 1); if (e.key === 'ArrowLeft') toCard(card - 1) }} tabIndex={0}>
-        {(() => { const Art = ART[c.id]; return Art ? <Art className={styles.storyArt} strokeWidth={1.1} aria-hidden="true" /> : null })()}
         <p className={styles.storyEyebrow}>{c.eyebrow}</p>
         <h2 className={styles.storyBig} style={c.id === 'status' && typeof c.big === 'string' ? { fontSize: `clamp(24px, ${170 / c.big.length}cqw, 76px)` } : undefined}>{c.big}</h2>
         {c.line && <p className={styles.storyLine} data-share-line>{c.line}</p>}
@@ -306,16 +302,18 @@ export default function FanWrapped(p: FanProps) {
     </section>
   } else {
     const typeColor = TYPE_COLORS[main.key] ?? color
-    const shareRows = [
-      // Four favourites at most, the ones people actually compare.
-      ...(top ? [{ label: 'Driver', value: surname(top.name) }] : []),
-      ...(a.teamPodium?.length ? [{ label: 'Team', value: a.teamPodium[0] }] : []),
-      ...(a.racePodium?.length ? [{ label: 'Race', value: short(a.racePodium[0]) }] : []),
-      ...(a.weekends !== undefined && a.sessions ? [{ label: 'Hours of F1', value: `~${hours}` }] : []),
-      ...(a.slots?.roadTrip ? [{ label: 'Road trip', value: surname(name(a.slots.roadTrip)) }] : []),
-      ...(a.tip ? [{ label: 'Pre-season pick', value: surname(name(a.tip.driver)) }] : []),
-    ].slice(0, 4)
-    const shareCard = (format: 'post' | 'story') => drawShareCard({ main, dash, color: typeColor, tile: TYPE_SCENES[main.key], rows: shareRows, format })
+    // What you'd actually say about your season: three short lines, never the same name twice.
+    const used = new Set<string>()
+    const fresh = (n: string) => !used.has(n) && !!used.add(n)
+    const said = [
+      top && fresh(surname(top.name)) && `Riding with ${surname(top.name)} all year.`,
+      a.teamPodium?.[0] && `${a.teamPodium[0]}, always.`,
+      a.racePodium?.length && `Still not over the ${short(a.racePodium[0])}.`,
+      a.weekends !== undefined && a.sessions && hours > 0 && `~${hours} hours of F1. Zero regrets.`,
+      a.slots?.roadTrip && fresh(surname(name(a.slots.roadTrip))) && `Road trip with ${surname(name(a.slots.roadTrip))}? Yes please.`,
+      a.tip && fresh(surname(name(a.tip.driver))) && `Backed ${surname(name(a.tip.driver))} before a wheel turned.`,
+    ].filter((l): l is string => !!l).slice(0, 3)
+    const shareCard = (format: 'post' | 'story') => drawShareCard({ main, dash, color: typeColor, tile: TYPE_SCENES[main.key], said, format })
     const typePct = open ? typeShare(open, main.key) : null
     const friendType = friend ? FAN_TYPES.find(t => t[0] === friend.k)?.[1] : undefined
     body = <FanTypeReveal main={main} dash={dash} typeColor={typeColor} metrics={[
@@ -325,7 +323,7 @@ export default function FanWrapped(p: FanProps) {
       ...(!top && a.slots?.roadTrip ? [{ value: surname(name(a.slots.roadTrip)), label: 'Your road-trip partner' }] : []),
       ...(!a.racePodium?.length && a.slots?.karaoke ? [{ value: surname(name(a.slots.karaoke)), label: 'Your karaoke partner' }] : []),
       ...(!a.teamPodium?.length && a.slots?.quiz ? [{ value: surname(name(a.slots.quiz)), label: 'Your pub-quiz partner' }] : []),
-    ]} poster={() => drawFanPoster({ answers: a, main, dash, hours: a.weekends !== undefined && a.sessions ? hours : 0, receipt: quizReceipt(a, p).filter(row => row.items.length > 0 || questions.some(q => q.id === row.id)), color: typeColor })}
+    ]}
       share={() => shareCard('post')} story={() => shareCard('story')}
       note={[typePct !== null ? `${typePct}% of fans got this type.` : '', friendType ? `Your friend is ${friendType}.` : ''].filter(Boolean).join(' ')}>
       <div className={styles.endActions}>
@@ -395,11 +393,10 @@ function Bars({ rows }: { rows: { label: string; value: number; mine: boolean }[
   return <ul className={styles.bars}>{rows.map(r => <li key={r.label} data-mine={r.mine}><span>{r.label}</span><i style={{ width: r.value / max * 100 + '%' }} /><b>{r.value}</b></li>)}</ul>
 }
 
-function GradeReveal({ grades, fans, standings, line, highlight }: { grades: Record<string, number>; fans?: Record<string, number>; standings: { team: string; position: number }[]; line?: string; highlight?: string }) {
+function GradeReveal({ grades, fans, standings, highlight }: { grades: Record<string, number>; fans?: Record<string, number>; standings: { team: string; position: number }[]; highlight?: string }) {
   const [view, setView] = useState<'you' | 'fans'>('you'), hasFans = !!fans && Object.keys(fans).length > 0, shown = view === 'fans' && hasFans ? fans! : grades
   const avg = Object.entries(grades).reduce((s, [t, g]) => s + g - standingsGrade(standings.find(x => x.team === t)?.position ?? 6, standings.length), 0) / Math.max(Object.keys(grades).length, 1)
   return <>
-    <p className={styles.reveal}>{line ?? 'Your grades line up with the standings. Fair judge.'}</p>
     {hasFans && <Choice label="Whose grades" value={view} onChange={v => setView(v as 'you' | 'fans')} options={[{ id: 'you', label: 'Your grades' }, { id: 'fans', label: 'Fans’ average' }]} />}
     <Slope grades={shown} standings={standings} fans={view === 'fans' && hasFans} highlight={view === 'you' ? highlight : undefined} />
     {view === 'fans' && hasFans && <p className={styles.small}>Only teams graded by at least {MIN_VOTES} fans appear.</p>}
@@ -485,8 +482,8 @@ function CountUp({ to }: { to: number }) {
 
 const noMotion = (cb: () => void) => { const m = window.matchMedia('(prefers-reduced-motion: reduce)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
 
-/** The chequered flag: a short lights-out build-up, then the type, a 4:5 share card and the full receipt. */
-function FanTypeReveal({ main, dash, typeColor, poster, share, story, note, metrics, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; poster: () => Promise<string>; share: () => Promise<string>; story: () => Promise<string>; note?: string; metrics: { value: string; label: string }[]; children: ReactNode }) {
+/** The chequered flag: a short lights-out build-up, then the type and a 9:16 poster (with a 4:5 version for feeds). */
+function FanTypeReveal({ main, dash, typeColor, share, story, note, metrics, children }: { main: FanTypeResult; dash?: FanTypeResult; typeColor: string; share: () => Promise<string>; story: () => Promise<string>; note?: string; metrics: { value: string; label: string }[]; children: ReactNode }) {
   const reduced = useSyncExternalStore(noMotion, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false)
   const [built, setBuilt] = useState(false)
   const ready = built || reduced
@@ -500,8 +497,8 @@ function FanTypeReveal({ main, dash, typeColor, poster, share, story, note, metr
     let live = true
     const made: string[] = []
     const keep = (set: (u: string) => void) => (u: string) => { made.push(u); if (live) set(u) }
-    poster().then(keep(setUrl)).catch(() => { if (live) setFailed(true) })
-    share().then(keep(setCard)).catch(() => { /* the receipt still works without the share card */ })
+    story().then(keep(setUrl)).catch(() => { if (live) setFailed(true) })
+    share().then(keep(setCard)).catch(() => { /* the poster still works without the 4:5 version */ })
     return () => { live = false; made.forEach(u => URL.revokeObjectURL(u)) }
   }, [ready, key]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!ready) return <section className={`${styles.card} ${styles.building}`} aria-live="polite">
@@ -522,21 +519,21 @@ function FanTypeReveal({ main, dash, typeColor, poster, share, story, note, metr
       {url ? <>
         <button type="button" className={styles.posterOpen} onClick={() => posterDialog.current?.showModal()}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a local canvas export */}
-          {card && <img src={card} alt="" width={108} height={135} />}
-          <span><b>Your whole season, to keep.</b><span>Preview all your picks ↗</span></span>
+          <img src={url} alt="" width={108} height={192} />
+          <span><b>Your 2026 poster</b><span>Tap to see it ↗</span></span>
         </button>
-        <dialog ref={posterDialog} className={styles.posterDialog} aria-label="Your complete Fan Wrapped poster">
+        <dialog ref={posterDialog} className={styles.posterDialog} aria-label="Your Fan Wrapped poster">
           <button type="button" className={styles.closePoster} onClick={() => posterDialog.current?.close()}>Close poster ×</button>
           {/* eslint-disable-next-line @next/next/no-img-element -- a local canvas export */}
-          <img src={url} alt={`Your Fan Wrapped poster: ${main.title}`} width={1600} />
+          <img src={url} alt={`Your Fan Wrapped poster: ${main.title}`} width={1080} height={1920} />
         </dialog>
       </> : <p role="status">{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</p>}
       <figcaption className={styles.posterSaves}>
         {sizes ? <>
-          <button type="button" className={styles.primary} onClick={async () => { const u = await story(); await shareImage(u, 'fan-wrapped-2026-story.png'); window.setTimeout(() => URL.revokeObjectURL(u), 60_000) }}>Story <small>9:16</small></button>
+          <button type="button" className={styles.primary} disabled={!url} onClick={() => url && shareImage(url, 'fan-wrapped-2026-story.png')}>Story <small>9:16</small></button>
           <button type="button" className={styles.primary} disabled={!card} onClick={() => card && shareImage(card, 'fan-wrapped-2026-post.png')}>Post <small>4:5</small></button>
         </> : <button type="button" className={styles.primary} onClick={() => setSizes(true)}><Share2 size={16} /> Share image</button>}
-        <button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url)}><Download size={16} /> Save my poster</button>
+        <button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url, 'fan-wrapped-2026-poster.png')}><Download size={16} /> Save my poster</button>
       </figcaption>
     </figure>
     {children}
