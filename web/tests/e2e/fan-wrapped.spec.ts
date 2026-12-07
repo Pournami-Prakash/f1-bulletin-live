@@ -387,7 +387,9 @@ test('any story card saves as a 9:16 image, and the fan type as a story and a po
   expect(pngSize(readFileSync((await file.path())!))).toEqual({ width: 1080, height: 1920 })
   for (let i = 0; i < 12 && !(await page.getByRole('button', { name: 'Your fan type', exact: true }).isVisible()); i++) await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'Your fan type', exact: true }).click()
-  for (const [name, size] of [['Story', { width: 1080, height: 1920 }], ['Post', { width: 1080, height: 1350 }]] as const) {
+  await expect(page.getByRole('button', { name: 'Story' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Share image' }).click()
+  for (const [name, size] of [['Story 9:16', { width: 1080, height: 1920 }], ['Post 4:5', { width: 1080, height: 1350 }]] as const) {
     await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
     download = page.waitForEvent('download')
     await page.getByRole('button', { name, exact: true }).click()

@@ -492,6 +492,7 @@ function FanTypeReveal({ main, dash, typeColor, poster, share, story, note, metr
   const ready = built || reduced
   useEffect(() => { const t = window.setTimeout(() => setBuilt(true), 1400); return () => window.clearTimeout(t) }, [])
   const posterDialog = useRef<HTMLDialogElement>(null)
+  const [sizes, setSizes] = useState(false)  // "Share image" opens into its two sizes
   const [url, setUrl] = useState<string | null>(null), [card, setCard] = useState<string | null>(null), [failed, setFailed] = useState(false)
   const key = main.key + (dash?.key ?? '')
   useEffect(() => {
@@ -531,8 +532,10 @@ function FanTypeReveal({ main, dash, typeColor, poster, share, story, note, metr
         </dialog>
       </> : <p role="status">{failed ? 'Couldn’t draw the poster. Please try again later.' : 'Drawing your poster…'}</p>}
       <figcaption className={styles.posterSaves}>
-        <button type="button" className={styles.primary} onClick={async () => { const u = await story(); await shareImage(u, 'fan-wrapped-2026-story.png'); window.setTimeout(() => URL.revokeObjectURL(u), 60_000) }}><Download size={16} /> Story</button>
-        <button type="button" className={styles.primary} disabled={!card} onClick={() => card && shareImage(card, 'fan-wrapped-2026-post.png')}><Download size={16} /> Post</button>
+        {sizes ? <>
+          <button type="button" className={styles.primary} onClick={async () => { const u = await story(); await shareImage(u, 'fan-wrapped-2026-story.png'); window.setTimeout(() => URL.revokeObjectURL(u), 60_000) }}>Story <small>9:16</small></button>
+          <button type="button" className={styles.primary} disabled={!card} onClick={() => card && shareImage(card, 'fan-wrapped-2026-post.png')}>Post <small>4:5</small></button>
+        </> : <button type="button" className={styles.primary} onClick={() => setSizes(true)}><Share2 size={16} /> Share image</button>}
         <button type="button" className={styles.primary} disabled={!url} onClick={() => url && savePoster(url)}><Download size={16} /> Save my poster</button>
       </figcaption>
     </figure>

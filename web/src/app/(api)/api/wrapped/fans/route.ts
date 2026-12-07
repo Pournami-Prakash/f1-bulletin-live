@@ -21,7 +21,7 @@ const readResults = unstable_cache(async (season: number) => {
   ])
   // Each set's fan type is worked out here, the same way the page does, so only the counts leave the server.
   return aggregate(rows.map(r => r.answers as Answers), props ? a => fanTypes(a, props)[0]?.key : undefined)
-}, ['fan-wrapped-results-v3-types'], { revalidate: 300, tags: ['fan-wrapped'] })
+}, ['fan-wrapped-results-v4-types'], { revalidate: 300, tags: ['fan-wrapped'] })
 
 /** Fan results: counts per question. Raw answer sets never leave the server. */
 export async function GET() {

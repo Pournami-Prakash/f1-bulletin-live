@@ -464,3 +464,4 @@
 @media(max-width:600px){.signOff{margin:6px -18px -12px;padding:16px 18px}.signOff b{font-size:26px}.signOff strong{font-size:46px}}
 .posterSaves .primary{gap:6px}
 @media(max-width:600px){.navWord{display:none}}
+.posterSaves .primary small{font-size:10px;opacity:.6;margin-left:2px}
