@@ -28,7 +28,11 @@ export type ShortItem = { id: string; text: string; speaker?: string; drivers: s
 /** One headline moment per race, written from the race data so every race has a story. */
 export type RaceMoment = { id: string; round: number; kind: 'first' | 'comeback' | 'battle' | 'control' | 'drama'; stat: string; text: string; source: string; approved: boolean }
 const MOMENT_KINDS = ['first', 'comeback', 'battle', 'control', 'drama']
-export type Shortlists = { radio: ShortItem[]; life: ShortItem[]; moments: RaceMoment[] }
+/** A hand-picked "didn't see that coming" result: a race (its id matches the model's shock, so the odds can be shown) or the season. */
+export type PickedShock = { id: string; label: string; sub: string; stat: string; line: string; source: string; approved: boolean; credit?: string; round?: number }
+export type Shortlists = { radio: ShortItem[]; life: ShortItem[]; moments: RaceMoment[]; shocks: PickedShock[]; letdowns: PickedShock[]; photos: PickedShock[]; previews: Record<string, LinkPreview> }
+/** The publisher's own link preview (og:image, title, site), shown the way social apps show a shared link. */
+export type LinkPreview = { site: string; title: string; image: string }
 /** A screen switches on only with enough approved items. */
 export const SHORTLIST_MIN = { radio: 8, life: 8 }
 export const LIFE_DECK = 10
@@ -38,11 +42,16 @@ export function radioDraw<T extends { popular?: boolean }>(ordered: T[], size = 
   const take = Math.min(hits.length, Math.max(popularSlots, size - rest.length))
   return [...hits.slice(0, take), ...rest.slice(0, size - take), ...hits.slice(take)].slice(0, size)
 }
-export function approvedOnly(s: { radio?: ShortItem[]; life?: ShortItem[]; moments?: (Omit<RaceMoment, 'kind'> & { kind: string })[] }): Shortlists {
+export function approvedOnly(s: { radio?: ShortItem[]; life?: ShortItem[]; moments?: (Omit<RaceMoment, 'kind'> & { kind: string })[]; shocks?: PickedShock[]; letdowns?: PickedShock[]; photos?: PickedShock[]; previews?: Record<string, LinkPreview> }): Shortlists {
   const ok = (x: ShortItem) => x.approved === true && typeof x.text === 'string' && x.text.length > 0
   const radio = (s.radio ?? []).filter(x => ok(x) && x.text.split(/\s+/).length <= 15)
-  return { radio, life: (s.life ?? []).filter(ok), moments: (s.moments ?? []).filter((m): m is RaceMoment => m.approved === true && m.text?.length > 0 && MOMENT_KINDS.includes(m.kind)) }
+  return { radio, life: (s.life ?? []).filter(ok), moments: (s.moments ?? []).filter((m): m is RaceMoment => m.approved === true && m.text?.length > 0 && MOMENT_KINDS.includes(m.kind)),
+    shocks: (s.shocks ?? []).filter(picked), letdowns: (s.letdowns ?? []).filter(picked),
+    // A photo is only offered with a link to where it was published.
+    photos: (s.photos ?? []).filter(x => picked(x) && /^https:\/\//.test(x.source)),
+    previews: Object.fromEntries(Object.entries(s.previews ?? {}).filter(([url, v]) => /^https:\/\//.test(url) && /^https:\/\//.test(v?.image ?? '') && !!v.title)) }
 }
+const picked = (x: PickedShock) => x.approved === true && x.label?.length > 0 && /^[A-Za-z0-9-]{1,20}$/.test(x.id)
 
 export type FanProps = { calendar: CalendarRound[]; drivers: FanDriver[]; teams: string[]; season: FanSeasonData; raceNames: Record<number, string>; shortlists?: Shortlists }
 
@@ -51,7 +60,7 @@ export type Luck = 'lucky' | 'unlucky'
 export type Answers = {
   sessions?: Sessions; weekends?: number; live?: boolean; tz?: string
   driverPodium?: string[]; tip?: { driver: string; guess: number }; teamPodium?: string[]
-  racePodium?: number[]; moment?: string; bracket?: string[]; shock?: { id: string; guess?: number }
+  racePodium?: number[]; moment?: string; bracket?: string[]; shock?: { id: string; guess?: number }; letdown?: string; photo?: string
   radio?: string; radioBracket?: string[]; lifeKeep?: string[]; lifeSkip?: string[]
   social?: string; luck?: Record<string, Luck>; grades?: Record<string, number>
   relF1?: string; relTeam?: { team: string; status: string }; slots?: Record<string, string>; duo?: string[]
@@ -404,9 +413,12 @@ export function quizReceipt(a: Answers, p: FanProps): { id: string; title: strin
   const name = (code: string) => p.drivers.find(d => d.code === code)?.name ?? code
   const race = (round: number) => p.raceNames[round] ?? `Round ${round}`
   const podium = (picks: string[] = []) => picks.map((pick, i) => `P${i + 1}: ${pick}`)
+  const picked = a.shock && p.shortlists?.shocks?.find(s => s.id === a.shock!.id)
   const shock = a.shock && p.drivers.flatMap(d => d.shocks).find(s => s.id === a.shock!.id)
   const moment = a.moment && p.shortlists?.moments.find(m => m.id === a.moment)
   const radio = a.radio && p.shortlists?.radio.find(r => r.id === a.radio)
+  const letdown = a.letdown && p.shortlists?.letdowns?.find(l => l.id === a.letdown)
+  const photo = a.photo && p.shortlists?.photos?.find(l => l.id === a.photo)
   const life = (ids: string[] = [], verdict: string) => ids.map(id => `${verdict}: ${p.shortlists?.life.find(l => l.id === id)?.text ?? 'Selection no longer available'}`)
   const sessionLabels: Record<keyof Sessions, string> = { practice: 'Practice', qualifying: 'Qualifying', sprint: 'Sprints', race: 'Grands Prix' }
   const viewing = [
@@ -422,8 +434,10 @@ export function quizReceipt(a: Answers, p: FanProps): { id: string; title: strin
     { id: 'teams', title: 'Team of the year', items: podium(a.teamPodium) },
     { id: 'races', title: 'Race of the year', items: podium(a.racePodium?.map(race)) },
     { id: 'moment', title: 'Moment of the season', items: a.moment ? [moment ? `${race(moment.round)}: ${statInText(moment.stat, moment.text) ? moment.text : `${moment.stat}. ${moment.text}`}` : 'Selection no longer available'] : [] },
-    { id: 'shock', title: 'The result you didn’t see coming', items: a.shock ? [shock ? `${name(shock.driver)} ${shock.outcome === 'win' ? 'wins' : 'on the podium'}: ${race(shock.round)}` : 'Selection no longer available'] : [] },
+    { id: 'shock', title: 'The result you didn’t see coming', items: a.shock ? [picked ? `${picked.label}: ${picked.sub}` : shock ? `${name(shock.driver)} ${shock.outcome === 'win' ? 'wins' : 'on the podium'}: ${race(shock.round)}` : 'Selection no longer available'] : [] },
+    { id: 'letdown', title: 'Biggest letdown of the season', items: a.letdown ? [letdown ? `${letdown.label}: ${letdown.sub}` : 'Selection no longer available'] : [] },
     { id: 'radio', title: 'Radio message of the year', items: a.radio ? [radio ? `“${radio.text}”${radio.speaker ? ` — ${radio.speaker}` : ''}` : 'Selection no longer available'] : [] },
+    { id: 'photo', title: 'Photo of the year', items: a.photo ? [photo ? `${photo.label}: ${photo.sub}` : 'Selection no longer available'] : [] },
     { id: 'life', title: 'Off the track: did you see it coming?', items: [...life(a.lifeKeep, 'Saw it coming'), ...life(a.lifeSkip, 'No way')] },
     { id: 'social', title: 'Best social media team', items: a.social ? [a.social] : [] },
     { id: 'grades', title: 'Grade the teams', items: Object.entries(a.grades ?? {}).map(([team, grade]) => `${team}: ${grade}/10`) },
@@ -440,7 +454,7 @@ const isCode = (s: unknown) => typeof s === 'string' && /^[A-Z]{3}$/.test(s)
 const isText = (s: unknown, max = 60) => typeof s === 'string' && s.length > 0 && s.length <= max
 const isId = (s: unknown) => typeof s === 'string' && /^[a-z0-9-]{1,40}$/.test(s)
 /** Accept only the shapes the game produces, so the API never stores free text beyond short ids. */
-export type KnownAnswers = { drivers: Set<string>; teams: Set<string>; rounds: Set<number>; moments: Set<string>; shocks: Set<string>; radio: Set<string>; life: Set<string> }
+export type KnownAnswers = { drivers: Set<string>; teams: Set<string>; rounds: Set<number>; moments: Set<string>; shocks: Set<string>; letdowns: Set<string>; photos: Set<string>; radio: Set<string>; life: Set<string> }
 export function cleanAnswers(raw: unknown, known?: KnownAnswers): Answers | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const r = raw as Record<string, unknown>, out: Answers = {}
@@ -464,6 +478,8 @@ export function cleanAnswers(raw: unknown, known?: KnownAnswers): Answers | null
   if (isText(r.moment, 40) && has('moments', r.moment)) out.moment = r.moment as string
   const shock = r.shock as Record<string, unknown> | undefined
   if (shock && isText(shock.id, 20) && has('shocks', shock.id)) out.shock = int(shock.guess, 0, 100) !== undefined ? { id: shock.id as string, guess: shock.guess as number } : { id: shock.id as string }
+  if (isId(r.letdown) && has('letdowns', r.letdown)) out.letdown = r.letdown as string
+  if (isId(r.photo) && has('photos', r.photo)) out.photo = r.photo as string
   if (isId(r.radio) && has('radio', r.radio)) out.radio = r.radio as string
   if (Array.isArray(r.radioBracket) && r.radioBracket.length <= 7 && r.radioBracket.every(isId)) out.radioBracket = r.radioBracket as string[]
   const ids = (v: unknown) => Array.isArray(v) && v.length <= LIFE_DECK && v.every(x => isId(x) && has('life', x)) ? [...new Set(v as string[])] : undefined
@@ -522,7 +538,7 @@ export function aggregate(sets: Answers[], typeOf?: (a: Answers) => string | und
     if (a.racePodium?.length) podiumCounts.races++
     add('driverP1', a.driverPodium?.[0]); add('moment', a.moment); add('social', a.social); add('relF1', a.relF1)
     if (a.relTeam) add('relTeam:' + a.relTeam.team, a.relTeam.status)
-    add('radio', a.radio); add('shock', a.shock?.id)
+    add('radio', a.radio); add('shock', a.shock?.id); add('letdown', a.letdown); add('photo', a.photo)
     for (const id of a.lifeKeep ?? []) { add('lifeKeep', id); add('lifeSeen', id) }
     for (const id of a.lifeSkip ?? []) add('lifeSeen', id)
     for (const [slot, code] of Object.entries(a.slots ?? {})) add('slot:' + slot, code)

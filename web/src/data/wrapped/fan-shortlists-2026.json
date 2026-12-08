@@ -1389,9 +1389,9 @@
     {
       "id": "m01",
       "round": 1,
-      "kind": "battle",
-      "stat": "23 laps led",
-      "text": "Russell won the opener from pole, but Leclerc led 23 of the 58 laps first.",
+      "kind": "control",
+      "stat": "Mercedes 1-2",
+      "text": "Mercedes went 1-2 in the first race of the new rules. Verstappen came from 20th to 6th.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
@@ -1400,17 +1400,17 @@
       "round": 2,
       "kind": "first",
       "stat": "First win",
-      "text": "Antonelli won his first Grand Prix, leading 55 of the 56 laps in Shanghai.",
+      "text": "Antonelli won his first Grand Prix, at 19. Neither McLaren even made the start.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
     {
       "id": "m03",
       "round": 3,
-      "kind": "battle",
-      "stat": "16 laps led",
-      "text": "Piastri led 16 laps at Suzuka before Antonelli took it back and won.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "kind": "drama",
+      "stat": "Two in a row",
+      "text": "Bearman had a scary crash at Suzuka. Antonelli won again.",
+      "source": "https://sports.yahoo.com/f1/articles/f1-2026-season-awards-best-144531235.html",
       "approved": true
     },
     {
@@ -1418,7 +1418,7 @@
       "round": 4,
       "kind": "battle",
       "stat": "4 leaders",
-      "text": "Leclerc, Antonelli, Norris and Verstappen all led in Miami. Antonelli won.",
+      "text": "Four different drivers led in Miami. Antonelli still won.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
@@ -1426,18 +1426,18 @@
       "id": "m05",
       "round": 5,
       "kind": "drama",
-      "stat": "Pole out",
-      "text": "Pole-sitter Russell and Norris both retired. Antonelli won from second.",
+      "stat": "Four in a row",
+      "text": "Pole-sitter Russell and Norris both retired. Antonelli made it four in a row.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
     {
       "id": "m06",
       "round": 6,
-      "kind": "control",
-      "stat": "78 of 78",
-      "text": "Antonelli led every lap of Monaco while Verstappen and Leclerc retired.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "kind": "drama",
+      "stat": "Five in a row",
+      "text": "Antonelli won Monaco for five in a row. Gasly lost a podium to a pit-lane speeding penalty.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
       "approved": true
     },
     {
@@ -1445,16 +1445,16 @@
       "round": 7,
       "kind": "first",
       "stat": "First Ferrari win",
-      "text": "Hamilton won for Ferrari for the first time, beating pole-sitter Russell.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "text": "Hamilton won in red for the first time, on a three-stop. The oldest winner since 1970.",
+      "source": "https://sports.yahoo.com/f1/articles/f1-2026-season-review-race-190618899.html",
       "approved": true
     },
     {
       "id": "m08",
       "round": 8,
       "kind": "control",
-      "stat": "57 laps led",
-      "text": "Russell led 57 of the 71 laps to win in Austria.",
+      "stat": "Back on top",
+      "text": "Russell won from pole in Austria, his first win since the opener.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
@@ -1462,8 +1462,8 @@
       "id": "m09",
       "round": 9,
       "kind": "battle",
-      "stat": "42 laps led",
-      "text": "Leclerc won at Silverstone, leading 42 laps after Antonelli started on pole.",
+      "stat": "0.427s",
+      "text": "Leclerc held off Russell by less than half a second at Silverstone.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
@@ -1472,16 +1472,16 @@
       "round": 10,
       "kind": "comeback",
       "stat": "21st → 6th",
-      "text": "Hadjar climbed from 21st on the grid to 6th at Spa.",
+      "text": "Hadjar started 21st at Spa and finished 6th.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
     {
       "id": "m11",
       "round": 11,
-      "kind": "battle",
-      "stat": "7 lead changes",
-      "text": "Seven lead changes in Hungary. Piastri led 25 laps, then retired. Norris won.",
+      "kind": "drama",
+      "stat": "McLaren’s first win",
+      "text": "Piastri was leading Hungary, then retired. Norris took McLaren’s first win of the year.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
@@ -1489,8 +1489,8 @@
       "id": "m12",
       "round": 12,
       "kind": "battle",
-      "stat": "32 v 31",
-      "text": "Antonelli led more laps than Norris at Zandvoort. Norris won anyway.",
+      "stat": "Back-to-back",
+      "text": "Norris won again at Zandvoort. Two in a row for McLaren.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
@@ -1499,35 +1499,35 @@
       "round": 13,
       "kind": "comeback",
       "stat": "19th → 1st",
-      "text": "Antonelli won Monza from 19th on the grid. Gasly started on pole.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "text": "Antonelli won Monza from 19th, passing Russell with three laps left. First Italian winner there since 1966.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
       "approved": true
     },
     {
       "id": "m14",
       "round": 14,
-      "kind": "battle",
-      "stat": "32 laps led",
-      "text": "Leclerc led 32 laps of the first race in Madrid. Antonelli won it.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "kind": "control",
+      "stat": "New track",
+      "text": "F1’s first race in Madrid. Antonelli won, and not much else happened.",
+      "source": "https://sports.yahoo.com/f1/articles/f1-2026-season-awards-best-144531235.html",
       "approved": true
     },
     {
       "id": "m15",
       "round": 15,
-      "kind": "control",
-      "stat": "51 of 51",
-      "text": "Russell led every lap in Baku, and Verstappen came from 8th to 2nd.",
+      "kind": "battle",
+      "stat": "0.196s",
+      "text": "Verstappen came from 8th to finish 0.196s behind Russell in Baku.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
     {
       "id": "m16",
       "round": 16,
-      "kind": "drama",
-      "stat": "11 Safety Car laps",
-      "text": "Eleven laps behind the Safety Car, the most of the year. Verstappen won from pole.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "kind": "first",
+      "stat": "First Red Bull win",
+      "text": "The Bahrain GP moved to Sepang, and it rained. Verstappen won, Red Bull’s first win of the year.",
+      "source": "https://sports.yahoo.com/f1/articles/f1-2026-season-awards-best-144531235.html",
       "approved": true
     },
     {
@@ -1535,7 +1535,7 @@
       "round": 17,
       "kind": "control",
       "stat": "62 of 62",
-      "text": "Verstappen led every lap in Singapore.",
+      "text": "Verstappen led every lap in Singapore. Russell came from 19th to 9th.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
@@ -1543,8 +1543,8 @@
       "id": "m18",
       "round": 18,
       "kind": "control",
-      "stat": "49 laps led",
-      "text": "Antonelli won from pole in Austin, leading 49 of the 56 laps.",
+      "stat": "Answered back",
+      "text": "Antonelli won Austin from pole after two Verstappen wins in a row.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
     },
@@ -1552,9 +1552,9 @@
       "id": "m19",
       "round": 19,
       "kind": "first",
-      "stat": "Champion",
-      "text": "Antonelli sealed the title in Mexico, while Verstappen won from 5th.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "stat": "Champion at 20",
+      "text": "Antonelli became the youngest champion ever, and Verstappen and Hamilton lifted him up on the podium.",
+      "source": "https://sports.yahoo.com/f1/articles/f1-2026-season-awards-best-144531235.html",
       "approved": true
     },
     {
@@ -1562,27 +1562,253 @@
       "round": 20,
       "kind": "comeback",
       "stat": "21st → 2nd",
-      "text": "Verstappen went from 21st on the grid to 2nd in São Paulo.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "text": "Norris won a wet Interlagos, Verstappen came from 21st to 2nd, and Mercedes sealed the teams’ title.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
       "approved": true
     },
     {
       "id": "m21",
       "round": 21,
       "kind": "battle",
-      "stat": "8 lead changes",
-      "text": "Eight lead changes in Las Vegas, the most of the year. Piastri came from 17th to 3rd.",
-      "source": "F1 Bulletin race data (results and lap-by-lap order)",
+      "stat": "0.639s",
+      "text": "Verstappen and Russell swapped the lead all night. Russell hit the wall, and Verstappen won by 0.639s.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
       "approved": true
     },
     {
       "id": "m22",
       "round": 22,
-      "kind": "battle",
-      "stat": "31 laps led",
-      "text": "Russell led 31 laps in Qatar, but Antonelli won from second.",
+      "kind": "control",
+      "stat": "10th win",
+      "text": "Russell started on pole in Qatar, but Antonelli won his 10th race of the year.",
       "source": "F1 Bulletin race data (results and lap-by-lap order)",
       "approved": true
+    },
+    {
+      "id": "m23",
+      "round": 23,
+      "kind": "battle",
+      "stat": "Two laps left",
+      "text": "Verstappen passed Piastri with two laps left to win the finale. McLaren lost P3 by one point.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
+      "approved": true
     }
-  ]
+  ],
+  "shocks": [
+    {
+      "id": "PIA-21",
+      "round": 21,
+      "label": "Piastri from 17th to the podium in Vegas",
+      "sub": "Las Vegas GP",
+      "stat": "17th → 3rd",
+      "line": "Started 17th on the Strip. Finished on the podium.",
+      "source": "F1 Bulletin race data (results and standings)",
+      "approved": true
+    },
+    {
+      "id": "VER-20",
+      "round": 20,
+      "label": "Verstappen from 21st to 2nd in Brazil",
+      "sub": "São Paulo GP",
+      "stat": "21st → 2nd",
+      "line": "From the back of the grid to second, in the wet.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
+      "approved": true
+    },
+    {
+      "id": "ANT-13",
+      "round": 13,
+      "label": "Antonelli wins Monza from 19th",
+      "sub": "Italian GP",
+      "stat": "19th → 1st",
+      "line": "The first Italian to win at Monza since 1966.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
+      "approved": true
+    },
+    {
+      "id": "s-pia-winless",
+      "label": "Piastri goes the whole season without a win",
+      "sub": "The season",
+      "stat": "0 wins",
+      "line": "Not one win in 23 races. Seventh in the championship.",
+      "source": "F1 Bulletin race data (results and standings)",
+      "approved": true
+    },
+    {
+      "id": "s-ant-rus",
+      "label": "Antonelli beats Russell by 148 points",
+      "sub": "The season",
+      "stat": "148 points",
+      "line": "Same car. The 20-year-old finished 148 points clear of his teammate.",
+      "source": "F1 Bulletin race data (results and standings)",
+      "approved": true
+    },
+    {
+      "id": "s-ham-lec",
+      "label": "Hamilton outscores Leclerc",
+      "sub": "The season",
+      "stat": "283–262",
+      "line": "Hamilton finished 21 points ahead of his teammate.",
+      "source": "F1 Bulletin race data (results and standings)",
+      "approved": true
+    },
+    {
+      "id": "s-law",
+      "label": "Lawson finishes best of the rest",
+      "sub": "The season",
+      "stat": "P9",
+      "line": "Ninth on 91 points, ahead of everyone outside the top four teams.",
+      "source": "F1 Bulletin race data (results and standings)",
+      "approved": true
+    }
+  ],
+  "letdowns": [
+    {
+      "id": "l-mclaren",
+      "round": 23,
+      "label": "McLaren lose P3 by one point",
+      "sub": "Abu Dhabi GP",
+      "stat": "484 v 485",
+      "line": "A penalty for Norris in the finale, and Red Bull took third by a single point.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
+      "approved": true
+    },
+    {
+      "id": "l-aston",
+      "label": "Aston Martin score 7 points all year",
+      "sub": "The season",
+      "stat": "7 points",
+      "line": "New Honda engines, big plans. Alonso scored all seven, Stroll none.",
+      "source": "F1 Bulletin race data (results and standings)",
+      "approved": true
+    },
+    {
+      "id": "l-cadillac",
+      "label": "Cadillac’s first year ends on zero",
+      "sub": "The season",
+      "stat": "0 points",
+      "line": "Eleven teams, and only one never scored.",
+      "source": "F1 Bulletin race data (results and standings)",
+      "approved": true
+    },
+    {
+      "id": "l-ferrari",
+      "label": "Ferrari wait another year",
+      "sub": "The season",
+      "stat": "18 years",
+      "line": "Second in the teams’ title. Still no title since 2008.",
+      "source": "https://www.motorsportmagazine.com/articles/single-seaters/f1/season-review-awards-best-f1-moments-of-2026/",
+      "approved": true
+    },
+    {
+      "id": "l-williams",
+      "label": "Williams drop to ninth",
+      "sub": "The season",
+      "stat": "16 points",
+      "line": "From fifth in 2025 to ninth.",
+      "source": "F1 Bulletin race data (results and standings)",
+      "approved": true
+    },
+    {
+      "id": "l-madrid",
+      "round": 14,
+      "label": "The first Madrid race",
+      "sub": "Spanish GP",
+      "stat": "Madrid",
+      "line": "A new track, and hardly any overtaking after the first stops.",
+      "source": "https://sports.yahoo.com/f1/articles/f1-2026-season-awards-best-144531235.html",
+      "approved": true
+    }
+  ],
+  "photos": [
+    {
+      "id": "p-mexico-lift",
+      "round": 19,
+      "label": "Verstappen and Hamilton lift the new champion",
+      "sub": "Mexico City GP",
+      "stat": "The lift",
+      "line": "Two champions put the youngest one on their shoulders.",
+      "credit": "The Independent’s photo of the season",
+      "source": "https://sports.yahoo.com/f1/articles/f1-2026-season-awards-best-144531235.html",
+      "approved": true
+    },
+    {
+      "id": "p-suzuka-blossom",
+      "round": 3,
+      "label": "Antonelli through the blossom at Suzuka",
+      "sub": "Japanese GP",
+      "stat": "Blossom",
+      "line": "The Mercedes weaving between the cherry trees.",
+      "credit": "Alex O’Connor for F1.com",
+      "source": "https://www.formula1.com/en/latest/article/the-story-behind-these-12-striking-images-from-the-2026-f1-season.3WgHys9h3OuyAzsZZF3MnO",
+      "approved": true
+    },
+    {
+      "id": "p-miami-leap",
+      "round": 4,
+      "label": "Antonelli leaps off his car after winning",
+      "sub": "Miami GP",
+      "stat": "The leap",
+      "line": "Straight off the car and into his team.",
+      "credit": "Alex O’Connor for F1.com",
+      "source": "https://www.formula1.com/en/latest/article/the-story-behind-these-12-striking-images-from-the-2026-f1-season.3WgHys9h3OuyAzsZZF3MnO",
+      "approved": true
+    },
+    {
+      "id": "p-canada-parc",
+      "round": 5,
+      "label": "Russell walks behind Antonelli in parc fermé",
+      "sub": "Canadian GP",
+      "stat": "Parc fermé",
+      "line": "One teammate one step behind the other.",
+      "credit": "Alex O’Connor for F1.com",
+      "source": "https://www.formula1.com/en/latest/article/the-story-behind-these-12-striking-images-from-the-2026-f1-season.3WgHys9h3OuyAzsZZF3MnO",
+      "approved": true
+    },
+    {
+      "id": "p-hungary-eyes",
+      "round": 11,
+      "label": "Verstappen’s eyes through the visor",
+      "sub": "Hungarian GP",
+      "stat": "The stare",
+      "line": "A close-up on the grid before the race.",
+      "credit": "Alex O’Connor for F1.com",
+      "source": "https://www.formula1.com/en/latest/article/the-story-behind-these-12-striking-images-from-the-2026-f1-season.3WgHys9h3OuyAzsZZF3MnO",
+      "approved": true
+    },
+    {
+      "id": "p-monaco-tunnel",
+      "round": 6,
+      "label": "Albon’s starburst in the Monaco tunnel",
+      "sub": "Monaco GP",
+      "stat": "The tunnel",
+      "line": "Shot in qualifying with a star filter.",
+      "credit": "Alex O’Connor for F1.com",
+      "source": "https://www.formula1.com/en/latest/article/the-story-behind-these-12-striking-images-from-the-2026-f1-season.3WgHys9h3OuyAzsZZF3MnO",
+      "approved": true
+    },
+    {
+      "id": "p-silverstone-wave",
+      "round": 9,
+      "label": "Hamilton waves to the Silverstone crowd",
+      "sub": "British GP",
+      "stat": "The wave",
+      "line": "On his lap to the Sprint grid at home.",
+      "credit": "Alex O’Connor for F1.com",
+      "source": "https://www.formula1.com/en/latest/article/the-story-behind-these-12-striking-images-from-the-2026-f1-season.3WgHys9h3OuyAzsZZF3MnO",
+      "approved": true
+    }
+  ],
+  "previews": {
+    "https://www.formula1.com/en/latest/article/the-story-behind-these-12-striking-images-from-the-2026-f1-season.3WgHys9h3OuyAzsZZF3MnO": {
+      "site": "Formula1.com",
+      "title": "The story behind these 12 striking images from 2026",
+      "image": "https://media.formula1.com/image/upload/t_16by9North/c_lfill,w_2048/q_auto/v1740000001/fom-website/2026/Miscellaneous/Photographer%20feature/AOC-695.webp"
+    },
+    "https://sports.yahoo.com/f1/articles/f1-2026-season-awards-best-144531235.html": {
+      "site": "The Independent via Yahoo Sports",
+      "title": "F1 2026 season awards: Best race, biggest disappointment and moment of the year",
+      "image": "https://s.yimg.com/lo/mysterio/api/f1839c01e79bc90a81fc5314b467d5be3bffc7fe2e86650316d4e7caf24b00c6/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fthe_independent_us_sports_articles_270%2F30e91064a719e099bf0276b354a6f180.jpg_up.jpg"
+    }
+  }
 }

@@ -1,12 +1,13 @@
 'use client'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Minus, Plus } from 'lucide-react'
-import { isNight, localHour, letter, type FanDriver, type CalendarRound, type FanRace } from '@/lib/fan-wrapped'
-import { surname } from '@/lib/wrapped'
+import { isNight, localHour, letter, type FanDriver, type CalendarRound, type FanRace, type LinkPreview } from '@/lib/fan-wrapped'
+import { circuitOutlineName, surname } from '@/lib/wrapped'
+import { CIRCUITS } from '@/components/circuit_paths'
 import styles from './fan.module.css'
 
-export type Option = { id: string; label: string; sub?: string }
+export type Option = { id: string; label: string; sub?: string; art?: ReactNode }
 
 /** Fill the podium in order, or select an occupied place to replace it without promoting the other picks. */
 export function PodiumPicker({ options, value, onChange, label }: { options: Option[]; value: string[]; onChange: (v: string[]) => void; label: string }) {
@@ -49,7 +50,7 @@ export function PodiumPicker({ options, value, onChange, label }: { options: Opt
 
 export function Choice({ options, value, onChange, label }: { options: Option[]; value?: string; onChange: (v: string) => void; label: string }) {
   return <div className={styles.chips} role="radiogroup" aria-label={label}>
-    {options.map(o => <button type="button" role="radio" key={o.id} aria-checked={value === o.id} onClick={() => onChange(o.id)}>{o.label}{o.sub && <small>{o.sub}</small>}</button>)}
+    {options.map(o => <button type="button" role="radio" key={o.id} aria-checked={value === o.id} onClick={() => onChange(o.id)} data-art={o.art ? true : undefined}>{o.art}{o.art ? <span>{o.label}{o.sub && <small>{o.sub}</small>}</span> : <>{o.label}{o.sub && <small>{o.sub}</small>}</>}</button>)}
   </div>
 }
 
@@ -161,4 +162,21 @@ export function Slope({ grades, standings, highlight, fans = false }: { grades: 
       <text x="106" y={y(i) + 8} textAnchor="end">{t} {letter(grades[t] ?? 0)}</text>
       <text x="214" y={y(j) + 8}>P{j + 1} {t}</text></g> })}
   </svg>
+}
+
+/** The race's circuit, drawn from our own outline data. Nothing is drawn for a track we have no outline for. */
+export function Track({ circuit, className }: { circuit?: string; className?: string }) {
+  const c = circuit ? CIRCUITS.find(x => x.name === circuitOutlineName(circuit)) : undefined
+  if (!c) return null
+  return <svg className={className ?? styles.track} viewBox={`0 0 ${c.vw} ${c.vh}`} aria-hidden="true"><path d={c.d} fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round" /></svg>
+}
+
+/** A shared-link card: the publisher's preview image, site and title, opening their page. */
+export function Preview({ url, preview }: { url: string; preview?: LinkPreview }) {
+  if (!preview) return null
+  return <a className={styles.preview} href={url} target="_blank" rel="noopener noreferrer">
+    {/* eslint-disable-next-line @next/next/no-img-element -- the publisher's own link-preview image, shown as a link to their page */}
+    <img src={preview.image} alt="" loading="lazy" referrerPolicy="no-referrer" width={1200} height={675} />
+    <span><small>{preview.site}</small><b>{preview.title}</b></span>
+  </a>
 }
