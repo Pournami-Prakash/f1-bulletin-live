@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { shareSiteUrl } from '@/lib/site-metadata'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import {
-  alarms, biggestDisagreement, compareFriend, crowdStats, daysUntil, decodeFriend, encodeFriend, duoFact, fanShare, FAN_TYPES, NEXT_SEASON, typeShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter,
+  alarms, biggestDisagreement, compareFriend, crowdStats, daysUntil, decodeFriend, encodeFriend, duoFact, fanShare, FAN_TYPES, NEXT_SEASON, typeShare, fanQuestionReady, fanGradeAverages, fanTypes, hoursComparison, hoursWatched, hoursYardsticks, seasonRaceHours, sessionBreakdown, letter, seasonRead,
   LIFE_DECK, MIN_VOTES, radioDraw, oddsVerdict, relationship, SHORTLIST_MIN, SLOTS, standingsGrade,
   type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type FriendCard, type FriendRow, type Sessions,
 } from '@/lib/fan-wrapped'
@@ -302,17 +302,7 @@ export default function FanWrapped(p: FanProps) {
     </section>
   } else {
     const typeColor = TYPE_COLORS[main.key] ?? color
-    // What you'd actually say about your season: three short lines, never the same name twice.
-    const used = new Set<string>()
-    const fresh = (n: string) => !used.has(n) && !!used.add(n)
-    const said = [
-      top && fresh(surname(top.name)) && `Riding with ${surname(top.name)} all year.`,
-      a.teamPodium?.[0] && `${a.teamPodium[0]}, always.`,
-      a.racePodium?.length && `Still not over the ${short(a.racePodium[0])}.`,
-      a.weekends !== undefined && a.sessions && hours > 0 && `~${hours} hours of F1. Zero regrets.`,
-      a.slots?.roadTrip && fresh(surname(name(a.slots.roadTrip))) && `Road trip with ${surname(name(a.slots.roadTrip))}? Yes please.`,
-      a.tip && fresh(surname(name(a.tip.driver))) && `Backed ${surname(name(a.tip.driver))} before a wheel turned.`,
-    ].filter((l): l is string => !!l).slice(0, 3)
+    const said = seasonRead(a, p, a.weekends !== undefined && a.sessions ? hours : 0)
     const shareCard = (format: 'post' | 'story') => drawShareCard({ main, dash, color: typeColor, tile: TYPE_SCENES[main.key], said, format })
     const typePct = open ? typeShare(open, main.key) : null
     const friendType = friend ? FAN_TYPES.find(t => t[0] === friend.k)?.[1] : undefined

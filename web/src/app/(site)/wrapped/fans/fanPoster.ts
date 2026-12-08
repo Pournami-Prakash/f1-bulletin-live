@@ -10,8 +10,8 @@ type ShareInput = { main: FanTypeResult; dash?: FanTypeResult; color: string; ti
 const SPRITE = '/images/wrapped/fan-sculptures-v1.webp'
 // Post is 4:5 (feeds on Instagram, X and Threads); story is 9:16 (Instagram and WhatsApp stories, and the poster).
 const LAYOUT = {
-  post: { H: 1350, brand: 96, artY: 120, art: 400, title: 680, titleSize: 150, line: 748, dash: 800, rule: 860, said: 960, gap: 100, saidSize: 64, foot: 44 },
-  story: { H: 1920, brand: 150, artY: 220, art: 540, title: 950, titleSize: 160, line: 1030, dash: 1090, rule: 1180, said: 1320, gap: 140, saidSize: 84, foot: 90 },
+  post: { H: 1350, brand: 96, artY: 120, art: 400, title: 680, titleSize: 150, line: 748, dash: 800, rule: 860, said: 940, gap: 50, saidSize: 36, foot: 44 },
+  story: { H: 1920, brand: 150, artY: 220, art: 540, title: 950, titleSize: 160, line: 1030, dash: 1090, rule: 1180, said: 1290, gap: 66, saidSize: 46, foot: 90 },
 }
 const W = 1080, ink = '#15151e'
 const displayFont = () => getComputedStyle(document.documentElement).getPropertyValue('--font-bebas').trim() || 'sans-serif'
@@ -47,11 +47,11 @@ function canvasFor(H: number) {
   return { ctx, text, wrap, sprite, checker, png }
 }
 
-/** The poster, in post (1080×1350) or story (1080×1920) size: the object, the type, and three things you'd say about your season. */
+/** The poster, in post (1080×1350) or story (1080×1920) size: the object, the type, and a short read on the fan's season. */
 export async function drawShareCard({ main, dash, color, tile, said, format = 'post' }: ShareInput) {
   await document.fonts.ready
   const L = LAYOUT[format], margin = 72, full = W - margin * 2, display = displayFont()
-  const { ctx, text, sprite, checker, png } = canvasFor(L.H)
+  const { ctx, text, wrap, sprite, checker, png } = canvasFor(L.H)
   ctx.fillStyle = color === '#888888' ? '#f4f3ef' : color; ctx.fillRect(0, 0, W, L.H)
   ctx.fillStyle = '#ffffff33'; ctx.fillRect(0, 0, W, L.H)
   checker(ink)
@@ -61,9 +61,12 @@ export async function drawShareCard({ main, dash, color, tile, said, format = 'p
   text(main.title.toUpperCase(), margin, L.title, L.titleSize, display, full, true)
   text(main.line, margin, L.line, 34, 'sans-serif', full, true)
   if (dash) text(`+ A DASH OF ${dash.title.toUpperCase()}`, margin, L.dash, 30, display, full, true)
-  const lines = said.slice(0, 3)
+  // The read, as one paragraph. A sentence that would run into the footer is dropped, not squeezed.
+  const room = Math.floor((L.H - L.foot - 80 - L.said) / L.gap) + 1
+  let shown = said.slice(0, 3), lines = wrap(shown.join(' '), L.saidSize, 'sans-serif', full - 40)
+  while (lines.length > room && shown.length > 1) { shown = shown.slice(0, -1); lines = wrap(shown.join(' '), L.saidSize, 'sans-serif', full - 40) }
   if (lines.length) ctx.fillRect(W / 2 - 60, L.rule, 120, 4)
-  lines.forEach((l, i) => text(l.toUpperCase(), margin, L.said + i * L.gap, L.saidSize, display, full, true))
+  lines.slice(0, room).forEach((l, i) => text(l, margin, L.said + i * L.gap, L.saidSize, 'sans-serif', full, true))
   text('f1bulletin.vercel.app/wrapped/fans', margin, L.H - L.foot, 22, 'sans-serif', full, true)
   return png()
 }

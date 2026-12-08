@@ -636,3 +636,29 @@ export function daysUntil(date: string, now = new Date()) {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
   return Math.max(0, Math.round((Date.parse(date + 'T00:00:00Z') - today) / 86_400_000))
 }
+
+/** The poster's read on a fan: up to three playful sentences that connect their answers, like a friend sizing up their season. */
+export function seasonRead(a: Answers, props: Pick<FanProps, 'drivers' | 'raceNames' | 'calendar'>, hours = 0): string[] {
+  const driver = new Map(props.drivers.map(d => [d.code, d]))
+  const top = driver.get(a.driverPodium?.[0] ?? ''), team = a.teamPodium?.[0]
+  const S = (d: FanDriver) => surname(d.name)
+  const out: string[] = []
+  if (top && team && top.team === team) out.push(`${S(top)} and ${team} at the top of both your podiums. Loyal, and we respect it.`)
+  else if (top && top.position === 1) out.push(`${S(top)} was your number one, and the championship agreed.`)
+  else if (top && top.position <= 3) out.push(`${S(top)} topped your podium and finished ${ordinal(top.position)} for real. Close enough.`)
+  else if (top) out.push(`You put ${S(top)} on top. They finished ${ordinal(top.position)}. That’s love, not maths.`)
+  const tipped = a.tip ? driver.get(a.tip.driver) : undefined
+  if (tipped && a.tip!.guess === tipped.position) out.push(`You called ${S(tipped)} finishing ${ordinal(tipped.position)} before a wheel turned. Show-off.`)
+  else if (tipped && Math.abs(a.tip!.guess - tipped.position) >= 5) out.push(`You tipped ${S(tipped)} for ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}. We won’t bring it up again.`)
+  const trip = driver.get(a.slots?.roadTrip ?? '')
+  if (trip && top && trip.code === top.code) out.push(`${S(top)} is also your road-trip pick. Obsessed, clearly.`)
+  else if (trip && top) out.push(`You rate ${S(top)} on track, but ${S(trip)} gets the road trip.`)
+  else if (trip) out.push(`${S(trip)} gets your road-trip invite.`)
+  if (hours >= 100) out.push(`About ${hours} hours of F1 this year. Basically a part-time job.`)
+  else if (hours >= 40) out.push(`About ${hours} hours of F1 this year. Proper commitment.`)
+  else if (hours > 0) out.push(`About ${hours} hours of F1 this year. Quality over quantity.`)
+  const round = a.racePodium?.[0]
+  const race = round !== undefined ? (props.raceNames[round] ?? props.calendar.find(c => c.round === round)?.name) : undefined
+  if (race) out.push(`Also, you’re still not over the ${race.replace(/ Grand Prix$/, ' GP')}.`)
+  return out.slice(0, 3)
+}
