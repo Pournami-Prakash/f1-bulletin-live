@@ -471,3 +471,19 @@ test('Big Heart needs company beyond the podium, not just a finished quiz', () =
   assert.equal(wide.score, 0.65)
   assert.match(wide.reasons[0], /2 of the drivers you’d spend a day with aren’t on your podium/)
 })
+
+test('the poster reads the fan’s answers back as a few connected sentences', () => {
+  const read = a => f.seasonRead(a, props, 0)
+  assert.deepEqual(read({ driverPodium: ['AAA'], teamPodium: ['Mercedes'] }), [`${w.surname('Ada AAA')} and Mercedes at the top of both your podiums. Loyal, and we respect it.`])
+  assert.match(read({ driverPodium: ['CCC'] })[0], /They finished 4th\. That’s love, not maths\.$/)
+  assert.match(read({ driverPodium: ['DDD'] })[0], /finished 3rd for real\. Close enough\.$/)
+  assert.match(read({ tip: { driver: 'CCC', guess: 4 } })[0], /^You called .+ finishing 4th/)
+  assert.deepEqual(read({ tip: { driver: 'CCC', guess: 3 } }), [])  // one place out is neither a call nor a miss worth mentioning
+  assert.match(read({ driverPodium: ['AAA'], slots: { roadTrip: 'BBB' } })[1], /but .+ gets the road trip\.$/)
+  assert.match(f.seasonRead({}, props, 130)[0], /^About 130 hours of F1 this year\. Basically a part-time job\.$/)
+  assert.match(read({ racePodium: [2] })[0], /still not over the Chinese GP\.$/)
+  // Three sentences at most, in order of what says the most about the fan.
+  const full = f.seasonRead({ driverPodium: ['CCC'], tip: { driver: 'BBB', guess: 1 }, slots: { roadTrip: 'AAA' }, racePodium: [1] }, props, 60)
+  assert.equal(full.length, 3)
+  assert.match(full[1], /tipped .+ for 1st\. They finished 12th/)
+})

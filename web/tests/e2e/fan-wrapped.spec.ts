@@ -239,7 +239,7 @@ test('fan type reveals its object and secondary type without listing reasons', a
   const posterWords = await page.evaluate(() => (window as typeof window & { posterWords: string[] }).posterWords)
   expect(posterWords).toContain('THE ANALYST')
   expect(posterWords.join(' ')).not.toMatch(/RELATIONSHIP|FREE AGENT|GRID STATUS/)
-  expect(posterWords.join(' ')).toContain('ROAD TRIP WITH ANTONELLI? YES PLEASE.')
+  expect(posterWords.join(' ')).toContain('Antonelli gets your road-trip invite.')
   expect(posterWords.join(' ')).not.toMatch(/Karaoke|Pub quiz|Not answered/i)
   await expect(page.getByText('Your full quiz receipt', { exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
@@ -274,7 +274,7 @@ test('hours and driver results fit the viewport with metrics instead of oversize
   await page.screenshot({ path: testInfo.outputPath('driver.png'), fullPage: true, animations: 'disabled' })
 })
 
-test('the poster is a 9:16 card with three short lines, not every answer, and keeps its text inside the canvas', async ({ page }, testInfo) => {
+test('the poster is a 9:16 card with a short read on the fan, not every answer, and keeps its text inside the canvas', async ({ page }, testInfo) => {
   const { readFileSync } = await import('node:fs')
   const lists = JSON.parse(readFileSync(new URL('../../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
   const life = lists.life.filter((item: { approved: boolean }) => item.approved).slice(0, 10)
@@ -307,8 +307,7 @@ test('the poster is a 9:16 card with three short lines, not every answer, and ke
   await expect(finale.locator('dl')).not.toContainText('teams graded')
   const marks = await page.evaluate(() => (window as typeof window & { posterMarks: { text: string; x: number; y: number; width: number; canvasWidth: number; canvasHeight: number }[] }).posterMarks)
   const text = marks.map(mark => mark.text).join(' ')
-  for (const value of ['RIDING WITH NORRIS ALL YEAR.', 'MCLAREN, ALWAYS.']) expect(text).toContain(value)
-  expect(text).toMatch(/STILL NOT OVER THE .+ GP\./)
+  expect(text).toContain('Norris and McLaren at the top of both your podiums. Loyal, and we respect it.')
   expect(text).not.toMatch(/GRID STATUS|RELATIONSHIP WITH F1|P3:|10\/10|Karaoke|Saw it coming/)
   expect(text).not.toContain(radio.text)
   for (const mark of marks) {
