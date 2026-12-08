@@ -14,9 +14,9 @@ const LAYOUT = {
   story: { H: 1920, brand: 150, artY: 220, art: 540, title: 950, titleSize: 160, line: 1030, dash: 1090, rule: 1180, said: 1290, gap: 66, saidSize: 46, foot: 90 },
 }
 const W = 1080, ink = '#15151e'
-const displayFont = () => getComputedStyle(document.documentElement).getPropertyValue('--font-bebas').trim() || 'sans-serif'
+export const displayFont = () => getComputedStyle(document.documentElement).getPropertyValue('--font-bebas').trim() || 'sans-serif'
 
-function canvasFor(H: number) {
+export function canvasFor(H: number) {
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Poster rendering unavailable')
   // Text shrinks until it fits its box; `centre` places it in the middle of that box.
@@ -71,10 +71,10 @@ export async function drawShareCard({ main, dash, color, tile, said, format = 'p
   return png()
 }
 
-export type SlideImage = { eyebrow: string; big: string; small?: string; line?: string; bg: string; fg: string; tile?: number }
+export type SlideImage = { eyebrow: string; big: string; small?: string; line?: string; bg: string; fg: string; tile?: number; brand?: string; url?: string }
 
 /** Any story card as a 9:16 image: its label, its headline and its one line, in the card's own colours. */
-export async function drawSlideCard({ eyebrow, big, small, line, bg, fg, tile }: SlideImage) {
+export async function drawSlideCard({ eyebrow, big, small, line, bg, fg, tile, brand = 'FAN WRAPPED 2026', url = 'f1bulletin.vercel.app/wrapped/fans' }: SlideImage) {
   await document.fonts.ready
   const H = 1920, margin = 84, full = W - margin * 2, display = displayFont()
   const { ctx, text, wrap, sprite, checker, png } = canvasFor(H)
@@ -98,8 +98,8 @@ export async function drawSlideCard({ eyebrow, big, small, line, bg, fg, tile }:
   if (small) { y += 100; text(small.toUpperCase(), margin, y, 90, display, full) }
   if (said.length) { y += 110; for (const l of said) { text(l, margin, y, 46, 'sans-serif', full); y += 62 } }
   ctx.fillRect(margin, H - 170, full, 3)
-  text('FAN WRAPPED 2026', margin, H - 100, 40, display, full)
-  text('f1bulletin.vercel.app/wrapped/fans', margin, H - 56, 26, 'sans-serif', full)
+  text(brand, margin, H - 100, 40, display, full)
+  text(url, margin, H - 56, 26, 'sans-serif', full)
   return png()
 }
 

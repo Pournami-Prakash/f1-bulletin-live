@@ -46,7 +46,7 @@ export type WrappedDriver = {
 
 export type WrappedRound = {
   round: number; name: string; circuit: string; city: string; country: string; date: string
-  laps: number; laps_raced: number; forecast: { version: string; live: boolean; published: boolean } | null
+  laps: number; laps_raced: number; km_per_lap?: number; forecast: { version: string; live: boolean; published: boolean } | null
 }
 
 /** Only the computed fields needed by the interactive player, without review-queue candidates. */

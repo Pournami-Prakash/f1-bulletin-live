@@ -19,6 +19,7 @@ const routes = [
   '/stories',
   '/wrapped',
   '/wrapped/fans',
+  '/wrapped/season',
   '/wrapped/championships',
 ]
 
