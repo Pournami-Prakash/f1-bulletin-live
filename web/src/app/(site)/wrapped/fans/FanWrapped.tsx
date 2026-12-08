@@ -9,7 +9,7 @@ import {
   type Answers, type FanProps, type FanResults, type FanTypeKey, type FanTypeResult, type FriendCard, type FriendRow, type Sessions,
 } from '@/lib/fan-wrapped'
 import { ordinal, percent, surname, teamColor } from '@/lib/wrapped'
-import { AlarmClock, Choice, OddsLadder, PodiumPicker, Replay, Slope, Stepper, type Option } from './widgets'
+import { AlarmClock, Choice, PodiumPicker, Preview, Replay, Slope, Stepper, Track, type Option } from './widgets'
 import { drawShareCard, drawSlideCard, savePoster, shareImage } from './fanPoster'
 import styles from './fan.module.css'
 
@@ -92,6 +92,8 @@ export default function FanWrapped(p: FanProps) {
   const driver = useMemo(() => new Map(p.drivers.map(d => [d.code, d])), [p.drivers])
   const name = (c: string) => driver.get(c)?.name ?? c
   const race = (r: number | string) => p.raceNames[Number(r)] ?? `Round ${r}`
+  const circuitOf = (r?: number) => r ? p.calendar.find(c => c.round === r)?.circuit : undefined
+  const trackArt = (r?: number) => r && circuitOf(r) ? <Track circuit={circuitOf(r)} /> : undefined
   const a = state?.answers ?? {}
   const set = (patch: Partial<Answers>) => setState(s => s && { ...s, answers: { ...s.answers, ...patch } })
   const tz = a.tz ?? (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC')
@@ -108,7 +110,11 @@ export default function FanWrapped(p: FanProps) {
   const driverOptions: Option[] = p.drivers.map(d => ({ id: d.code, label: surname(d.name), sub: d.team }))
   const teamOptions: Option[] = p.teams.map(t => ({ id: t, label: t }))
   const moments = p.shortlists?.moments ?? []
-  const shocks = useMemo(() => p.drivers.flatMap(d => d.shocks).sort((x, y) => x.probability - y.probability).slice(0, 8), [p.drivers])
+  // The hand-picked shock results; the model's odds show on the card when it priced that race.
+  const shocks = p.shortlists?.shocks ?? [], letdowns = p.shortlists?.letdowns ?? [], photos = p.shortlists?.photos ?? []
+  // Where the photos were published, so fans can see them before picking.
+  const photoSources = [...new Set(photos.map(ph => ph.source))], previews = p.shortlists?.previews ?? {}
+  const modelShocks = useMemo(() => p.drivers.flatMap(d => d.shocks), [p.drivers])
   const standings = p.season.team_standings
   const seed = state?.id ?? ''
   const radio = useMemo(() => shuffle(radioDraw(shuffle(p.shortlists?.radio ?? [], seed)), seed + 'b').map(r => { const d = driver.get(r.drivers[0] ?? ''); return { id: r.id, label: r.text, code: r.drivers[0] ?? 'F1', color: d ? teamColor(d.team) : '#e10600', sub: `${r.speaker ?? r.drivers.map(name).join(' & ')}${r.round ? ' · ' + race(r.round) : ''}`, source: r.source } }), [p.shortlists, seed]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -152,12 +158,19 @@ export default function FanWrapped(p: FanProps) {
       play: <PodiumPicker label="Race of the year" options={raced.map(c => ({ id: String(c.round), label: short(c.round), sub: `Round ${c.round}` }))} value={(a.racePodium ?? []).map(String)} onChange={v => set({ racePodium: v.map(Number) })} /> },
     { id: 'moment', lap: 3, title: 'Moment of the season', hint: 'One from every race. Tap the one you’d replay first.', ready: !!a.moment && moments.some(m => m.id === a.moment), skip: moments.length < 8,
       play: <div className={styles.momentGrid} role="radiogroup" aria-label="Moment of the season">{moments.map(m => <button type="button" role="radio" key={m.id} aria-checked={a.moment === m.id} data-kind={m.kind} onClick={() => pick('moment', { moment: m.id })}>
-        <small>R{m.round} · {short(m.round)}</small><b>{m.stat}</b><span>{m.text}</span></button>)}</div> },
-    { id: 'shock', lap: 3, title: 'The result you didn’t see coming', hint: 'Tap one.', ready: !!a.shock, skip: shocks.length === 0,
-      play: <Choice label="The result you didn’t see coming" value={a.shock?.id} onChange={id => pick('shock', { shock: { id } })} options={shocks.map(s => ({ id: s.id, label: `${surname(name(s.driver))} ${s.outcome === 'win' ? 'wins' : 'on the podium'}`, sub: race(s.round) }))} /> },
+        <small>R{m.round} · {short(m.round)}</small><b>{m.stat}</b><span>{m.text}</span><Track circuit={circuitOf(m.round)} /></button>)}</div> },
+    { id: 'shock', lap: 3, title: 'The result you didn’t see coming', hint: 'Tap one.', ready: !!a.shock, skip: shocks.length < 4,
+      play: <Choice label="The result you didn’t see coming" value={a.shock?.id} onChange={id => pick('shock', { shock: { id } })} options={shocks.map(s => ({ id: s.id, label: s.label, sub: s.sub, art: trackArt(s.round) }))} /> },
+    { id: 'letdown', lap: 3, title: 'Biggest letdown of the season', hint: 'Tap one.', ready: !!a.letdown && letdowns.some(l => l.id === a.letdown), skip: letdowns.length < 4,
+      play: <Choice label="Biggest letdown of the season" value={a.letdown} onChange={id => pick('letdown', { letdown: id })} options={letdowns.map(l => ({ id: l.id, label: l.label, sub: l.sub, art: trackArt(l.round) }))} /> },
     { id: 'radio', lap: 4, title: 'Radio message of the year', hint: 'Tap one.', ready: !!a.radio && radio.some(r => r.id === a.radio), skip: radio.length < SHORTLIST_MIN.radio,
       play: <div className={styles.radioGrid} role="radiogroup" aria-label="Radio message of the year">{radio.map(r => <button type="button" role="radio" key={r.id} aria-checked={a.radio === r.id} style={{ '--radio': r.color } as CSSProperties} onClick={() => pick('radio', { radio: r.id })}>
         <span className={styles.radioHead}><i aria-hidden="true" />TEAM RADIO<b>{r.code}</b></span><q>{r.label}</q><small>{r.sub}</small></button>)}</div> },
+    { id: 'photo', lap: 4, title: 'Photo of the year', hint: 'See them first, then tap one.', ready: !!a.photo && photos.some(ph => ph.id === a.photo), skip: photos.length < 4,
+      play: <>
+        <div className={styles.previews}>{photoSources.map(url => <Preview key={url} url={url} preview={previews[url]} />)}</div>
+        <Choice label="Photo of the year" value={a.photo} onChange={id => pick('photo', { photo: id })} options={photos.map(ph => ({ id: ph.id, label: ph.label, sub: `${ph.sub} · ${ph.credit}`, art: trackArt(ph.round) }))} />
+      </> },
     { id: 'life', lap: 4, title: 'Off the track: did you see it coming?', ready: judged >= Math.min(5, life.length), skip: life.length < SHORTLIST_MIN.life,
       play: <ul className={styles.sawList}>{life.map(l => { const v = a.lifeKeep?.includes(l.id) ? 'yes' : a.lifeSkip?.includes(l.id) ? 'no' : ''; return <li key={l.id}>
         <p><small>{l.sub}</small>{l.label}</p>
@@ -178,7 +191,7 @@ export default function FanWrapped(p: FanProps) {
   const raceHours = seasonRaceHours(raced, p.season.races)
   const pctLine = (pct: number | null, text: (n: number) => string) => pct !== null ? text(pct) : null
   const fanNote = (text: string | null) => text ? <p className={styles.storyNote}>{text}</p> : undefined
-  const moment = moments.find(m => m.id === a.moment), shock = shocks.find(s => s.id === a.shock?.id), radioPick = radio.find(r => r.id === a.radio)
+  const moment = moments.find(m => m.id === a.moment), shock = shocks.find(s => s.id === a.shock?.id), odds = modelShocks.find(s => s.id === a.shock?.id), letdown = letdowns.find(l => l.id === a.letdown), photo = photos.find(ph => ph.id === a.photo), radioPick = radio.find(r => r.id === a.radio)
   const seen = life.filter(l => a.lifeKeep?.includes(l.id) || a.lifeSkip?.includes(l.id)), saw = seen.filter(l => a.lifeKeep?.includes(l.id)).length
   const tipped = a.tip ? driver.get(a.tip.driver) : undefined, tipOff = tipped && a.tip ? Math.abs(tipped.position - a.tip.guess) : 0
   const worst = a.grades && Object.keys(a.grades).length ? biggestDisagreement(a.grades, standings) : null
@@ -215,11 +228,20 @@ export default function FanWrapped(p: FanProps) {
     a.racePodium?.length === 3 && p.season.races[a.racePodium[0]] && { id: 'race', tone: 'orange', eyebrow: 'Your race of the year', big: short(a.racePodium[0]), line: 'Here’s how the front ran.',
       body: <Replay race={p.season.races[a.racePodium[0]]} names={name} /> },
     moment && { id: 'moment', tone: 'mint', eyebrow: `Your moment of the season · ${short(moment.round)}`, big: moment.stat, line: moment.text,
-      body: fanNote(pctLine(share('moment', moment.id), n => `${n}% of fans picked the same moment.`)) },
-    shock && { id: 'shock', tone: 'yellow', eyebrow: `The one you didn’t see coming · ${surname(name(shock.driver))}, ${short(shock.round)}`, big: percent(shock.probability), line: oddsVerdict(shock),
-      body: <OddsLadder shocks={shocks} picked={shock.id} label={(x: { driver: string; round: number }) => `${surname(name(x.driver))}, ${short(x.round)}`} /> },
+      body: <><Track circuit={circuitOf(moment.round)} className={styles.storyTrack} />{fanNote(pctLine(share('moment', moment.id), n => `${n}% of fans picked the same moment.`))}</> },
+    shock && { id: 'shock', tone: 'yellow', eyebrow: `The one you didn’t see coming · ${shock.sub}`, big: shock.stat, line: shock.line,
+      body: <><Track circuit={circuitOf(shock.round)} className={styles.storyTrack} />{fanNote(odds ? oddsVerdict(odds) : pctLine(share('shock', shock.id), n => `${n}% of fans picked this one too.`))}</> },
+    // An answer given before the list was hand-picked: show the model's odds, as before.
+    !shock && odds && { id: 'shock', tone: 'yellow', eyebrow: `The one you didn’t see coming · ${surname(name(odds.driver))}, ${short(odds.round)}`, big: percent(odds.probability), line: oddsVerdict(odds) },
+    letdown && { id: 'letdown', tone: 'night', eyebrow: `Your biggest letdown · ${letdown.sub}`, big: letdown.stat, line: letdown.line,
+      body: <><Track circuit={circuitOf(letdown.round)} className={styles.storyTrack} />{fanNote(pctLine(share('letdown', letdown.id), n => `${n}% of fans felt the same.`))}</> },
     radioPick && { id: 'radio', tone: 'ink', eyebrow: 'Your radio message of the year', big: <span className={styles.storyQuote}>“{radioPick.label}”</span>, line: radioPick.sub,
       body: fanNote(pctLine(share('radio', radioPick.id), n => `${n}% of fans picked the same message.`)) },
+    photo && { id: 'photo', tone: 'paper', eyebrow: `Your photo of the year · ${photo.sub}`, big: photo.stat, line: `${photo.line} ${photo.credit}.`,
+      body: <>
+        {previews[photo.source] ? <div className={styles.previews} data-one><Preview url={photo.source} preview={previews[photo.source]} /></div> : <a className={`${styles.action} ${styles.photoSee}`} href={photo.source} target="_blank" rel="noopener noreferrer">See the photo <ArrowUpRight size={15} /></a>}
+        {fanNote(pctLine(share('photo', photo.id), n => `${n}% of fans picked the same photo.`))}
+      </> },
     seen.length > 0 && { id: 'life', tone: 'lilac', eyebrow: 'Off the track', big: <><CountUp to={saw} /><small>of {seen.length} seen coming</small></>, line: saw >= seen.length * 0.6 ? 'Nothing surprises you any more.' : saw <= seen.length * 0.3 ? 'F1 still surprises you. Lucky.' : 'Half psychic, half shocked.' },
     a.social && { id: 'social', tone: 'red', eyebrow: 'Best social media team', big: a.social, line: 'No data can settle this one. Only fans can.',
       body: open && fanQuestionReady(open, 'social') ? <Bars rows={Object.entries(open.counts.social ?? {}).sort((x, y) => y[1] - x[1]).map(([k, n]) => ({ label: k, value: n, mine: k === a.social }))} /> : undefined },

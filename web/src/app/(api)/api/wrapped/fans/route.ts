@@ -49,7 +49,10 @@ async function knownAnswers(): Promise<KnownAnswers | undefined> {
     teams: new Set(fan.team_standings.map(t => t.team)),
     rounds: new Set(Object.keys(fan.races).map(Number)),
     moments: new Set(lists.moments.map(m => m.id)),
-    shocks: new Set(data.drivers.flatMap(d => shocksFor(d).map(s => s.id))),
+    // The hand-picked list, plus the model's shocks so answers given before the list changed stay valid.
+    shocks: new Set([...lists.shocks.map(s => s.id), ...data.drivers.flatMap(d => shocksFor(d).map(s => s.id))]),
+    letdowns: new Set(lists.letdowns.map(l => l.id)),
+    photos: new Set(lists.photos.map(l => l.id)),
     radio: new Set(lists.radio.map(r => r.id)),
     life: new Set(lists.life.map(l => l.id)),
   }

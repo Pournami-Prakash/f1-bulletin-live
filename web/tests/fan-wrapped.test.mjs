@@ -382,7 +382,7 @@ test('the full quiz receipt preserves every selection without inferred type or r
     slots: { roadTrip: 'BBB', karaoke: 'AAA', quiz: 'CCC' }, relF1: 'Garage Exclusive', relTeam: { team: 'Williams', status: 'Garage Exclusive' },
   }
   const receipt = f.quizReceipt(a, withLists), byId = Object.fromEntries(receipt.map(row => [row.id, row.items]))
-  assert.equal(receipt.length, 13)
+  assert.equal(receipt.length, 15)
   assert.ok(receipt.every(row => typeof row.title === 'string' && row.title.length > 0))
   assert.deepEqual(byId.weekend, ['Qualifying, Grands Prix', '0 race weekends', 'Mostly catch-up'])
   assert.deepEqual(byId.drivers, ['P1: Ada BBB', 'P2: Ada AAA', 'P3: Ada CCC'])
@@ -486,4 +486,46 @@ test('the poster reads the fan’s answers back as a few connected sentences', (
   const full = f.seasonRead({ driverPodium: ['CCC'], tip: { driver: 'BBB', guess: 1 }, slots: { roadTrip: 'AAA' }, racePodium: [1] }, props, 60)
   assert.equal(full.length, 3)
   assert.match(full[1], /tipped .+ for 1st\. They finished 12th/)
+})
+
+test('the shock question is a hand-picked list of real surprises, and old model picks stay readable', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const data = JSON.parse(await readFile(new URL('../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
+  const live = f.approvedOnly(data).shocks
+  assert.ok(live.length >= 6)
+  assert.equal(new Set(live.map(s => s.id)).size, live.length)
+  assert.ok(live.every(s => s.label && s.stat && s.line && s.id.length <= 20))
+  // A season-long surprise, not only single races.
+  assert.ok(live.some(s => s.sub === 'The season'))
+  assert.deepEqual(f.approvedOnly({ shocks: [{ id: 'x', label: '', sub: '', stat: '', line: '', source: '', approved: true }] }).shocks, [])
+  const picked = f.quizReceipt({ shock: { id: 's-pia-winless' } }, { ...props, shortlists: { radio: [], life: [], moments: [], shocks: live, letdowns: [] } })
+  assert.deepEqual(picked.find(r => r.id === 'shock').items, ['Piastri goes the whole season without a win: The season'])
+})
+
+test('the letdown question is checked against its own list, counted, and kept on the receipt', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const data = JSON.parse(await readFile(new URL('../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
+  const lists = f.approvedOnly(data)
+  assert.ok(lists.letdowns.length >= 4)
+  // Nothing is both a surprise and a letdown.
+  assert.equal(lists.letdowns.filter(l => lists.shocks.some(s => s.label === l.label)).length, 0)
+  const known = { drivers: new Set(), teams: new Set(), rounds: new Set(), moments: new Set(), shocks: new Set(), letdowns: new Set(['l-aston']), radio: new Set(), life: new Set() }
+  assert.deepEqual(f.cleanAnswers({ letdown: 'l-aston' }, known), { letdown: 'l-aston' })
+  assert.deepEqual(f.cleanAnswers({ letdown: 'l-nope' }, known), {})
+  assert.equal(f.aggregate([{ letdown: 'l-aston' }, { letdown: 'l-aston' }]).counts.letdown['l-aston'], 2)
+  const rows = f.quizReceipt({ letdown: 'l-aston' }, { ...props, shortlists: lists })
+  assert.deepEqual(rows.find(r => r.id === 'letdown').items, ['Aston Martin score 7 points all year: The season'])
+})
+
+test('photo of the year only offers photos with a link to where they were published', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const data = JSON.parse(await readFile(new URL('../src/data/wrapped/fan-shortlists-2026.json', import.meta.url), 'utf8'))
+  const photos = f.approvedOnly(data).photos
+  assert.ok(photos.length >= 4)
+  assert.ok(photos.every(ph => ph.source.startsWith('https://') && ph.credit))
+  const unlinked = { id: 'p-x', label: 'x', sub: 'x', stat: 'x', line: 'x', credit: 'x', source: 'F1 Bulletin', approved: true }
+  assert.deepEqual(f.approvedOnly({ photos: [unlinked] }).photos, [])
+  const known = { drivers: new Set(), teams: new Set(), rounds: new Set(), moments: new Set(), shocks: new Set(), letdowns: new Set(), photos: new Set([photos[0].id]), radio: new Set(), life: new Set() }
+  assert.deepEqual(f.cleanAnswers({ photo: photos[0].id }, known), { photo: photos[0].id })
+  assert.deepEqual(f.cleanAnswers({ photo: 'p-made-up' }, known), {})
 })
