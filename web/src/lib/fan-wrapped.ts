@@ -26,18 +26,18 @@ export type Shock = { id: string; driver: string; round: number; outcome: 'win' 
 /** A hand-approved shortlist item: a radio quote (≤ 15 words) or a real-life moment. */
 export type ShortItem = { id: string; text: string; speaker?: string; drivers: string[]; round?: number; date?: string; note?: string; source: string; approved: boolean; popular?: boolean; explicit?: boolean; transcript?: boolean }
 /** One headline moment per race, written from the race data so every race has a story. */
-export type RaceMoment = { id: string; round: number; kind: 'first' | 'comeback' | 'battle' | 'control' | 'drama'; stat: string; text: string; source: string; approved: boolean }
+export type RaceMoment = { id: string; round: number; kind: 'first' | 'comeback' | 'battle' | 'control' | 'drama'; stat: string; text: string; source: string; approved: boolean; link?: string }
 const MOMENT_KINDS = ['first', 'comeback', 'battle', 'control', 'drama']
 /** A hand-picked "didn't see that coming" result: a race (its id matches the model's shock, so the odds can be shown) or the season. */
-export type PickedShock = { id: string; label: string; sub: string; stat: string; line: string; source: string; approved: boolean; credit?: string; round?: number }
+export type PickedShock = { id: string; label: string; sub: string; stat: string; line: string; source: string; approved: boolean; credit?: string; round?: number; link?: string; image?: string }
 export type Shortlists = { radio: ShortItem[]; life: ShortItem[]; moments: RaceMoment[]; shocks: PickedShock[]; letdowns: PickedShock[]; photos: PickedShock[]; previews: Record<string, LinkPreview> }
 /** The publisher's own link preview (og:image, title, site), shown the way social apps show a shared link. */
 export type LinkPreview = { site: string; title: string; image: string }
 /** A screen switches on only with enough approved items. */
 export const SHORTLIST_MIN = { radio: 8, life: 8 }
-export const LIFE_DECK = 10
+export const LIFE_DECK = 14
 /** The radio bracket: mostly the widely covered quotes, plus a few deeper cuts, in the order given. */
-export function radioDraw<T extends { popular?: boolean }>(ordered: T[], size = 8, popularSlots = 5): T[] {
+export function radioDraw<T extends { popular?: boolean }>(ordered: T[], size = 20, popularSlots = 10): T[] {
   const hits = ordered.filter(x => x.popular), rest = ordered.filter(x => !x.popular)
   const take = Math.min(hits.length, Math.max(popularSlots, size - rest.length))
   return [...hits.slice(0, take), ...rest.slice(0, size - take), ...hits.slice(take)].slice(0, size)
@@ -45,11 +45,23 @@ export function radioDraw<T extends { popular?: boolean }>(ordered: T[], size = 
 export function approvedOnly(s: { radio?: ShortItem[]; life?: ShortItem[]; moments?: (Omit<RaceMoment, 'kind'> & { kind: string })[]; shocks?: PickedShock[]; letdowns?: PickedShock[]; photos?: PickedShock[]; previews?: Record<string, LinkPreview> }): Shortlists {
   const ok = (x: ShortItem) => x.approved === true && typeof x.text === 'string' && x.text.length > 0
   const radio = (s.radio ?? []).filter(x => ok(x) && x.text.split(/\s+/).length <= 15)
-  return { radio, life: (s.life ?? []).filter(ok), moments: (s.moments ?? []).filter((m): m is RaceMoment => m.approved === true && m.text?.length > 0 && MOMENT_KINDS.includes(m.kind)),
-    shocks: (s.shocks ?? []).filter(picked), letdowns: (s.letdowns ?? []).filter(picked),
-    // A photo is only offered with a link to where it was published.
-    photos: (s.photos ?? []).filter(x => picked(x) && /^https:\/\//.test(x.source)),
+  return { radio, life: (s.life ?? []).filter(ok), moments: (s.moments ?? []).filter((m): m is RaceMoment => m.approved === true && m.text?.length > 0 && MOMENT_KINDS.includes(m.kind)).map(safeLinks),
+    shocks: (s.shocks ?? []).filter(picked).map(safeLinks), letdowns: (s.letdowns ?? []).filter(picked).map(safeLinks),
+    // A photo is only offered with its image and a link to where it was published.
+    photos: (s.photos ?? []).filter(x => picked(x) && https(x.source)).map(safeLinks),
     previews: Object.fromEntries(Object.entries(s.previews ?? {}).filter(([url, v]) => /^https:\/\//.test(url) && /^https:\/\//.test(v?.image ?? '') && !!v.title)) }
+}
+const https = (u?: string) => typeof u === 'string' && /^https:\/\//.test(u)
+/** Links and images are kept only when they are https. */
+function safeLinks<T extends { link?: string; image?: string }>(x: T): T {
+  const out = { ...x }
+  if (!https(out.link)) delete out.link
+  if (!https(out.image)) delete out.image
+  return out
+}
+/** The picture for a moment, surprise or letdown: its own photo, or the preview image of the article it links to. */
+export function pictureOf(x: { link?: string; image?: string } | undefined, previews: Record<string, LinkPreview> = {}): string | undefined {
+  return x?.image ?? (x?.link ? previews[x.link]?.image : undefined)
 }
 const picked = (x: PickedShock) => x.approved === true && x.label?.length > 0 && /^[A-Za-z0-9-]{1,20}$/.test(x.id)
 

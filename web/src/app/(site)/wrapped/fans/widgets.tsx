@@ -7,7 +7,14 @@ import { circuitOutlineName, surname } from '@/lib/wrapped'
 import { CIRCUITS } from '@/components/circuit_paths'
 import styles from './fan.module.css'
 
-export type Option = { id: string; label: string; sub?: string; art?: ReactNode }
+export type Option = { id: string; label: string; sub?: string; art?: ReactNode; image?: string }
+
+/** A photo from the publisher's own site, shown with no referrer and loaded only when scrolled to. */
+export function Pic({ src, className, alt = '' }: { src?: string; className?: string; alt?: string }) {
+  if (!src) return null
+  // eslint-disable-next-line @next/next/no-img-element -- publisher-hosted photos and portraits, from several hosts
+  return <img className={className} src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+}
 
 /** Fill the podium in order, or select an occupied place to replace it without promoting the other picks. */
 export function PodiumPicker({ options, value, onChange, label }: { options: Option[]; value: string[]; onChange: (v: string[]) => void; label: string }) {
@@ -35,22 +42,22 @@ export function PodiumPicker({ options, value, onChange, label }: { options: Opt
   return <div className={styles.podiumPicker}>
     <ol className={styles.podiumSteps} aria-label={label + ': your podium'}>
       {[1, 0, 2].map(i => { const id = value[i], o = options.find(x => x.id === id); return <li key={i} data-step={i + 1}>
-        <button type="button" disabled={i > value.length} aria-pressed={editing === i} onClick={() => setEditing(editing === i ? null : i)} aria-label={`P${i + 1}: ${o?.label ?? 'Empty'}. ${o ? 'Replace' : 'Choose'}`}><b>{o?.label ?? `P${i + 1}`}</b></button>
+        <button type="button" disabled={i > value.length} aria-pressed={editing === i} onClick={() => setEditing(editing === i ? null : i)} aria-label={`P${i + 1}: ${o?.label ?? 'Empty'}. ${o ? 'Replace' : 'Choose'}`}>{o?.image && <Pic src={o.image} className={styles.stepPic} />}<b>{o?.label ?? `P${i + 1}`}</b></button>
         <i>{i + 1}</i></li> })}
     </ol>
     <p className={styles.pickHint} aria-live="polite">{hint}</p>
     {long && <label className={styles.pickSearch}><span>Find</span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name or team" autoComplete="off" /></label>}
     <div className={styles.chips} role="group" aria-label={label + ': choose three, in order'}>
       {shown.length === 0 && <p className={styles.pickHint}>No match for “{q}”.</p>}
-      {shown.map(o => { const at = value.indexOf(o.id); return <button type="button" key={o.id} aria-pressed={at >= 0} disabled={at < 0 && slot === null} onClick={() => place(o.id)}>
-        {at >= 0 && <b>P{at + 1}</b>}{o.label}{o.sub && <small>{o.sub}</small>}</button> })}
+      {shown.map(o => { const at = value.indexOf(o.id); return <button type="button" key={o.id} aria-pressed={at >= 0} disabled={at < 0 && slot === null} onClick={() => place(o.id)} data-face={o.image ? true : undefined}>
+        {o.image && <Pic src={o.image} />}<span>{at >= 0 && <b>P{at + 1}</b>}{o.label}{o.sub && <small>{o.sub}</small>}</span></button> })}
     </div>
   </div>
 }
 
 export function Choice({ options, value, onChange, label }: { options: Option[]; value?: string; onChange: (v: string) => void; label: string }) {
   return <div className={styles.chips} role="radiogroup" aria-label={label}>
-    {options.map(o => <button type="button" role="radio" key={o.id} aria-checked={value === o.id} onClick={() => onChange(o.id)} data-art={o.art ? true : undefined}>{o.art}{o.art ? <span>{o.label}{o.sub && <small>{o.sub}</small>}</span> : <>{o.label}{o.sub && <small>{o.sub}</small>}</>}</button>)}
+    {options.map(o => { const art = o.image ? <Pic src={o.image} /> : o.art; return <button type="button" role="radio" key={o.id} aria-checked={value === o.id} onClick={() => onChange(o.id)} data-art={art ? true : undefined} data-photo={o.image ? true : undefined}>{art}{art ? <span>{o.label}{o.sub && <small>{o.sub}</small>}</span> : <>{o.label}{o.sub && <small>{o.sub}</small>}</>}</button> })}
   </div>
 }
 

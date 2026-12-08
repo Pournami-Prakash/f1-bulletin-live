@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { load } from './load.mjs'
 const w = load('../src/lib/wrapped.ts')
-const sw = load('../src/lib/season-wrapped.ts', { './wrapped': w })
+const f = load('../src/lib/fan-wrapped.ts', { './wrapped': w })
+const sw = load('../src/lib/season-wrapped.ts', { './wrapped': w, './fan-wrapped': f })
 
 const rounds = [1, 2, 3].map(round => ({ round, name: `Race ${round} Grand Prix`, circuit: 'Monza', city: '', country: '', date: '', laps: 50, laps_raced: 50, km_per_lap: 5, forecast: null }))
 const shape = finishes => finishes.map((f, i) => ({ round: i + 1, grid: f.grid ?? f.finish, finish: f.finish, status: f.status ?? 'Finished', points: f.points ?? 0 }))
@@ -25,7 +26,14 @@ const season = {
     team_standings: [{ team: 'Ferrari', points: 43, position: 2 }, { team: 'Mercedes', points: 118, position: 1 }], safety_car_gains: {}, pair_laps: {}, moments: [] },
 }
 const lists = {
-  moments: [{ id: 'm13', round: 2, kind: 'comeback', stat: '19th → 1st', text: 'x', source: '', approved: true }, { id: 'm99', round: 1, kind: 'first', stat: '', text: '', source: '', approved: true }],
+  moments: [
+    { id: 'm02', round: 1, kind: 'first', stat: 'First win', text: 'a', source: '', approved: true },
+    { id: 'm13', round: 2, kind: 'comeback', stat: '19th → 1st', text: 'b', source: '', approved: true, link: 'https://f1.example/r2' },
+    { id: 'm19', round: 2, kind: 'first', stat: 'Champion', text: 'c', source: '', approved: true, link: 'https://f1.example/r2' },
+    { id: 'm21', round: 1, kind: 'battle', stat: '0.6s', text: 'Vegas', source: '', approved: true },
+    { id: 'm23', round: 3, kind: 'battle', stat: 'Two laps left', text: 'Finale.', source: '', approved: true, link: 'https://f1.example/r3' },
+    { id: 'm99', round: 1, kind: 'first', stat: '', text: '', source: '', approved: true }],
+  previews: { 'https://f1.example/r2': { site: 'F1', title: 'R2', image: 'https://img.example/r2.webp' }, 'https://f1.example/r3': { site: 'F1', title: 'R3', image: 'https://img.example/r3.webp' } },
   shocks: [{ id: 's-pia-winless', label: 'No wins', sub: '', stat: '0 wins', line: '', source: '', approved: true }],
   letdowns: [{ id: 'l-cadillac', label: 'Zero', sub: '', stat: '0 points', line: '', source: '', approved: true }],
 }
@@ -43,7 +51,7 @@ test('season story: winners count classified finishes only, and the numbers add 
   const s = sw.buildSeasonStory(season, drivers, lists)
   assert.deepEqual(s.races.map(r => r.winner?.code), ['BBB', 'AAA', 'AAA'])
   assert.deepEqual(s.races.map(r => r.pole?.code), ['BBB', 'AAA', 'AAA'])
-  assert.deepEqual(s.numbers, { races: 3, laps: 150, km: 750, hours: 3, winners: 2, poleSitters: 2, safetyCarLaps: 3, leadChanges: 2 })
+  assert.deepEqual(s.numbers, { races: 3, laps: 150, km: 750, hours: 3, winners: 2, poleSitters: 2, safetyCarLaps: 3, leadChanges: 2, passes: null })
 })
 
 test('season story: records go to everyone tied, never to a zero', () => {
@@ -65,7 +73,9 @@ test('season story: running points and who led each round', () => {
 
 test('season story: only hand-picked shortlist items, and the unofficial winners', () => {
   const s = sw.buildSeasonStory(season, drivers, lists)
-  assert.deepEqual(s.moments.map(m => m.id), ['m13'])
+  assert.deepEqual(s.moments.map(m => m.id), ['champion-arc', 'm21', 'm23'])
+  assert.deepEqual(s.moments[0].rows.map(r => r.stat), ['First win', '19th → 1st', 'Champion'])
+  assert.equal(s.moments[0].image, 'https://img.example/r2.webp')
   assert.equal(s.surprise.id, 's-pia-winless')
   assert.deepEqual(s.letdowns.map(l => l.id), ['l-cadillac'])
   assert.deepEqual(s.unofficial, [{ title: 'Sunday Merchant', driver: { code: 'CCC', slug: 'ccc', name: 'Ada CCC', team: 'Mercedes' } }])
@@ -74,4 +84,26 @@ test('season story: only hand-picked shortlist items, and the unofficial winners
 
 test('season story: no story without a champion and a runner-up', () => {
   assert.equal(sw.buildSeasonStory({ ...season, standings: season.standings.slice(0, 1) }, drivers), null)
+})
+
+test('season story: passes per race, the busiest race and the finale lead with overtakes', () => {
+  const s = sw.buildSeasonStory(season, drivers, lists, { 1: 40, 2: 25, 3: 30 })
+  assert.equal(s.numbers.passes, 95)
+  const vegas = s.moments.find(m => m.id === 'm21'), finale = s.moments.find(m => m.id === 'm23')
+  assert.equal(vegas.big, '40 overtakes')
+  assert.match(vegas.line, /^The most of any race this year\./)
+  assert.equal(finale.big, '30 overtakes')
+  assert.equal(finale.line, 'Finale.')  // no lap data for round 3, so no lead-change count
+  assert.equal(finale.image, 'https://img.example/r3.webp')
+  // Without lap data there is no overtakes claim at all.
+  const none = sw.buildSeasonStory(season, drivers, lists)
+  assert.equal(none.numbers.passes, null)
+  assert.equal(none.moments.find(m => m.id === 'm23').big, 'Two laps left')
+})
+
+test('countPasses: a position gained between laps counts once, pit laps do not', () => {
+  const lap = (n, order, pit = []) => order.map((d, i) => ({ lap: n, driver: d, position: i + 1, pit: pit.includes(d) }))
+  assert.equal(sw.countPasses([...lap(1, ['A', 'B', 'C']), ...lap(2, ['B', 'A', 'C'])]), 1)
+  assert.equal(sw.countPasses([...lap(1, ['A', 'B', 'C']), ...lap(2, ['C', 'A', 'B'])]), 2)
+  assert.equal(sw.countPasses([...lap(1, ['A', 'B', 'C']), ...lap(2, ['B', 'C', 'A'], ['A'])]), 0)
 })

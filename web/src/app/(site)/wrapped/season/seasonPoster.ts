@@ -70,7 +70,7 @@ export async function drawSeasonPoster(s: SeasonStory) {
   ctx.fillRect(margin, top, full, 3)
   const stats: [string, string][] = [
     [n.laps.toLocaleString('en-GB'), 'laps raced'], [n.poleSitters.toString(), 'pole-sitters'], [n.leadChanges.toString(), 'lead changes'],
-    [n.safetyCarLaps.toString(), 'safety-car laps'], [n.km.toLocaleString('en-GB'), 'km raced'], [`${c.margin}`, 'point title margin'],
+    [n.safetyCarLaps.toString(), 'safety-car laps'], [n.km.toLocaleString('en-GB'), 'km raced'], n.passes !== null ? [n.passes.toLocaleString('en-GB'), 'on-track passes'] : [`${c.margin}`, 'point title margin'],
   ]
   const col = full / 3
   stats.forEach(([v, l], i) => {
