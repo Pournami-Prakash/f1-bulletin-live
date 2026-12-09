@@ -43,3 +43,17 @@
 .next a{display:flex;justify-content:space-between;align-items:center;color:inherit;text-decoration:none;padding:10px 4px;font:500 14px var(--sans,sans-serif)}
 .next a:hover{text-decoration:underline}
 .light{background:#f4f3ef;color:#15151e;border-color:#f4f3ef}
+.arc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.arc li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent)}
+.arc small{grid-column:1/-1;font:11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.arc b{font:400 26px/1 var(--font-bebas);white-space:nowrap}
+.arc span{font:400 14px/1.4 var(--sans,ui-sans-serif,system-ui,sans-serif);text-wrap:pretty}
+
+/* Picture cards: photo beside the text on wide screens */
+.split{display:grid;gap:14px;align-items:start}
+.split>div{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media(min-width:720px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px}.split>img{order:2;width:100%;max-width:none;aspect-ratio:4/3}}
+.split .numbers{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.split .numbers dd{font-size:clamp(44px,6vw,68px)}
+.split .numbers dt{font-size:13px}
+.split .numbers+p{font-size:12px;opacity:.7}

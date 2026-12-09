@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Download, Share2 } from 'lucide-react'
 import { surname, teamColor } from '@/lib/wrapped'
 import { holders, recordsSummary, roundsLed, type SeasonStory } from '@/lib/season-wrapped'
-import { Track } from '../fans/widgets'
+import { Pic } from '../fans/widgets'
 import { drawSlideCard, savePoster, shareImage } from '../fans/fanPoster'
 import { drawSeasonPoster, inkOn, SEASON_URL } from './seasonPoster'
 import fan from '../fans/fan.module.css'
@@ -35,18 +35,21 @@ export default function SeasonWrapped({ s }: { s: SeasonStory }) {
       body: <TeamBars teams={s.teams} /> }] : []),
     { id: 'numbers', tone: 'yellow', eyebrow: 'The season in numbers', big: <>{fmt(n.laps)}<small>racing laps</small></>,
       line: `About ${fmt(n.km)} km and ${n.hours} hours of racing.`,
-      body: <dl className={styles.numbers}>{([[n.races, 'races'], [n.winners, 'winners'], [n.poleSitters, 'pole-sitters'], [n.leadChanges, 'lead changes'], [n.safetyCarLaps, 'safety-car laps'], [c.margin, 'point title margin']] as const).map(([v, l]) => <div key={l}><dd>{fmt(v)}</dd><dt>{l}</dt></div>)}</dl> },
+      body: <dl className={styles.numbers}>{([[n.races, 'races'], [n.winners, 'winners'], [n.poleSitters, 'pole-sitters'], [n.leadChanges, 'lead changes'], [n.safetyCarLaps, 'safety-car laps'], [n.passes ?? c.margin, n.passes !== null ? 'on-track passes' : 'point title margin']] as const).map(([v, l]) => <div key={l}><dd>{fmt(v)}</dd><dt>{l}</dt></div>)}</dl> },
     { id: 'winners', tone: 'paper', eyebrow: 'Every race winner', big: <>{n.winners} winners<small>in {n.races} races</small></>,
       line: `${surname(c.name)} won ${c.wins} of them.`,
       body: <ol className={styles.winners} aria-label="Race winners by round">{s.races.map(r => { const bg = r.winner ? teamColor(r.winner.team) : '#888888'; return <li key={r.round} style={{ background: bg, color: inkOn(bg) } as CSSProperties} title={`${r.name}: ${r.winner?.name ?? 'no classified winner'}`}><small>R{r.round}</small><b>{r.winner?.code ?? '—'}</b><span className={styles.srOnly}>{r.name}: {r.winner?.name ?? 'no classified winner'}</span></li> })}</ol> },
     ...(s.leaders.length ? [{ id: 'records', tone: 'lilac', eyebrow: 'The record holders', big: <>{records.big}<small>{records.small}</small></>,
       line: records.line,
       body: <ul className={fan.storyList}>{s.leaders.map(l => <li key={l.label}><span>{l.label}</span><b>{holders(l.drivers)} · {l.value}</b></li>)}</ul> }] : []),
-    ...s.moments.map((m, i) => ({ id: `moment-${m.id}`, tone: ['red', 'mint', 'orange', 'night'][i % 4], eyebrow: `Moment of the season · ${short(race(m.round)?.name ?? `Round ${m.round}`)}`, big: m.stat, line: m.text,
-      body: <Track circuit={race(m.round)?.circuit} className={fan.storyTrack} /> })),
-    ...(s.surprise ? [{ id: 'surprise', tone: 'lilac', eyebrow: 'Didn’t see that coming', big: s.surprise.stat, line: `${s.surprise.label}.`, body: <p className={fan.storyNote}>{s.surprise.line}</p> }] : []),
+    ...s.moments.map((m, i) => ({ id: `moment-${m.id}`, tone: ['mint', 'red', 'orange', 'night'][i % 4], eyebrow: m.kicker, big: m.big, line: m.line,
+      body: <div className={styles.split}><Pic src={m.image} className={fan.storyPic} /><div>
+        {m.rows && <ol className={styles.arc}>{m.rows.map(r => <li key={r.round}><small>{short(race(r.round)?.name ?? `Round ${r.round}`)}</small><b>{r.stat}</b><span>{r.text}</span></li>)}</ol>}
+        {m.passes !== null && <><dl className={styles.numbers}>{([...(m.big.includes('overtakes') ? [] : [[m.passes, 'on-track passes']]), ...(m.leadChanges !== null ? [[m.leadChanges, 'lead changes']] : []), ...(n.passes !== null ? [[Math.round(n.passes / n.races), 'a race, on average']] : [])] as [number, string][]).map(([v, l]) => <div key={l}><dd>{fmt(v)}</dd><dt>{l}</dt></div>)}</dl>
+          <p className={fan.storyNote}>Passes counted from each lap’s running order, pit stops left out.</p></>}</div></div> })),
+    ...(s.surprise ? [{ id: 'surprise', tone: 'lilac', eyebrow: 'Didn’t see that coming', big: s.surprise.stat, line: `${s.surprise.label}.`, body: <div className={styles.split}><Pic src={s.surprise.picture} className={fan.storyPic} /><div><p className={fan.storyNote}>{s.surprise.line}</p></div></div> }] : []),
     ...(s.letdowns.length ? [{ id: 'letdowns', tone: 'night', eyebrow: 'The letdowns', big: s.letdowns[0].stat, line: `${s.letdowns[0].label}.`,
-      body: <><p className={fan.storyNote}>{s.letdowns[0].line}</p><ul className={fan.storyList}>{s.letdowns.slice(1).map(l => <li key={l.id}><span>{l.label}</span><b>{l.stat}</b></li>)}</ul></> }] : []),
+      body: <div className={styles.split}><Pic src={s.letdowns[0].picture} className={fan.storyPic} /><div><p className={fan.storyNote}>{s.letdowns[0].line}</p><ul className={fan.storyList}>{s.letdowns.slice(1).map(l => <li key={l.id}><span>{l.label}</span><b>{l.stat}</b></li>)}</ul></div></div> }] : []),
     ...(s.unofficial.length ? [{ id: 'unofficial', tone: 'mint', eyebrow: 'Unofficial champions', big: <>{s.unofficial.length} more<small>champions</small></>,
       line: 'The points table has one winner. These have five.',
       body: <><ul className={fan.storyList}>{s.unofficial.map(u => <li key={u.title}><span>{u.title}</span><b>{surname(u.driver.name)}</b></li>)}</ul>

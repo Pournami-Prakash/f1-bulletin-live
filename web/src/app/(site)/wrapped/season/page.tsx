@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { pageMetadata } from '@/lib/site-metadata'
-import { getWrappedSeason, WRAPPED_PUBLIC } from '@/lib/wrapped-data'
+import { getWrappedPasses, getWrappedSeason, WRAPPED_PUBLIC, WRAPPED_SEASON } from '@/lib/wrapped-data'
 import { approvedOnly } from '@/lib/fan-wrapped'
 import { buildSeasonStory } from '@/lib/season-wrapped'
 import shortlists from '@/data/wrapped/fan-shortlists-2026.json'
@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 }
 
 export default async function SeasonWrappedPage() {
-  const data = await getWrappedSeason()
-  const story = data && buildSeasonStory(data.season, data.drivers, approvedOnly(shortlists))
+  const [data, passes] = await Promise.all([getWrappedSeason(), getWrappedPasses(WRAPPED_SEASON).catch(() => ({}))])
+  const story = data && buildSeasonStory(data.season, data.drivers, approvedOnly(shortlists), passes)
   if (!story) return <main id="main-content" className={fan.shell}><div className={fan.closed}><h1>The season story is on its way.</h1><p>Check back once the last race is in.</p></div></main>
   return <SeasonWrapped s={story} />
 }

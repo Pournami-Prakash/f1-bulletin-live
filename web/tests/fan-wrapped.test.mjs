@@ -255,12 +255,29 @@ test('every race has a moment, and they are not all about finishing positions', 
   assert.deepEqual(f.approvedOnly({ moments: [{ id: 'x', round: 1, kind: 'nope', stat: '', text: 'x', source: '', approved: true }] }).moments, [])
 })
 
+test('pictures: a photo’s own image first, then its article’s preview, and only over https', () => {
+  const previews = { 'https://f1.example/a': { site: 'F1', title: 'A', image: 'https://img.example/a.webp' } }
+  const s = f.approvedOnly({ previews, shocks: [
+    { id: 's1', label: 'One', sub: '', stat: '', line: '', source: '', approved: true, link: 'https://f1.example/a' },
+    { id: 's2', label: 'Two', sub: '', stat: '', line: '', source: '', approved: true, link: 'javascript:alert(1)', image: 'http://img.example/x.jpg' },
+  ], photos: [{ id: 'p1', label: 'Pic', sub: '', stat: '', line: '', source: 'https://f1.example/a', approved: true, image: 'https://img.example/p.webp' }] })
+  assert.equal(f.pictureOf(s.shocks[0], s.previews), 'https://img.example/a.webp')
+  assert.equal(s.shocks[1].link, undefined)
+  assert.equal(s.shocks[1].image, undefined)
+  assert.equal(f.pictureOf(s.shocks[1], s.previews), undefined)
+  assert.equal(f.pictureOf(s.photos[0], s.previews), 'https://img.example/p.webp')
+})
+
 test('the radio bracket leads with widely covered quotes but keeps a few deeper cuts', () => {
   const q = (id, popular) => ({ id, popular })
   const items = [q('a', true), q('b'), q('c', true), q('d'), q('e', true), q('f', true), q('g'), q('h', true), q('i', true), q('j')]
-  assert.deepEqual(f.radioDraw(items).map(x => x.id), ['a', 'c', 'e', 'f', 'h', 'b', 'd', 'g'])
+  assert.deepEqual(f.radioDraw(items, 8, 5).map(x => x.id), ['a', 'c', 'e', 'f', 'h', 'b', 'd', 'g'])
   assert.deepEqual(f.radioDraw([q('a'), q('b', true)], 8).map(x => x.id), ['b', 'a'])
-  assert.equal(f.radioDraw([...'abcdefgh'].map(id => q(id, true)).concat(q('z'))).filter(x => x.popular).length, 7)
+  assert.equal(f.radioDraw([...'abcdefgh'].map(id => q(id, true)).concat(q('z')), 8, 5).filter(x => x.popular).length, 7)
+  // Each fan now sees 20 messages, half of them the widely covered ones.
+  const many = Array.from({ length: 40 }, (_, i) => q('m' + i, i % 3 === 0))
+  assert.equal(f.radioDraw(many).length, 20)
+  assert.equal(f.radioDraw(many).filter(x => x.popular).length, 10)
 })
 
 test('session estimates explain partial viewing and use the same total as the hours headline', () => {

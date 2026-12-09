@@ -466,10 +466,37 @@
 .action.photoSee{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .track{display:block;width:100%;height:auto;max-height:100%}
 .chips button[data-art]{display:flex;flex-direction:row;align-items:center;gap:12px;text-align:left}.chips button[data-art]>svg{flex:0 0 46px;width:46px;height:38px}.chips button[data-art]>span{display:flex;flex-direction:column}
-.momentGrid button>svg{width:64px;height:48px;align-self:flex-end;margin:-6px 0 -4px;opacity:.85}
 .storyTrack{display:block;width:min(240px,55%);height:auto;margin-top:8px;opacity:.9}
 .previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 14px}.previews[data-one]{max-width:min(300px,70%);margin:10px 0 0}
 .preview{display:flex;flex-direction:column;background:#fff;color:#15151e;border:1px solid #15151e26;border-radius:10px;overflow:hidden;text-decoration:none}
 .preview img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#15151e14}
 .preview span{display:flex;flex-direction:column;gap:3px;padding:8px 10px 10px}.preview small{font:10px/1.2 var(--font-mono);letter-spacing:.04em;opacity:.65}.preview b{font:600 12.5px/1.3 var(--sans,ui-sans-serif,system-ui,sans-serif);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .preview:hover b{text-decoration:underline}.preview:focus-visible{outline:3px solid #e10600;outline-offset:2px}
+
+/* Photos instead of circuit maps (Dec 2026) */
+.momentGrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.momentGrid button{padding:0 0 12px;gap:6px;overflow:hidden;border-radius:8px;border-top-width:0;box-shadow:inset 0 -4px 0 var(--kind,#15151e)}
+.momentGrid button[data-kind=first]{--kind:#e10600}.momentGrid button[data-kind=comeback]{--kind:#ff8000}.momentGrid button[data-kind=drama]{--kind:#f5c400}.momentGrid button[data-kind=control]{--kind:#27f4d2}.momentGrid button[data-kind=battle]{--kind:#3671c6}
+.momentGrid button>img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#15151e14;margin-bottom:4px}
+.momentGrid button>small,.momentGrid button>b,.momentGrid button>span{padding:0 12px}
+.momentGrid button>span{font:400 13px/1.4 var(--sans,ui-sans-serif,system-ui,sans-serif);text-wrap:pretty}
+.chips button[data-photo]>img{flex:0 0 88px;width:88px;height:56px;object-fit:cover;border-radius:4px;background:#15151e14}
+.chips button[data-photo]{padding:6px 12px 6px 6px;min-height:68px}
+.chips button[data-photo]>span{font:500 13px/1.3 var(--sans,ui-sans-serif,system-ui,sans-serif);gap:3px;text-wrap:pretty}
+.chips button[data-photo]>span small{font:10px/1.2 var(--font-mono)}
+.chips button[data-face]{flex-direction:row;align-items:center;gap:8px;padding:4px 12px 4px 4px}
+.chips button[data-face]>img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top;background:color-mix(in srgb,#15151e 8%,transparent);flex:0 0 40px}
+.chips button[data-face]>span{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.stepPic{display:block;width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:top;background:#15151e10}
+.podiumSteps button:has(.stepPic){flex-direction:column;padding:8px 4px}
+.photoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;max-height:min(66vh,720px);overflow:auto;padding:2px}
+.photoGrid button{display:flex;flex-direction:column;padding:0;border:1px solid #15151e26;background:#fff;color:#15151e;border-radius:8px;overflow:hidden;cursor:pointer;text-align:left}
+.photoGrid img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#15151e14}
+.photoGrid span{display:flex;flex-direction:column;gap:3px;padding:8px 10px 10px}
+.photoGrid b{font:600 13px/1.3 var(--sans,ui-sans-serif,system-ui,sans-serif);text-wrap:pretty}
+.photoGrid small{font:10px/1.3 var(--font-mono);opacity:.65}
+.photoGrid button[aria-checked=true]{outline:3px solid #15151e;outline-offset:-3px;background:#15151e;color:#f4f3ef}
+.storyPic{display:block;width:min(100%,460px);aspect-ratio:16/9;object-fit:cover;border-radius:10px;box-shadow:0 8px 24px #0003}
+.chips:has(>button[data-photo]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px}
+.chips:has(>button[data-photo])>button{width:100%}
+.chips:has(>button[data-face]){display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
