@@ -494,6 +494,10 @@ test('the poster reads the fan’s answers back as a few connected sentences', (
   assert.deepEqual(read({ driverPodium: ['AAA'], teamPodium: ['Mercedes'] }), [`${w.surname('Ada AAA')} and Mercedes at the top of both your podiums. Loyal, and we respect it.`])
   assert.match(read({ driverPodium: ['CCC'] })[0], /They finished 4th\. That’s love, not maths\.$/)
   assert.match(read({ driverPodium: ['DDD'] })[0], /finished 3rd for real\. Close enough\.$/)
+  // Topping the podium and correctly tipping 3rd are one driver: one sentence, not two that contradict.
+  const both = read({ driverPodium: ['DDD'], tip: { driver: 'DDD', guess: 3 } })
+  assert.equal(both.length, 1)
+  assert.match(both[0], /topped your podium, but your pre-season tip had them 3rd\. The tip was right\. Show-off\.$/)
   assert.match(read({ tip: { driver: 'CCC', guess: 4 } })[0], /^You called .+ finishing 4th/)
   assert.deepEqual(read({ tip: { driver: 'CCC', guess: 3 } }), [])  // one place out is neither a call nor a miss worth mentioning
   assert.match(read({ driverPodium: ['AAA'], slots: { roadTrip: 'BBB' } })[1], /but .+ gets the road trip\.$/)
@@ -503,6 +507,46 @@ test('the poster reads the fan’s answers back as a few connected sentences', (
   const full = f.seasonRead({ driverPodium: ['CCC'], tip: { driver: 'BBB', guess: 1 }, slots: { roadTrip: 'AAA' }, racePodium: [1] }, props, 60)
   assert.equal(full.length, 3)
   assert.match(full[1], /tipped .+ for 1st\. They finished 12th/)
+})
+
+test('the poster says one sentence per driver when the top pick is also the tip', () => {
+  const read = a => f.seasonRead(a, props, 0)
+  assert.deepEqual(read({ driverPodium: ['AAA'], tip: { driver: 'AAA', guess: 1 } }), ['AAA was your number one, and you called the title before a wheel turned. Show-off.'])
+  assert.deepEqual(read({ driverPodium: ['BBB'], tip: { driver: 'BBB', guess: 1 } }), ['You tipped BBB for 1st, then put them top of your podium. They finished 12th. That’s love, not maths.'])
+  assert.deepEqual(read({ driverPodium: ['AAA'], tip: { driver: 'AAA', guess: 9 } }), ['You tipped AAA for 9th, then put them top of your podium. They finished 1st. Glad you came round.'])
+  assert.deepEqual(read({ driverPodium: ['DDD'], tip: { driver: 'DDD', guess: 10 } }), ['You tipped DDD for 10th, then put them top of your podium. They finished 3rd. Close enough.'])
+  // A tip about someone else is still its own sentence.
+  assert.equal(read({ driverPodium: ['AAA'], tip: { driver: 'CCC', guess: 4 } }).length, 2)
+  // Every top pick against every tip: the top driver is never the subject of two sentences.
+  for (const top of props.drivers) for (const tip of props.drivers) for (let guess = 1; guess <= 20; guess++) {
+    const lines = read({ driverPodium: [top.code], tip: { driver: tip.code, guess } })
+    assert.ok(lines.filter(l => l.includes(top.code)).length <= 1, `${top.code} top, ${tip.code} tipped ${guess}: ${lines.join(' | ')}`)
+  }
+})
+
+test('the status and the team line under it tell one story', () => {
+  const rel = a => f.relationship(a, props)
+  // A Loyalist is never told their picks have no exclusive deal.
+  const loyal = { driverPodium: ['AAA', 'CCC', 'DDD'], tip: { driver: 'AAA', guess: 1 }, teamPodium: ['Mercedes', 'Williams', 'McLaren'], social: 'Mercedes' }
+  assert.equal(f.fanTypes(loyal, props)[0].key, 'loyalist')
+  assert.equal(rel(loyal).f1, 'Garage Exclusive')
+  assert.equal(rel(loyal).teamLine, 'Your team of the year: Mercedes. You didn’t give them a grade.')
+  // The headline already gave the grade: the team line does not repeat it.
+  assert.equal(rel({ ...loyal, grades: { Mercedes: 9 } }).teamLine, '')
+  assert.equal(rel({ teamPodium: ['Mercedes'], grades: { Mercedes: 3 } }).f1, 'Under Investigation')
+  assert.equal(rel({ teamPodium: ['Mercedes'], grades: { Mercedes: 3 } }).teamLine, '')
+  // Exclusive, but a 7 is not a 9.
+  assert.match(rel({ driverPodium: ['AAA'], tip: { driver: 'AAA', guess: 1 }, teamPodium: ['Mercedes'], grades: { Mercedes: 7 } }).teamLine, /^Loyal, not blind\. .+7\/10/)
+  // Loyal to one garage, team of the year another.
+  const twist = rel({ driverPodium: ['AAA'], tip: { driver: 'AAA', guess: 1 }, social: 'Mercedes', teamPodium: ['Williams'], grades: { Williams: 9 } })
+  assert.match(twist.f1Why, /point to Mercedes/)
+  assert.match(twist.teamLine, /^Plot twist\. Your team of the year: Williams/)
+  // A Free Agent with one favourite team: the team is the exception, not a clashing label.
+  const free = rel({ driverPodium: ['AAA', 'CCC', 'DDD'], tip: { driver: 'AAA', guess: 2 }, teamPodium: ['Williams', 'Ferrari', 'McLaren'], social: 'Ferrari', grades: { Williams: 9 } })
+  assert.equal(free.f1, 'Free Agent')
+  assert.match(free.teamLine, /^One garage still has your heart\. /)
+  // No team line ever names a different status from the headline outright.
+  for (const r of [rel(loyal), twist, free]) assert.doesNotMatch(r.teamLine, /Team status/)
 })
 
 test('the shock question is a hand-picked list of real surprises, and old model picks stay readable', async () => {
