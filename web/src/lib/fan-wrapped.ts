@@ -253,6 +253,14 @@ export function biggestDisagreement(grades: Record<string, number>, standings: F
 
 // ------------------------------------------------------------------ Lap 6: relationship status, read from the answers
 
+/** The garage most of a fan's team-linked picks (driver of the year, tip, team of the year, social) point to: the Loyalist rule, shared with the status so the two never disagree. */
+export function loyalTo(a: Answers, teamOf: (code?: string) => string | undefined) {
+  const linked = [teamOf(a.driverPodium?.[0]), teamOf(a.tip?.driver), a.teamPodium?.[0], a.social].filter((t): t is string => !!t)
+  const counts = new Map<string, number>(); linked.forEach(t => counts.set(t, (counts.get(t) ?? 0) + 1))
+  const [team, n] = [...counts].sort((x, y) => y[1] - x[1])[0] ?? ['', 0]
+  return { team, n, loyal: linked.length >= 3 && n / linked.length >= 0.75 }
+}
+
 /** Your status with F1 and with your team, worked out from how you watched and how you graded (never asked directly). */
 export function relationship(a: Answers, p: Pick<FanProps, 'calendar' | 'drivers' | 'season'>) {
   const all = p.calendar.filter(c => c.raced).length || p.calendar.length
@@ -268,10 +276,15 @@ export function relationship(a: Answers, p: Pick<FanProps, 'calendar' | 'drivers
   const drama = (a.racePodium ?? []).filter(r => wild.has(r)).length >= 2
   const nights = a.tz && a.live === true && a.sessions?.race === true && w && all
     ? Math.round(alarms(p.calendar.filter(c => c.raced), a.tz) * w / all) : 0
-  const [f1, f1Why] = team && g !== undefined && g <= 4 && aligned >= 1
-    ? ['Under Investigation', `You put ${team} on top, but gave them ${g}/10.`]
+  const loyal = loyalTo(a, teamOf)
+  const loyalGrade = loyal.loyal ? a.grades?.[loyal.team] : undefined
+  const [f1, f1Why, f1Team] = team && g !== undefined && g <= 4 && aligned >= 1
+    ? ['Under Investigation', `You put ${team} on top, but gave them ${g}/10.`, team]
     : aligned >= 3 && g !== undefined && g >= 7
-    ? ['Garage Exclusive', `Your driver, team and pre-season picks all point to ${team}, and you gave them ${g}/10.`]
+    ? ['Garage Exclusive', `Your driver, team and pre-season picks all point to ${team}, and you gave them ${g}/10.`, team]
+    // The Loyalist's rule: most picks in one garage is exclusive, whatever else is said.
+    : loyal.loyal
+    ? ['Garage Exclusive', `${loyal.n} of your driver, team, tip and social picks point to ${loyal.team}${loyalGrade !== undefined ? `, and you gave them ${loyalGrade}/10` : ''}.`, loyal.team]
     : spread >= 4
     ? ['Free Agent', `Your driver, team and social picks span ${spread} garages.`]
     : nights >= 3
@@ -285,13 +298,29 @@ export function relationship(a: Answers, p: Pick<FanProps, 'calendar' | 'drivers
     : core.length > 0 || w !== undefined
     ? ['Flexible Contract', 'Your answers don’t establish one exclusive attachment.']
     : ['Contract Undisclosed', 'You haven’t given us enough signals to read this yet.']
-  if (!team) return { f1, f1Why, team: undefined, status: undefined, why: '' }
+  if (!team) return { f1, f1Why, team: undefined, status: undefined, why: '', teamLine: '' }
   const picked = a.teamPodium?.[0] ? `Your team of the year: ${team}.` : `Your driver of the year raced for ${team}.`
   const [status, why] = g === undefined ? ['Contract Undisclosed', `${picked} You didn’t give them a grade.`]
     : g >= 8 ? ['Garage Exclusive', `${picked} You gave them ${g}/10.`]
     : g <= 4 ? ['Under Investigation', `${picked} But only ${g}/10. High expectations.`]
     : ['Flexible Contract', `${picked} A ${g}/10: appreciation, with room for improvement.`]
-  return { f1, f1Why, team, status, why }
+  return { f1, f1Why, team, status, why, teamLine: teamLine(f1, f1Team, f1Why, team, status, why) }
+}
+
+/** The team line under a status. It reads as part of the same story: never a second label that clashes with the headline, never the headline's grade said twice. */
+function teamLine(f1: string, f1Team: string | undefined, f1Why: string, team: string, status: string, why: string) {
+  const headlineIsThisTeam = f1Team === team
+  if (status === f1 && headlineIsThisTeam && /\d+\/10/.test(f1Why)) return ''
+  if (f1 === 'Garage Exclusive' && !headlineIsThisTeam) return `Plot twist. ${why}`
+  if (status === f1) return `Same deal with your team. ${why}`
+  if (status === 'Contract Undisclosed') return why
+  if (f1 === 'Garage Exclusive') return `Loyal, not blind. ${why}`
+  const lead: Record<string, string> = {
+    'Garage Exclusive': 'One garage still has your heart. ',
+    'Under Investigation': 'One garage is under investigation, though. ',
+    'Flexible Contract': 'Even your own team is on a rolling contract. ',
+  }
+  return (lead[status] ?? '') + why
 }
 
 // ------------------------------------------------------------------ Lap 6: duo
@@ -337,10 +366,8 @@ export function fanTypes(a: Answers, p: FanProps): FanTypeResult[] {
   const scores: Record<FanTypeKey, [number, string[]]> = {} as never
 
   // Loyalist: team-linked answers pointing at one team.
-  const linked = [teamOf(a.driverPodium?.[0]), teamOf(a.tip?.driver), a.teamPodium?.[0], a.social].filter((t): t is string => !!t)
-  const counts = new Map<string, number>(); linked.forEach(t => counts.set(t, (counts.get(t) ?? 0) + 1))
-  const [fav, favN] = [...counts].sort((x, y) => y[1] - x[1])[0] ?? ['', 0]
-  scores.loyalist = [linked.length >= 3 && favN / linked.length >= 0.75 ? clamp(0.6 + (favN - 3) * 0.3) : 0, favN >= 3 ? [`${favN} of your picks point to ${fav}.`] : []]
+  const { team: fav, n: favN, loyal } = loyalTo(a, teamOf)
+  scores.loyalist = [loyal ? clamp(0.6 + (favN - 3) * 0.3) : 0, favN >= 3 ? [`${favN} of your picks point to ${fav}.`] : []]
 
   // Chaos Enjoyer: busy races of the year and a comeback or drama moment.
   const wild = chaosRaces(p.season.races)
@@ -671,13 +698,21 @@ export function seasonRead(a: Answers, props: Pick<FanProps, 'drivers' | 'raceNa
   const top = driver.get(a.driverPodium?.[0] ?? ''), team = a.teamPodium?.[0]
   const S = (d: FanDriver) => surname(d.name)
   const out: string[] = []
-  if (top && team && top.team === team) out.push(`${S(top)} and ${team} at the top of both your podiums. Loyal, and we respect it.`)
+  const tipped = a.tip ? driver.get(a.tip.driver) : undefined
+  const calledIt = tipped && a.tip!.guess === tipped.position ? tipped : undefined
+  const wayOff = tipped && Math.abs(a.tip!.guess - tipped.position) >= 5 ? tipped : undefined
+  // The top pick and the tip are two answers about one driver: when they are the same driver, say them as one sentence, or they repeat or contradict.
+  const sameDriver = !!top && tipped?.code === top.code && (!!calledIt || !!wayOff)
+  const tail = (pos: number) => pos === 1 ? 'Glad you came round.' : pos <= 3 ? 'Close enough.' : 'That’s love, not maths.'
+  if (sameDriver && calledIt && top!.position === 1) out.push(`${S(top!)} was your number one, and you called the title before a wheel turned. Show-off.`)
+  else if (sameDriver && calledIt) out.push(`${S(top!)} topped your podium, but your pre-season tip had them ${ordinal(top!.position)}. The tip was right. Show-off.`)
+  else if (sameDriver) out.push(`You tipped ${S(top!)} for ${ordinal(a.tip!.guess)}, then put them top of your podium. They finished ${ordinal(top!.position)}. ${tail(top!.position)}`)
+  else if (top && team && top.team === team) out.push(`${S(top)} and ${team} at the top of both your podiums. Loyal, and we respect it.`)
   else if (top && top.position === 1) out.push(`${S(top)} was your number one, and the championship agreed.`)
   else if (top && top.position <= 3) out.push(`${S(top)} topped your podium and finished ${ordinal(top.position)} for real. Close enough.`)
   else if (top) out.push(`You put ${S(top)} on top. They finished ${ordinal(top.position)}. That’s love, not maths.`)
-  const tipped = a.tip ? driver.get(a.tip.driver) : undefined
-  if (tipped && a.tip!.guess === tipped.position) out.push(`You called ${S(tipped)} finishing ${ordinal(tipped.position)} before a wheel turned. Show-off.`)
-  else if (tipped && Math.abs(a.tip!.guess - tipped.position) >= 5) out.push(`You tipped ${S(tipped)} for ${ordinal(a.tip!.guess)}. They finished ${ordinal(tipped.position)}. We won’t bring it up again.`)
+  if (calledIt && !sameDriver) out.push(`You called ${S(calledIt)} finishing ${ordinal(calledIt.position)} before a wheel turned. Show-off.`)
+  else if (wayOff && !sameDriver) out.push(`You tipped ${S(wayOff)} for ${ordinal(a.tip!.guess)}. They finished ${ordinal(wayOff.position)}. We won’t bring it up again.`)
   const trip = driver.get(a.slots?.roadTrip ?? '')
   if (trip && top && trip.code === top.code) out.push(`${S(top)} is also your road-trip pick. Obsessed, clearly.`)
   else if (trip && top) out.push(`You rate ${S(top)} on track, but ${S(trip)} gets the road trip.`)

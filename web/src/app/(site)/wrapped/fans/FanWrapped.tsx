@@ -437,8 +437,8 @@ function RelationshipReveal({ rel }: { rel: ReturnType<typeof relationship> }) {
     <FanSculpture tile={scene.tile} />
     <p className={styles.statusCaption} data-share-line>{scene.line}</p>
     <p className={styles.statusWhy}>{rel.f1Why}</p>
-    {rel.team && rel.status && <p className={styles.statusTeam} style={{ '--status': teamColor(rel.team) } as CSSProperties}>
-      <i aria-hidden="true" />{rel.status === rel.f1 ? 'Same deal with your team. ' : <>Team status: <b>{rel.status}</b>. </>}{rel.why}</p>}
+    {rel.team && rel.teamLine && <p className={styles.statusTeam} style={{ '--status': teamColor(rel.team) } as CSSProperties}>
+      <i aria-hidden="true" />{rel.teamLine}</p>}
   </div>
 }
 
