@@ -1,10 +1,10 @@
 {
   "name": "minimatch",
-  "version": "11.0.10+f1.compat.1",
+  "version": "11.0.31+f1.compat.1",
   "private": true,
-  "description": "Callable minimatch adapter for ESLint, backed by patched minimatch 11.0.10",
+  "description": "Callable minimatch adapter for ESLint, backed by patched minimatch 11.0.31",
   "main": "index.cjs",
   "dependencies": {
-    "minimatch-upstream": "npm:minimatch@11.0.10"
+    "minimatch-upstream": "npm:minimatch@11.0.31"
   }
 }
