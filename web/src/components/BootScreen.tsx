@@ -1,7 +1,9 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CIRCUITS as BASE_CIRCUITS } from './circuit_paths'
+import { EXTRA_CIRCUITS } from './circuit_paths_extra'
 import { SESSION_TIMES } from '@/lib/f1-sessions'
+import { isRaceOver } from '@/lib/race-calendar'
 import type { RaceRound } from '@/app/(api)/api/calendar/route'
 interface Props { onEnter: () => void }
 const F1_RED = '#E10600'
@@ -18,14 +20,14 @@ type CurrentRound = {
   label:    string
   sessions: Session[]
   season:   number
+  over:     boolean
 }
 // ── Derive CURRENT from live data ────────────────────────────────────────────
 function buildCurrentRound(calendar: RaceRound[]): CurrentRound | null {
   if (!calendar.length) return null
   const now    = Date.now()
-  const BUFFER = 3 * 60 * 60 * 1000
   const round =
-    calendar.find(r => new Date(r.race_start_utc).getTime() + BUFFER > now) ??
+    calendar.find(r => !isRaceOver(r, now)) ??
     calendar[calendar.length - 1]
   const raceUTC    = new Date(round.race_start_utc)
   const daysToRace = (raceUTC.getTime() - now) / 86_400_000
@@ -43,10 +45,12 @@ function buildCurrentRound(calendar: RaceRound[]): CurrentRound | null {
     label,
     sessions,
     season:  round.season ?? 2026,
+    over:    isRaceOver(round, now),
   }
 }
 function buildSessions(round: RaceRound): Session[] {
-  const overlay = SESSION_TIMES[round.round]
+  // Hand-entered times cover 2026 only; round numbers mean other races in other years.
+  const overlay = round.season === 2026 ? SESSION_TIMES[round.round] : undefined
   if (overlay?.length) {
     return overlay.map(s => ({
       n:   s.n,
@@ -66,7 +70,7 @@ function buildSessions(round: RaceRound): Session[] {
     if (round.fp3_date)   sessions.push({ n: 'FP3',        et: formatDate(round.fp3_date),   utc: new Date(round.fp3_date) })
     if (round.quali_date) sessions.push({ n: 'QUALIFYING', et: formatDate(round.quali_date), utc: new Date(round.quali_date) })
   }
-  sessions.push({ n: 'RACE', et: formatDate(round.race_date), utc: new Date(round.race_start_utc) })
+  sessions.push({ n: 'RACE', et: formatStartET(round.race_start_utc), utc: new Date(round.race_start_utc) })
   return sessions
 }
 function deriveUTC(raceDate: string, offset: string): Date {
@@ -79,32 +83,42 @@ function deriveUTC(raceDate: string, offset: string): Date {
 function formatDate(d: string): string {
   return new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).toUpperCase()
 }
+function formatStartET(utc: string): string {
+  const at   = new Date(utc)
+  const zone = { timeZone: 'America/New_York' } as const
+  const day  = at.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...zone })
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...zone })
+  return `${day} · ${time}`.toUpperCase()
+}
 // ── Circuit data ─────────────────────────────────────────────────────────────
-type CircuitEntry = {
-  rd: string; name: string; country: string; dates: string; et: string
-  vw: number; vh: number; sf: [number, number]; d: string; color?: string
+type CircuitEntry = { name: string; vw: number; vh: number; sf: [number, number]; d: string }
+type Outline = Omit<CircuitEntry, 'name'> & { id: string }
+const OUTLINES = new Map(
+  [...(BASE_CIRCUITS as unknown as Outline[]), ...EXTRA_CIRCUITS].map(o => [o.id, o])
+)
+// Outlines are matched by host city, never by round: round numbers change every season.
+const OUTLINE_BY_CITY: Record<string, string> = {
+  'Melbourne': 'au-1953', 'Shanghai': 'cn-2004', 'Suzuka': 'jp-1962', 'Sakhir': 'bh-2002', 'Jeddah': 'sa-2021',
+  'Miami': 'us-2022', 'Montreal': 'ca-1978', 'Monte Carlo': 'mc-1929', 'Barcelona': 'es-1991', 'Spielberg': 'at-1969',
+  'Silverstone': 'gb-1948', 'Spa': 'be-1925', 'Budapest': 'hu-1986', 'Zandvoort': 'nl-1948', 'Monza': 'it-1922',
+  'Madrid': 'es-2026', 'Baku': 'az-2016', 'Kuala Lumpur': 'my-1999', 'Singapore': 'sg-2008', 'Austin': 'us-2012',
+  'Mexico City': 'mx-1962', 'São Paulo': 'br-1940', 'Las Vegas': 'us-2023', 'Lusail': 'qa-2004', 'Abu Dhabi': 'ae-2009',
+  'Portimão': 'pt-2008', 'Istanbul': 'tr-2005',
 }
-const OVERRIDES: Record<string, { vw: number; vh: number; sf: [number, number]; d: string }> = {
-  '05': { vw: 40, vh: 80, sf: [25, 62], d: `M 25 62 L 27 54 L 26 46 L 23 40 L 20 32 L 21 22 L 24 14 L 28 10 L 32 10 L 35 14 L 35 22 L 32 30 L 30 38 L 30 46 L 33 52 L 34 58 L 32 64 L 28 66 L 25 64 Z` },
-  '07': { vw: 100, vh: 80, sf: [68, 58], d: `M 68 58 L 76 52 L 80 44 L 78 36 L 72 28 L 62 22 L 50 20 L 38 22 L 28 30 L 22 40 L 22 50 L 28 58 L 36 62 L 36 54 L 30 48 L 30 40 L 36 32 L 48 28 L 60 30 L 66 38 L 66 48 L 62 54 L 60 60 L 66 62 L 68 58 Z` },
+function circuitFor(rd: RaceRound): CircuitEntry {
+  const outline = OUTLINES.get(OUTLINE_BY_CITY[rd.city] ?? '')
+  return { ...(outline ?? { vw: 100, vh: 80, sf: [50, 40], d: '' }), name: rd.circuit_name.toUpperCase() }
 }
-const CIRCUITS: CircuitEntry[] = (BASE_CIRCUITS as unknown as CircuitEntry[]).map(c => {
-  const ov = OVERRIDES[c.rd]
-  return { ...(ov ? { ...c, ...ov } : c), color: F1_RED }
-})
-const MADRID: CircuitEntry = {
-  rd: '16', name: 'MADRID', country: 'Spain', dates: '11–13 SEP', et: '9:00 AM ET',
-  color: F1_RED, vw: 100, vh: 80, sf: [50, 40], d: '',
-}
-const ALL_CIRCUITS: CircuitEntry[] = [
-  ...CIRCUITS.filter(c => parseInt(c.rd) < 16),
-  MADRID,
-  ...CIRCUITS.filter(c => parseInt(c.rd) > 16),
+const QUARTERS = [
+  { label: 'MAR / APR', from: 0, to: 3 },
+  { label: 'MAY / JUN', from: 4, to: 5 },
+  { label: 'JUL / AUG', from: 6, to: 7 },
+  { label: 'SEP / DEC', from: 8, to: 11 },
 ]
 const SLOT_W = 130
 const SLOT_H = 80
 const BARCODE = [3,1,2,1,4,1,1,2,3,1,2,1,1,4,2,1,3,1,1,2,4,1,1,3,2,1,1,2,3,1,4,1,1,2,1,3,2,1,3,1,1,2]
-const CN = [...ALL_CIRCUITS.map(c => c.name), ...ALL_CIRCUITS.map(c => c.name)]
+const CN = [...BASE_CIRCUITS.map(c => c.name), ...BASE_CIRCUITS.map(c => c.name)]
 const DN = ['VERSTAPPEN','HAMILTON','NORRIS','LECLERC','PIASTRI','RUSSELL','SAINZ','ALONSO','ALBON','STROLL','GASLY','OCON','HULKENBERG','BEARMAN','TSUNODA','LAWSON','PEREZ','COLAPINTO','BOTTAS','ANTONELLI']
 const MD = [...DN, ...DN]
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -203,9 +217,9 @@ function CircuitLayout({ c }: { c: CircuitEntry }) {
   )
 }
 // ── Calendar card ─────────────────────────────────────────────────────────────
-function CalendarCard({ c, rd, dark, bd, card, dim, fg, isCurrent }: {
-  c: CircuitEntry; rd: RaceRound | undefined; dark: boolean
-  bd: string; card: string; dim: string; fg: string; isCurrent: boolean
+function CalendarCard({ c, rd, dark, bd, card, dim, fg, isCurrent, live }: {
+  c: CircuitEntry; rd: RaceRound; dark: boolean
+  bd: string; card: string; dim: string; fg: string; isCurrent: boolean; live: boolean
 }) {
   return (
     <div
@@ -213,7 +227,7 @@ function CalendarCard({ c, rd, dark, bd, card, dim, fg, isCurrent }: {
       style={{
         borderColor: isCurrent ? '#e10600' : bd,
         background:  isCurrent ? (dark ? '#110808' : '#fff0f0') : card,
-        opacity:     rd?.is_completed && !isCurrent ? 0.45 : 1,
+        opacity:     rd.is_completed && !isCurrent ? 0.45 : 1,
       }}
     >
       <div className="cc-layout" style={{ background: dark ? 'rgba(255,255,255,.02)' : 'rgba(0,0,0,.02)' }}>
@@ -221,20 +235,18 @@ function CalendarCard({ c, rd, dark, bd, card, dim, fg, isCurrent }: {
       </div>
       <div className="cc-body">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 5 }}>
-          <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 8, color: '#e10600', fontWeight: 800, letterSpacing: '.14em' }}>RD {c.rd}</span>
-          {isCurrent && <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: '#e10600', animation: 'blink 1.2s infinite' }}>● NOW</span>}
-          {!isCurrent && rd?.is_sprint_weekend && <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: '#ff6b00', letterSpacing: '.1em' }}>SPRINT</span>}
+          <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 8, color: '#e10600', fontWeight: 800, letterSpacing: '.14em' }}>RD {pad(rd.round)}</span>
+          {isCurrent && <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: '#e10600', animation: 'blink 1.2s infinite' }}>● {live ? 'NOW' : 'NEXT'}</span>}
+          {!isCurrent && rd.is_sprint_weekend && <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: '#ff6b00', letterSpacing: '.1em' }}>SPRINT</span>}
         </div>
         <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: fg, marginBottom: 1, lineHeight: 1.15, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: '2.3em' }}>{c.name}</div>
-        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: dim, marginBottom: 6 }}>{c.country}</div>
+        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: dim, marginBottom: 6 }}>{rd.country}</div>
         <div style={{ borderTopWidth: 1, borderTopStyle: 'solid' as const, borderTopColor: dark ? '#1c1c1c' : '#e8e8e8', paddingTop: 6 }}>
           <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: dim, letterSpacing: '.08em', marginBottom: 2 }}>
-            {rd ? formatDate(rd.race_date) : c.dates}
+            {formatDate(rd.race_date)}
           </div>
           <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: isCurrent ? '#e10600' : fg, fontWeight: isCurrent ? 800 : 400 }}>
-            {rd
-              ? `${rd.race_laps ?? '–'} LAPS · ${rd.circuit_length_km ?? '–'} KM`
-              : c.et}
+            {`${rd.race_laps ?? '–'} LAPS · ${rd.circuit_length_km ?? '–'} KM`}
           </div>
         </div>
       </div>
@@ -305,7 +317,6 @@ export default function BootScreen({ onEnter }: Props) {
   const dim  = dark ? '#444' : '#bbb'
   const sub2 = dark ? '#282828' : '#d0d0d0'
 
-  const calendarMap  = Object.fromEntries(calendar.map(r => [r.round, r]))
   const cd           = useCountdown(raceTargetMs)
   const seasonLabel  = CURRENT?.season ?? calendar[0]?.season ?? 2026
 
@@ -451,7 +462,9 @@ export default function BootScreen({ onEnter }: Props) {
                         </div>
                       </div>
                       {/* Countdown */}
-                      {cd.live ? (
+                      {CURRENT.over ? (
+                        <div style={{ textAlign: 'center', background: '#060606', borderTopWidth: 1, borderTopStyle: 'solid' as const, borderTopColor: bd, padding: '14px 0', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontStyle: 'italic', fontSize: 22, letterSpacing: '.12em', color: fg }}>SEASON COMPLETE</div>
+                      ) : cd.live ? (
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: '#0a0000', borderTopWidth: 1, borderTopStyle: 'solid' as const, borderTopColor: '#3a0000', padding: '14px 0' }}>
                           <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#e10600', animation: 'blink 1s ease-in-out infinite' }} />
                           <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontStyle: 'italic', fontSize: 22, letterSpacing: '.12em', color: '#e10600' }}>RACE IN PROGRESS</span>
@@ -489,8 +502,8 @@ export default function BootScreen({ onEnter }: Props) {
                         ['Credential', 'SEASON PADDOCK'],
                         ['Unit',       'RACE CONTROL'],
                         ['Access',     'LEVEL 1 — FULL'],
-                        ['Season',     `${seasonLabel} · 24 ROUNDS`],
-                        ['Status',     '● LIVE NOW'],
+                        ['Season',     `${seasonLabel} · ${calendar.length} ROUNDS`],
+                        ['Status',     CURRENT.over ? 'SEASON COMPLETE' : cd.live ? '● LIVE NOW' : 'UP NEXT'],
                       ] as [string, string][]).map(([l, v]) => (
                         <div key={l}>
                           <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 7, color: dim, letterSpacing: '.12em', marginBottom: 2 }}>{l}</div>
@@ -517,32 +530,29 @@ export default function BootScreen({ onEnter }: Props) {
               {/* ── CALENDAR ── */}
               <div className="sec">
                 <Reveal>
-                  <div className="tag">{seasonLabel} CALENDAR — 24 ROUNDS · RACE TIMES IN ET</div>
+                  <div className="tag">{seasonLabel} CALENDAR — {calendar.length} ROUNDS</div>
                   <div className="stitle" style={{ color: fg, marginBottom: 24 }}>{seasonLabel}<br /><span style={{ WebkitTextStroke: `1px ${dark ? '#333' : '#ccc'}`, WebkitTextFillColor: 'transparent' }}>SCHEDULE</span></div>
-                  {[
-                    { label: 'Q1 — MAR / APR', rounds: ALL_CIRCUITS.slice(0, 5) },
-                    { label: 'Q2 — MAY / JUN', rounds: ALL_CIRCUITS.slice(5, 10) },
-                    { label: 'Q3 — JUL / AUG', rounds: ALL_CIRCUITS.slice(10, 14) },
-                    { label: 'Q4 — SEP / DEC', rounds: ALL_CIRCUITS.slice(14) },
-                  ].map(({ label, rounds }) => (
-                    <div key={label} style={{ marginBottom: 26 }}>
-                      <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 8, fontWeight: 800, color: dim, letterSpacing: '.18em', marginBottom: 9 }}>{label}</div>
-                      <div className="cal-row">
-                        {rounds.map((c, i) => {
-                          const rdNum     = parseInt(c.rd)
-                          const rd        = calendarMap[rdNum]
-                          const isCurrent = c.rd === CURRENT.round
-                          return (
+                  {QUARTERS.map(({ label, from, to }) => {
+                    const rounds = calendar.filter(r => {
+                      const month = new Date(r.race_date).getUTCMonth()
+                      return month >= from && month <= to
+                    })
+                    if (!rounds.length) return null
+                    return (
+                      <div key={label} style={{ marginBottom: 26 }}>
+                        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 8, fontWeight: 800, color: dim, letterSpacing: '.18em', marginBottom: 9 }}>{label}</div>
+                        <div className="cal-row">
+                          {rounds.map(rd => (
                             <CalendarCard
-                              key={i} c={c} rd={rd} dark={dark}
+                              key={rd.round} c={circuitFor(rd)} rd={rd} dark={dark}
                               bd={bd} card={card} dim={dim} fg={fg}
-                              isCurrent={isCurrent}
+                              isCurrent={!CURRENT.over && pad(rd.round) === CURRENT.round} live={cd.live}
                             />
-                          )
-                        })}
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </Reveal>
               </div>
 
