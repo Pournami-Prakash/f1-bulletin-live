@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 from pathlib import Path
 import os
+import sys
 
 import fastf1
 import pandas as pd
@@ -13,6 +14,12 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / "web" / ".env.local")
+sys.path.append(str(ROOT / "etl" / "prediction"))
+from requests_compat import repair_requests_type_hints  # noqa: E402
+
+# Otherwise some Requests/FastF1 versions fail to load any season, which would
+# look the same as a season that has not been published yet.
+repair_requests_type_hints()
 
 
 def identity(name):
@@ -52,6 +59,33 @@ def calendar_rows(schedule, existing, now):
     return rows
 
 
+def load_schedule(season):
+    """FastF1's schedule, or None while it has nothing usable for the season."""
+    try:
+        schedule = fastf1.get_event_schedule(season, include_testing=False)
+    except ValueError as error:  # Every FastF1 backend came back empty.
+        print(f"FastF1 schedule for {season} unavailable: {error}")
+        return None
+    # The Ergast backend can list a season first, but has no local session dates.
+    if schedule.empty or schedule["Session5Date"].isna().all():
+        print(f"FastF1 schedule for {season} has no races with local session dates yet")
+        return None
+    return schedule
+
+
+def rows_to_publish(schedule, existing, season, now):
+    """Refresh the seeded rows, or keep them as they are until FastF1 has the new season."""
+    if not existing:
+        raise ValueError(f"No {season} rows in race_calendar_neon; add the season to sql/neon_race_calendar.sql")
+    if schedule is not None:
+        return calendar_rows(schedule, existing, now)
+    # Once racing starts, a missing schedule is an outage and must not pass silently.
+    if now >= min(row["race_start_utc"] for row in existing):
+        raise RuntimeError(f"No usable FastF1 schedule for {season}, which is already under way")
+    print(f"::warning::Publishing the seeded {season} calendar; FastF1 has no usable schedule yet")
+    return [dict(row) for row in existing]
+
+
 def upsert(cursor, table, rows):
     columns = list(rows[0])
     statement = sql.SQL("INSERT INTO public.{} ({}) VALUES %s ON CONFLICT (season, round) DO UPDATE SET {}").format(
@@ -66,14 +100,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--season", type=int, default=datetime.now(timezone.utc).year)
     args = parser.parse_args()
-    schedule = fastf1.get_event_schedule(args.season, include_testing=False)
+    schedule = load_schedule(args.season)
     # Seed, refresh, protection, and app-table publication succeed atomically.
     with psycopg2.connect(os.environ["NEON_DATABASE_URL"], connect_timeout=30) as connection:
         with connection.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute("SELECT pg_advisory_xact_lock(2026, 2316)")
             cursor.execute((ROOT / "sql/neon_race_calendar.sql").read_text())
             cursor.execute("SELECT * FROM public.race_calendar_neon WHERE season=%s", (args.season,))
-            rows = calendar_rows(schedule, cursor.fetchall(), datetime.now(timezone.utc))
+            rows = rows_to_publish(schedule, cursor.fetchall(), args.season, datetime.now(timezone.utc))
             upsert(cursor, "race_calendar_neon", rows)
             upsert(cursor, "race_calendar", rows)
     print(f"Published {len(rows)} races for {args.season} from Neon; stale Snowflake calendar writes are protected.")
