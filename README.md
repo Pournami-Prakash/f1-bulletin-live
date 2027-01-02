@@ -65,9 +65,22 @@ After actual results arrive, the workflow scores position error, podium calls, w
 
 ## How News Becomes Intelligence
 
-F1 Bulletin groups related stories across motorsport sources, generates local embeddings with a compact ONNX model, and enriches the news layer with semantic topics, sentiment, momentum, regulatory risk, session chatter, and pre-race summaries.
+Snowflake is the warehouse behind the news layer. Articles are modeled in its `RAW` and `MART` schemas, and Snowflake Cortex turns them into intelligence directly in SQL:
 
-The flow is incremental by design: unchanged articles are skipped, vectors are retained for a bounded period, and storage growth is guarded. Snowflake remains available as an optional enrichment path, but the public product runs on the Neon-native intelligence layer.
+| Stage | What Snowflake does |
+|---|---|
+| **Embed + score** | `EMBED_TEXT_768` vectors and `SENTIMENT` scores for each new article |
+| **Cluster** | `VECTOR_COSINE_SIMILARITY` groups related coverage into one story |
+| **Summarize** | `COMPLETE` writes cluster summaries, daily briefings, and pre-race snapshots |
+| **Detect** | SQL models track news spikes, controversy, 72-hour momentum, regulatory risk, and session chatter |
+
+The SQL lives in [`sql/`](sql), and Python jobs sync the finished tables to Neon Postgres, where the product reads them.
+
+The flow is incremental by design: only new articles are embedded, so the warehouse does little repeat work.
+
+### It keeps running when the warehouse is off
+
+The Snowflake stages run when the warehouse is enabled and reachable. A second pipeline inside Neon covers the same kinds of signals with local embeddings from a compact ONNX model, so the public site stays current either way. It skips unchanged articles, keeps vectors for a bounded period, and guards storage growth.
 
 ## From Track to Product
 
@@ -86,7 +99,8 @@ flowchart LR
   subgraph Processing["Processing + Intelligence"]
     E["Python ETL<br/>race sessions + replay data"]
     F["Prediction workflow<br/>features, priors, simulations, scoring"]
-    G["Neon-native intelligence<br/>local embeddings, clustering, sentiment"]
+    S["Snowflake + Cortex<br/>embeddings, sentiment, clustering, summaries"]
+    G["Neon fallback<br/>local embeddings, clustering, sentiment"]
     H["SQL + deterministic refresh<br/>momentum, risk, weekend summaries"]
   end
 
@@ -104,14 +118,17 @@ flowchart LR
 
   D --> E
   D --> F
+  D --> S
   D --> G
   D --> H
+  B --> S
   B --> G
   B --> H
   A --> E
   E --> F
   E --> I
   F --> I
+  S --> I
   G --> H
   H --> I
   C --> I
@@ -122,13 +139,14 @@ flowchart LR
   I --> N
 ```
 
-GitHub Actions orchestrates ingestion, intelligence refreshes, session loading, prediction generation, and post-race scoring. Heavy processing stays in Python and SQL; the public Next.js product reads compact, app-ready data from Neon.
+GitHub Actions orchestrates ingestion, intelligence refreshes, session loading, prediction generation, and post-race scoring. Heavy processing stays in Snowflake, Python, and SQL; the public Next.js product reads compact, app-ready data from Neon.
 
 ## Built With
 
 - **Product:** Next.js, React, TypeScript, Framer Motion, Vercel
+- **Warehouse and AI:** Snowflake, Snowflake Cortex, SQL
 - **Data and modeling:** Python, FastF1, FastEmbed, pgvector, Neon Postgres
-- **Orchestration and enrichment:** GitHub Actions, SQL, Snowflake (optional)
+- **Orchestration:** GitHub Actions
 
 ## Origin
 
