@@ -1,5 +1,7 @@
+import io
 import re
 import unittest
+from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -71,6 +73,10 @@ class CalendarTests(unittest.TestCase):
 
 
 class SeasonRolloverTests(unittest.TestCase):
+    def setUp(self):
+        # GitHub turns a printed "::warning::" into an annotation on the calendar run.
+        self.output = self.enterContext(redirect_stdout(io.StringIO()))
+
     def test_2027_seed_is_a_complete_season(self):
         rows = seed_2027()
         self.assertEqual([r["round"] for r in rows], list(range(1, 25)))
@@ -108,6 +114,7 @@ class SeasonRolloverTests(unittest.TestCase):
             schedule = load_schedule(2027)
         self.assertIsNone(schedule)
         self.assertEqual(rows_to_publish(schedule, seed_2027(), 2027, NEW_YEAR), seed_2027())
+        self.assertIn("::warning::Publishing the seeded 2027 calendar", self.output.getvalue())
 
     def test_schedule_without_local_dates_or_races_counts_as_unavailable(self):
         no_dates = schedule_from(seed_2027()).assign(Session5Date=pd.NaT)
